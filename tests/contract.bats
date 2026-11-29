@@ -331,6 +331,11 @@ EOF
   [ "$(grep '^data=' "$dir/apply.sh")" = "$(grep '^data=' "$dir/remove.sh")" ]
 }
 
+@test "macos-defaults: apply.sh and doctor.sh read data/handlers.tsv alike" {
+  local dir="$DOT_ROOT/modules/macos-defaults"
+  [ "$(grep '^handlers=' "$dir/apply.sh")" = "$(grep '^handlers=' "$dir/doctor.sh")" ]
+}
+
 @test "macos-defaults: remove.sh names no domain by hand" {
   run grep -nE '(com\.apple\.[a-zA-Z]+|NSGlobalDomain)' "$DOT_ROOT/modules/macos-defaults/remove.sh"
   [ "$status" -ne 0 ] || {

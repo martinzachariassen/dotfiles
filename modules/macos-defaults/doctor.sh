@@ -3,6 +3,9 @@ set -euo pipefail
 source "${DOT_ROOT:?}/lib/dot.sh"
 
 data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/defaults.tsv"
+handlers="${DOT_MODULE_DIR:-$(dirname "$0")}/data/handlers.tsv"
+duti=${DOT_DUTI_BIN:-duti}
+apps_dir=${DOT_APPS_DIR:-/Applications}
 
 drift=()
 check() {
@@ -32,6 +35,22 @@ else
   done
   dim 'put them back with: dot apply'
 fi
+
+while IFS=$'\t' read -r bundle ext target app _; do
+  if [[ -z $bundle || $bundle == '#'* ]]; then continue; fi
+  if [[ ! -d $apps_dir/$app.app ]]; then continue; fi
+  if ! command -v "$duti" >/dev/null 2>&1; then
+    warn handlers "$ext cannot be checked -- duti is not installed"
+    continue
+  fi
+  current=$("$duti" -x "${ext#.}" 2>/dev/null | tail -n 1) || current=''
+  if [[ ${current,,} == "${bundle,,}" ]]; then
+    ok handlers "$ext opens in $app"
+  else
+    warn handlers "$ext opens in ${current:-nothing}, not $app"
+    dim 'put it back with: dot apply'
+  fi
+done <"$handlers"
 
 fw=${DOT_SOCKETFILTERFW:-/usr/libexec/ApplicationFirewall/socketfilterfw}
 

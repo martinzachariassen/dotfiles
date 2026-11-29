@@ -6,7 +6,7 @@ Repo: [dotfiles](../../README.md) · The module contract:
 macOS system preferences — Dock, Finder, trackpad, keyboard, text substitution,
 screenshots, and the locale units. Imperative and idempotent, and the only
 *tool* module that links no files at all: none of this is a file, so it has no
-`home/` and no Brewfile either.
+`home/`. Its Brewfile holds one line, `duti`, for the file handlers below.
 
 Nothing here needs root.
 
@@ -181,6 +181,24 @@ domains, `DOT_SOFTWAREUPDATE_PREFS` and `DOT_COMMERCE_PREFS` —
 because otherwise the branch a test needs is the one the machine running it
 never takes. A test may not write to `/Library/Preferences` at all, which is
 what leaves the unreadable-domain branch unreachable without them.
+
+## File handlers
+
+`data/handlers.tsv` says which app opens a file type: bundle id, extension, target, the
+app's name, and why. It holds one row per file type, all of them Visual Studio Code: `.md`, config (`.json`, `.yaml`, `.yml`, `.toml`), shell (`.sh`, `.zsh`, `.bash`), code (`.swift`, `.py`, `.js`, `.go`, `.rs`, `.css`) and plain text (`.txt`, `.log`). `apply.sh`
+sets it with [`duti`](https://github.com/moretension/duti) (`duti -s <bundle>
+<target> all`) only when the app is in `/Applications` and something else holds the
+type, and says so first. The target is the type's UTI, because `duti -s` with a bare extension exits 0 and changes nothing on this macOS; it is the extension only for `.go` and `.rs`, which have no UTI. `.env` has neither, so it cannot be set. Nothing is written when it already matches, and a row
+for an app that is not installed is skipped.
+
+**Xcode is never a default handler, for any type.** It stays an app you open
+on purpose. `tests/macos-defaults.bats` fails if a row names it.
+
+`doctor.sh` reads the handler with `duti -x`, which writes nothing, and warns
+when another app holds the type. Without `duti` it warns that it cannot check,
+which is not the same as green. `DOT_DUTI_BIN` and `DOT_APPS_DIR` replace the
+two paths in tests. `remove.sh` leaves handlers alone: the previous one was
+never recorded, the same reason as the rest of this module.
 
 ## This module cannot be undone
 

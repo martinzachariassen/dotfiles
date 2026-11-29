@@ -115,7 +115,7 @@ what needs attention.
   ✓ dev-cli        packages · files · runtimes · gh · gcloud
   ✓ dotfiles-dev   packages
   ✓ git            packages · files
-  ✓ macos-defaults defaults · filevault · firewall · updates · browser
+  ✓ macos-defaults defaults · handlers · filevault · firewall · updates · browser
   ✓ ssh            packages · files
   ✓ zsh            packages · files · op
   ▲ orphans        unclaimed -- no module ships these any more:
@@ -218,7 +218,7 @@ is never half-enabled.
 | `containers` | [Docker via colima](modules/containers/README.md), no Docker Desktop |
 | `dev-cli` | [CLI tools and mise-managed language runtimes](modules/dev-cli/README.md) |
 | `ios` | [iPhone and Apple Watch apps from VS Code](modules/ios/README.md): Xcode toolchain, simulators, SweetPad, SwiftLint, Swift in Claude Code |
-| `macos-defaults` | [Dock, Finder, keyboard, screenshots, locale units](modules/macos-defaults/README.md), set imperatively with no files at all |
+| `macos-defaults` | [Dock, Finder, keyboard, screenshots, locale units, file handlers](modules/macos-defaults/README.md), set imperatively with no files at all |
 | `apps` | [GUI casks and fonts](modules/apps/README.md): Raycast, VS Code and more, plus which of them have never been opened |
 
 ### Package sets
