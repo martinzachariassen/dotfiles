@@ -1,18 +1,17 @@
-# bundle id	extension	app	why
-com.microsoft.VSCode	.md	Visual Studio Code	markdown opens in the editor
-com.microsoft.VSCode	.json	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.yaml	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.yml	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.toml	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.sh	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.zsh	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.bash	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.swift	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.py	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.js	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.go	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.rs	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.css	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.txt	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.log	Visual Studio Code	edited as text, not opened by a stray app
-com.microsoft.VSCode	.env	Visual Studio Code	edited as text, not opened by a stray app
+# bundle id	extension (read)	target (written): a UTI, or the extension when it has none	app	why
+com.microsoft.VSCode	.md	net.daringfireball.markdown	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.json	public.json	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.yaml	public.yaml	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.yml	public.yaml	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.toml	public.toml	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.sh	public.shell-script	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.zsh	public.zsh-script	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.bash	public.bash-script	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.swift	public.swift-source	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.py	public.python-script	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.js	com.netscape.javascript-source	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.go	.go	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.rs	.rs	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.css	public.css	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.txt	public.plain-text	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.log	com.apple.log	Visual Studio Code	edited as text, not opened by a stray app

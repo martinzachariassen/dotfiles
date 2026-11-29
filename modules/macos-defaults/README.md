@@ -184,11 +184,11 @@ what leaves the unreadable-domain branch unreachable without them.
 
 ## File handlers
 
-`data/handlers.tsv` says which app opens a file type: bundle id, extension, the
-app's name, and why. It holds one row per file type, all of them Visual Studio Code: `.md`, config (`.json`, `.yaml`, `.yml`, `.toml`), shell (`.sh`, `.zsh`, `.bash`), code (`.swift`, `.py`, `.js`, `.go`, `.rs`, `.css`) and plain text (`.txt`, `.log`, `.env`). `apply.sh`
+`data/handlers.tsv` says which app opens a file type: bundle id, extension, target, the
+app's name, and why. It holds one row per file type, all of them Visual Studio Code: `.md`, config (`.json`, `.yaml`, `.yml`, `.toml`), shell (`.sh`, `.zsh`, `.bash`), code (`.swift`, `.py`, `.js`, `.go`, `.rs`, `.css`) and plain text (`.txt`, `.log`). `apply.sh`
 sets it with [`duti`](https://github.com/moretension/duti) (`duti -s <bundle>
-<ext> all`) only when the app is in `/Applications` and something else holds the
-type, and says so first. Nothing is written when it already matches, and a row
+<target> all`) only when the app is in `/Applications` and something else holds the
+type, and says so first. The target is the type's UTI, because `duti -s` with a bare extension exits 0 and changes nothing on this macOS; it is the extension only for `.go` and `.rs`, which have no UTI. `.env` has neither, so it cannot be set. Nothing is written when it already matches, and a row
 for an app that is not installed is skipped.
 
 **Xcode is never a default handler, for any type.** It stays an app you open

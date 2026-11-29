@@ -36,7 +36,7 @@ else
   dim 'put them back with: dot apply'
 fi
 
-while IFS=$'\t' read -r bundle ext app _; do
+while IFS=$'\t' read -r bundle ext target app _; do
   if [[ -z $bundle || $bundle == '#'* ]]; then continue; fi
   if [[ ! -d $apps_dir/$app.app ]]; then continue; fi
   if ! command -v "$duti" >/dev/null 2>&1; then

@@ -722,7 +722,7 @@ md_opens_in() { printf 'Some App\n/Applications/Some.app\n%s\n' "$1" >"$DUTI_STA
   apply
   [ "$status" -eq 0 ]
   says handler '.md opens in Visual Studio Code'
-  grep -qxF -- '-s com.microsoft.VSCode .md all' "$DOT_TMP/duti-calls"
+  grep -qxF -- '-s com.microsoft.VSCode net.daringfireball.markdown all' "$DOT_TMP/duti-calls"
 }
 
 @test "handlers: nothing is written when VS Code already holds markdown" {
@@ -789,7 +789,7 @@ md_opens_in() { printf 'Some App\n/Applications/Some.app\n%s\n' "$1" >"$DUTI_STA
 @test "doctor handlers: a missing duti is a warning, never green" {
   with_store
   with_vscode
-  rm "$BIN/duti"
+  export DOT_DUTI_BIN="$DOT_TMP/no-duti"
   doctor
   [[ $output == *"cannot be checked"* ]]
 }
