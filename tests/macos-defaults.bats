@@ -14,6 +14,11 @@ setup() {
   chmod +x "$BIN/defaults" "$BIN/killall"
 
   FW="$DOT_TMP/socketfilterfw"
+  APPS="$DOT_TMP/Applications"
+  DUTI_STATE="$DOT_TMP/duti-state"
+  mkdir -p "$APPS"
+  printf '#!/usr/bin/env bash\nif [[ $1 == -x ]]; then cat "%s" 2>/dev/null || exit 1\nelse printf "%%s\\n" "$*" >>"%s"; fi\n' "$DUTI_STATE" "$DOT_TMP/duti-calls" >"$BIN/duti"
+  chmod +x "$BIN/duti"
 
   SU_DOMAIN="$DOT_TMP/SoftwareUpdate"
   COMMERCE_DOMAIN="$DOT_TMP/commerce"
@@ -43,13 +48,13 @@ with_settings() {
 apply() {
   run env PATH="$BIN:$PATH" DOT_ROOT="$DOT_ROOT" HOME="$HOME" \
     DOT_CONFIG="$DOT_CONFIG" DOT_STATE="$DOT_STATE" DOT_DRY_RUN="${1:-0}" \
-    "$BASH" "$DOT_ROOT/modules/macos-defaults/apply.sh"
+    DOT_APPS_DIR="$APPS" "$BASH" "$DOT_ROOT/modules/macos-defaults/apply.sh"
 }
 
 doctor() {
   run env PATH="$BIN:$PATH" DOT_ROOT="$DOT_ROOT" HOME="$HOME" \
     DOT_CONFIG="$DOT_CONFIG" DOT_STATE="$DOT_STATE" DOT_DRY_RUN=0 \
-    DOT_SOCKETFILTERFW="$FW" \
+    DOT_SOCKETFILTERFW="$FW" DOT_APPS_DIR="$APPS" \
     DOT_SOFTWAREUPDATE_PREFS="$SU_DOMAIN" DOT_COMMERCE_PREFS="$COMMERCE_DOMAIN" \
     "$BASH" "$DOT_ROOT/modules/macos-defaults/doctor.sh"
 }
@@ -704,4 +709,87 @@ wrote() { grep -qF "$1" "$CALLS"; }
   [ "$status" -eq 0 ]
   says defaults 'write show-recents'
   [ "$(cat "$DOT_TMP/killed")" = "Dock" ]
+}
+
+with_vscode() { mkdir -p "$APPS/Visual Studio Code.app"; }
+md_opens_in() { printf 'Some App\n/Applications/Some.app\n%s\n' "$1" >"$DUTI_STATE"; }
+
+@test "handlers: markdown moves to VS Code when it is installed and something else holds it" {
+  with_store
+  with_settings '# nothing set'
+  with_vscode
+  md_opens_in com.apple.TextEdit
+  apply
+  [ "$status" -eq 0 ]
+  says handler '.md opens in Visual Studio Code'
+  grep -qxF -- '-s com.microsoft.VSCode .md all' "$DOT_TMP/duti-calls"
+}
+
+@test "handlers: nothing is written when VS Code already holds markdown" {
+  with_store
+  with_settings '# nothing set'
+  with_vscode
+  md_opens_in com.microsoft.VSCode
+  apply
+  [ "$status" -eq 0 ]
+  [ ! -e "$DOT_TMP/duti-calls" ]
+}
+
+@test "handlers: a machine without VS Code is left alone" {
+  with_store
+  with_settings '# nothing set'
+  md_opens_in com.apple.TextEdit
+  apply
+  [ "$status" -eq 0 ]
+  [ ! -e "$DOT_TMP/duti-calls" ]
+}
+
+@test "handlers: a dry run announces the move and makes none" {
+  with_store
+  with_settings '# nothing set'
+  with_vscode
+  md_opens_in com.apple.TextEdit
+  apply 1
+  [ "$status" -eq 0 ]
+  says handler '.md opens in Visual Studio Code'
+  [ ! -e "$DOT_TMP/duti-calls" ]
+}
+
+@test "handlers: a duti that refuses is a failure, not a claim of success" {
+  with_store
+  with_settings '# nothing set'
+  with_vscode
+  printf '#!/usr/bin/env bash\nexit 1\n' >"$BIN/duti"
+  apply
+  [ "$status" -ne 0 ]
+  [[ $output == *"did not move"* ]]
+}
+
+@test "handlers: no row names Xcode" {
+  run grep -i 'xcode' "$DOT_ROOT/modules/macos-defaults/data/handlers.tsv"
+  [ "$status" -ne 0 ]
+}
+
+@test "doctor handlers: markdown in VS Code is green" {
+  with_store
+  with_vscode
+  md_opens_in com.microsoft.VSCode
+  doctor
+  says handlers '.md opens in Visual Studio Code'
+}
+
+@test "doctor handlers: another app holding markdown is named" {
+  with_store
+  with_vscode
+  md_opens_in com.apple.dt.Xcode
+  doctor
+  [[ $output == *"com.apple.dt.Xcode, not Visual Studio Code"* ]]
+}
+
+@test "doctor handlers: a missing duti is a warning, never green" {
+  with_store
+  with_vscode
+  rm "$BIN/duti"
+  doctor
+  [[ $output == *"cannot be checked"* ]]
 }

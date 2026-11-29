@@ -3,6 +3,9 @@ set -euo pipefail
 source "${DOT_ROOT:?}/lib/dot.sh"
 
 data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/defaults.tsv"
+handlers="${DOT_MODULE_DIR:-$(dirname "$0")}/data/handlers.tsv"
+duti=${DOT_DUTI_BIN:-duti}
+apps_dir=${DOT_APPS_DIR:-/Applications}
 
 relogin='log out and back in for keyboard and text-substitution changes to fully apply'
 
@@ -41,6 +44,18 @@ screenshot_dir=${screenshot_dir/#\~\//$HOME/}
 [[ $screenshot_dir == /* ]] || screenshot_dir="$HOME/$screenshot_dir"
 want com.apple.screencapture location string "$screenshot_dir"
 if [[ $DOT_DRY_RUN != 1 ]]; then mkdir -p "$screenshot_dir"; fi
+
+while IFS=$'\t' read -r bundle ext app _; do
+  if [[ -z $bundle || $bundle == '#'* ]]; then continue; fi
+  if [[ ! -d $apps_dir/$app.app ]]; then continue; fi
+  current=$("$duti" -x "${ext#.}" 2>/dev/null | tail -n 1) || current=''
+  if [[ ${current,,} == "${bundle,,}" ]]; then continue; fi
+  info handler "$ext opens in $app"
+  if [[ $DOT_DRY_RUN == 1 ]]; then continue; fi
+  if ! "$duti" -s "$bundle" "$ext" all 2>/dev/null; then
+    fail handler "$ext did not move to $app -- is duti installed? Run: dot apply"
+  fi
+done <"$handlers"
 
 if ((${#pending[@]} == 0)); then
   if ((DOT_FAILURES == 0)); then ok defaults "$(ui_count "$total" key) already set"; fi

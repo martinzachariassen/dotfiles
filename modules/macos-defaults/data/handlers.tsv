@@ -1,0 +1,18 @@
+# bundle id	extension	app	why
+com.microsoft.VSCode	.md	Visual Studio Code	markdown opens in the editor
+com.microsoft.VSCode	.json	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.yaml	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.yml	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.toml	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.sh	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.zsh	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.bash	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.swift	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.py	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.js	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.go	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.rs	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.css	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.txt	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.log	Visual Studio Code	edited as text, not opened by a stray app
+com.microsoft.VSCode	.env	Visual Studio Code	edited as text, not opened by a stray app

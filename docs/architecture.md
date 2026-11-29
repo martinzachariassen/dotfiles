@@ -191,7 +191,7 @@ tools:
 | `apps` | the menu bar apps have been opened at least once |
 | `ios` | the selected developer directory is a working Xcode, not the Command Line Tools; the iOS and watchOS simulators exist; SweetPad and Swift are in VS Code; `swift-lsp` is in Claude Code |
 | `zsh` | the account's login shell is zsh, so any of it is read; `~/.config/op` is `700`, the only mode `op` will read its references from |
-| `macos-defaults` | FileVault, the firewall, the update switches, the default browser |
+| `macos-defaults` | FileVault, the firewall, the update switches, the default browser, file handlers |
 
 Four rules keep this from becoming noise, and they are the same four
 everywhere:
@@ -333,7 +333,7 @@ to scroll:
   ✓ dev-cli        packages · files · runtimes · gh · gcloud
   ✓ dotfiles-dev   packages
   ✓ git            packages · files
-  ✓ macos-defaults defaults · filevault · firewall · updates · browser
+  ✓ macos-defaults defaults · handlers · filevault · firewall · updates · browser
   ✓ ssh            packages · files
   ✓ zsh            packages · files · op
   ▲ orphans        unclaimed -- no module ships these any more:
