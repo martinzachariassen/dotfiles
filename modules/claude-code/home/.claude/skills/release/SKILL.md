@@ -113,7 +113,7 @@ patch -- name this in the plan. Match the tag format already in use
 
 ### 6. Run the checks
 
-The project's check command (as `ship` finds it), run through the
+The project's check command, run through the
 `check-runner` agent when it is available, so only the failures come back.
 Red: stop and show it.
 

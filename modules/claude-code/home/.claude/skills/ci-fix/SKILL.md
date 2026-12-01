@@ -93,12 +93,12 @@ narrowest form: one test file, one package, one lint target.
 ### 6. Verify, then commit
 
 - Rerun the reproduction from step 4 until it passes, then the project's
-  full check command (as `ship` would find it), so the fix breaks nothing
-  else. Run that full check through the `check-runner` agent when it is
+  full check command, so the fix breaks nothing else. Run that full check through the `check-runner` agent when it is
   available, so only its failures come back.
 - Commit to the **same branch**, following the repo's commit convention
-  (same rules as the `ship` skill: repo convention first, Conventional
-  Commits as the fallback, `git commit -s` if the repo uses DCO). The body
+  (`CLAUDE.md`/`AGENTS.md`, `CONTRIBUTING.md`, commitlint, or a consistent
+  `git log` first; Conventional Commits as the fallback; `git commit -s` if
+  the repo uses DCO). The body
   names the failing check and the cause.
 
 ### 7. Show, wait for approval, push
@@ -108,7 +108,9 @@ commands that now pass. Then **stop and wait for an explicit go-ahead** --
 every time. After it: `git push`, and watch the new run with
 `gh run watch <new-id> --exit-status` if the user wants to wait for it.
 Report the result in one line. If the fix changed what the PR does, not just
-made it pass, check its title and body as `ship` step 7 does.
+made it pass, hold its title and body against the whole PR diff
+(`git diff <base>...HEAD`); if they no longer describe it, propose the
+revision old against new and `gh pr edit` only after a go-ahead.
 
 ## Boundaries
 
