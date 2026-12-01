@@ -68,3 +68,14 @@ render() {
   [[ ${lines[0]} == "A B"* ]]
   [[ ${lines[1]} == *" 33%"* ]]
 }
+
+@test "statusline: every icon decodes to a glyph" {
+  local name value
+  while IFS= read -r name; do
+    value=$("$BASH" -c "$(grep "^$name=" "$SCRIPT"); printf %s \"\$$name\"")
+    [ -n "$value" ] || {
+      echo "$name is empty"
+      return 1
+    }
+  done < <(grep -oE '^I_[A-Z_]+' "$SCRIPT")
+}

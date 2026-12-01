@@ -9,15 +9,16 @@ BLUE=$'\033[34m' MAGENTA=$'\033[35m' CYAN=$'\033[36m'
 SEP=" ${DIM}·${RESET} "
 DIVIDER=" ${DIM}|${RESET} "
 
-I_DIR=$''
-I_BRANCH=$''
-I_TAG=$''
-I_DIFF=$''
-I_PR=$''
-I_OK=$''
-I_NO=$''
+# Escapes, never the glyphs: editors drop private-use characters without a trace.
+I_DIR=$'\uf07b'
+I_BRANCH=$'\ue0a0'
+I_TAG=$'\uf02b'
+I_DIFF=$'\uf440'
+I_PR=$'\uf407'
+I_OK=$'\uf00c'
+I_NO=$'\uf00d'
 I_CTX=$'\U000f035b'
-I_RESET_ICO=$''
+I_RESET_ICO=$'\uf021'
 
 fmt_tokens() {
   local n=$1
