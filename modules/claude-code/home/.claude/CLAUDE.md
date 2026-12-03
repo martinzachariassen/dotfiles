@@ -27,7 +27,7 @@ A project's own `CLAUDE.md` wins wherever it says something different.
 
 ## Git
 
-- Commit, push or open a PR only when I ask. The `ship`, `ci-fix`,
+- Commit, push or open a PR only when I ask. The `ci-fix`,
   `review-fix`, `tidy` and `release` skills are the way to do it.
 - Follow the repo's commit convention; Conventional Commits otherwise.
 - After pushing more to an open PR, check that its title and description

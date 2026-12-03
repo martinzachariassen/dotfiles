@@ -93,9 +93,9 @@ that would introduce a bug is **Push back**, with the reason.
 
 - One commit per concern, not one per comment and not one for everything.
   Comments asking for the same thing share a commit.
-- Follow the repo's commit convention (same rules as the `ship` skill: repo
-  convention first, Conventional Commits as the fallback, `git commit -s` if
-  the repo uses DCO). The subject says what changed, not "address review".
+- Follow the repo's commit convention (`CLAUDE.md`/`AGENTS.md`,
+  `CONTRIBUTING.md`, commitlint, or a consistent `git log` first; Conventional
+  Commits as the fallback; `git commit -s` if the repo uses DCO). The subject says what changed, not "address review".
 - Stay inside what was asked. A fix you notice on the way is a separate,
   clearly labelled commit, or a note to the user.
 - A `suggestion` block from the reviewer: apply it as written unless it is
@@ -103,7 +103,7 @@ that would introduce a bug is **Push back**, with the reason.
 
 ### 5. Verify, then commit
 
-Run the project's checks (as `ship` would find them) through the
+Run the project's checks through the
 `check-runner` agent when it is available, so only its failures come back.
 A failure your change caused gets fixed before going on; one that was
 already red is named in the plan, not hidden.
@@ -131,8 +131,8 @@ After approval, in this order:
 4. Review-body and conversation items: one `gh pr comment <pr>` that answers
    them together, not one comment each.
 
-Then hold the PR's title and body against the whole PR, as `ship` step 7
-does: a review fix can change what the PR does. If they no longer describe it,
+Then hold the PR's title and body against the whole PR diff
+(`git diff <base>...HEAD`): a review fix can change what the PR does. If they no longer describe it,
 draft the revision, show it old against new, and `gh pr edit` only after a
 go-ahead.
 

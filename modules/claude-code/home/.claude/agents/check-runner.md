@@ -1,6 +1,6 @@
 ---
 name: check-runner
-description: Runs a project's checks -- tests, lint, type check, build -- in its own context and reports only what failed, so hundreds of lines of output never reach the main conversation. Use proactively after a code change, before a commit, and whenever the ship, ci-fix or release skills reach "run the checks". Pass the exact command if you know it (and the env that matters, such as CI=true); otherwise it finds the project's own.
+description: Runs a project's checks -- tests, lint, type check, build -- in its own context and reports only what failed, so hundreds of lines of output never reach the main conversation. Use proactively after a code change, before a commit, and whenever the ci-fix, review-fix or release skills reach "run the checks". Pass the exact command if you know it (and the env that matters, such as CI=true); otherwise it finds the project's own.
 tools: Bash, Read, Grep, Glob
 model: haiku
 ---
