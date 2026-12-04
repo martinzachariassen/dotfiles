@@ -69,13 +69,90 @@ render() {
   [[ ${lines[1]} == *" 33%"* ]]
 }
 
-@test "statusline: every icon decodes to a glyph" {
+@test "statusline: every icon is a glyph, not an empty string" {
   local name value
   while IFS= read -r name; do
-    value=$("$BASH" -c "$(grep "^$name=" "$SCRIPT"); printf %s \"\$$name\"")
+    value=$(env -i LC_ALL=en_US.UTF-8 "$BASH" -c "$(grep "^$name=" "$SCRIPT"); printf %s \"\$$name\"")
     [ -n "$value" ] || {
       echo "$name is empty"
       return 1
     }
   done < <(grep -oE '^I_[A-Z_]+' "$SCRIPT")
+}
+
+@test "statusline: quota usage ahead of the window's pace is flagged" {
+  render "$(jq -nc '{rate_limits: {
+    five_hour: {used_percentage: 15, resets_at: (now + 7200)},
+    seven_day: {used_percentage: 62, resets_at: (now + 439200)}}}')"
+  [ "$status" -eq 0 ]
+  [[ ${lines[1]} == *"5h:15% "$'▼'"45"* ]]
+  [[ ${lines[1]} == *"7d:62% "$'▲'"35"* ]]
+}
+
+@test "statusline: quota usage on pace carries no mark" {
+  render "$(jq -nc '{rate_limits: {seven_day: {used_percentage: 50, resets_at: (now + 302400)}}}')"
+  [ "$status" -eq 0 ]
+  [[ ${lines[1]} != *$'▲'* ]]
+  [[ ${lines[1]} != *$'▼'* ]]
+}
+
+@test "statusline: quota without a reset time shows usage and no pace or countdown" {
+  render '{"rate_limits":{"five_hour":{"used_percentage":90},"seven_day":{"used_percentage":3}}}'
+  [ "$status" -eq 0 ]
+  [[ ${lines[1]} == *"5h:90%"* ]]
+  [[ ${lines[1]} == *"7d:3%"* ]]
+  [[ ${lines[1]} != *$'▲'* ]]
+  [[ ${lines[1]} != *$'▼'* ]]
+  [[ ${lines[1]} != *$'\uf021'* ]]
+}
+
+@test "statusline: a warm prompt cache counts down to its expiry, a cold one says so" {
+  render "$(jq -nc '{prompt_cache: {warm: true, expires_at: (now + 1830)}}')"
+  [ "$status" -eq 0 ]
+  [[ ${lines[1]} == *" 30m" ]]
+
+  render '{"prompt_cache":{"warm":false}}'
+  [[ ${lines[1]} == *" cold" ]]
+
+  render '{}'
+  [[ ${lines[1]} != *cold* ]]
+}
+
+@test "statusline: worktree, agent and fast mode appear only when set" {
+  render "$(jq -nc '{model: {display_name: "Opus"}, fast_mode: true,
+    worktree: {name: "fix-ui"}, agent: {name: "check-runner"}}')"
+  [ "$status" -eq 0 ]
+  [[ ${lines[0]} == Opus\ * ]]
+  [[ ${lines[0]} == *fix-ui* ]]
+  [[ ${lines[0]} == *check-runner* ]]
+
+  render '{"model":{"display_name":"Opus"},"fast_mode":false}'
+  [ "${lines[0]}" = Opus ]
+}
+
+@test "statusline: a rebase in conflict still shows git state" {
+  local repo="$DOT_TMP/work/rebasing"
+  git init -q -b main "$repo"
+  git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m base
+  printf 'a\n' >"$repo/f"
+  git -C "$repo" add f
+  git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m main
+  git -C "$repo" checkout -q -b topic HEAD~1
+  printf 'b\n' >"$repo/f"
+  git -C "$repo" add f
+  git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m topic
+  ! git -C "$repo" -c user.name=t -c user.email=t@t rebase -q main >/dev/null 2>&1
+
+  render "$(jq -nc --arg dir "$repo" '{workspace: {current_dir: $dir}, session_id: "rb"}')"
+  [ "$status" -eq 0 ]
+  [[ ${lines[0]} == *"@"* ]]
+  [[ ${lines[0]} == *"REBASE 1/1"* ]]
+  [[ ${lines[0]} == *"✗1"* ]]
+}
+
+@test "statusline: the context bar has eighth-cell resolution" {
+  render '{"context_window":{"used_percentage":42}}'
+  [[ ${lines[1]} == *"█████"$'▉'"░░░░░░░░ 42%"* ]]
+  render '{"context_window":{"used_percentage":100}}'
+  [[ ${lines[1]} == *"██████████████ 100%"* ]]
 }

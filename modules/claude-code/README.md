@@ -40,6 +40,30 @@ force-push. It binds Claude, not you: a push the guard refuses is one you can
 still run yourself. `tests/claude-code-git-guard.bats` pins both directions --
 what it must deny, and the ordinary work it must let through.
 
+## The status line
+
+`statusline.sh` draws two lines from the JSON Claude Code pipes to it. A
+segment whose field is absent is left out, so an ordinary session shows none of
+the optional ones.
+
+| Line | Shows |
+|---|---|
+| 1 | model and effort, fast mode, worktree, agent, directory, session name, git, session diff, PR |
+| 2 | context bar, tokens, 5h and 7d quota, prompt cache |
+
+- **Git** shows the branch, or `@<sha>` on a detached `HEAD`, followed by an
+  operation in progress (`REBASE 2/5`, `MERGE`, `CHERRY-PICK`, `REVERT`,
+  `BISECT`). Without the SHA, the conflict count vanished mid-rebase, which is
+  exactly when it matters.
+- **Quota** is measured against the window's pace: `▲6` means six points more
+  used than the elapsed share of the window, and `▼45` means well under. Within
+  five points of pace there is no mark.
+- **Prompt cache** shows the time left on a warm cache (`29m`), or `cold`.
+  A countdown goes stale between renders, so `data/settings.json` sets
+  `statusLine.refreshInterval` to 60 seconds.
+- **Icons** are `\u` escapes. Editors drop private-use glyphs silently, and
+  `tests/claude-code-statusline.bats` fails on an empty one.
+
 ## Merging into a file you own
 
 ```mermaid
