@@ -410,7 +410,7 @@ cmd_add() {
   __run_start "dot add $name"
   __core_packages
 
-  if modules_enabled | grep -qxF -- "$name"; then
+  if grep -qxF -- "$name" < <(modules_enabled); then
     say enabled "'$name' is already in the list -- applying it anyway"
   elif [[ $DOT_DRY_RUN == 1 ]]; then
     info enable "'$name' in ${DOT_CONFIG/#$HOME/\~}"
@@ -443,7 +443,7 @@ cmd_remove() {
 
   __run_start "dot remove $name"
 
-  if modules_enabled | grep -qxF -- "$name"; then
+  if grep -qxF -- "$name" < <(modules_enabled); then
     enabled_now=1
   else
     say enabled "'$name' is not in the list -- removing what it left anyway"
