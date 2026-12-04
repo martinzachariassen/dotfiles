@@ -9,7 +9,8 @@ BLUE=$'\033[34m' MAGENTA=$'\033[35m' CYAN=$'\033[36m'
 SEP=" ${DIM}·${RESET} "
 DIVIDER=" ${DIM}|${RESET} "
 
-# Escapes, never the glyphs: editors drop private-use characters without a trace.
+# Escapes, never literal glyphs: editors and tools drop private-use characters
+# without a trace, which once left every icon here an empty string.
 I_DIR=$'\uf07b'
 I_BRANCH=$'\ue0a0'
 I_TAG=$'\uf02b'
@@ -19,6 +20,10 @@ I_OK=$'\uf00c'
 I_NO=$'\uf00d'
 I_CTX=$'\U000f035b'
 I_RESET_ICO=$'\uf021'
+I_CACHE=$'\uf06d'
+I_TREE=$'\uf1bb'
+I_AGENT=$'\U000f06a9'
+I_FAST=$'\uf0e7'
 
 fmt_tokens() {
   local n=$1
@@ -59,6 +64,30 @@ pct_color() {
   fi
 }
 
+pace_mark() {
+  local used=$1 left=$2 window=$3 expected delta
+  if ((left < 0)); then left=0; fi
+  if ((left > window)); then left=$window; fi
+  expected=$(((window - left) * 100 / window))
+  delta=$((used - expected))
+  if ((delta >= 10)); then
+    printf ' %s\u25b2%d%s' "$RED" "$delta" "$RESET"
+  elif ((delta >= 5)); then
+    printf ' %s\u25b2%d%s' "$YELLOW" "$delta" "$RESET"
+  elif ((delta <= -10)); then
+    printf ' %s\u25bc%d%s' "$DIM" $((-delta)) "$RESET"
+  fi
+}
+
+quota() {
+  local label=$1 used=$2 left=$3 window=$4
+  printf '%s%s:%s%s%s%%%s' "$label" "$DIM" "$RESET" "$(pct_color "$used")" "$used" "$RESET"
+  if [[ -n $left ]]; then
+    pace_mark "$used" "$left" "$window"
+    printf ' %s%s %s%s' "$DIM" "$I_RESET_ICO" "$(fmt_eta "$left")" "$RESET"
+  fi
+}
+
 effort_label() {
   case "$1" in
     medium) printf 'med' ;;
@@ -74,6 +103,27 @@ trunc() {
 osc8() {
   local esc=$'\033' st=$'\033\\'
   printf '%s]8;;%s%s%s%s]8;;%s' "$esc" "$1" "$st" "$2" "$esc" "$st"
+}
+
+git_op() {
+  local g=$1 step=""
+  if [[ -d $g/rebase-merge ]]; then
+    [[ -f $g/rebase-merge/msgnum && -f $g/rebase-merge/end ]] &&
+      step=" $(<"$g/rebase-merge/msgnum")/$(<"$g/rebase-merge/end")"
+    printf 'REBASE%s' "$step"
+  elif [[ -d $g/rebase-apply ]]; then
+    [[ -f $g/rebase-apply/next && -f $g/rebase-apply/last ]] &&
+      step=" $(<"$g/rebase-apply/next")/$(<"$g/rebase-apply/last")"
+    printf 'REBASE%s' "$step"
+  elif [[ -f $g/MERGE_HEAD ]]; then
+    printf 'MERGE'
+  elif [[ -f $g/CHERRY_PICK_HEAD ]]; then
+    printf 'CHERRY-PICK'
+  elif [[ -f $g/REVERT_HEAD ]]; then
+    printf 'REVERT'
+  elif [[ -f $g/BISECT_LOG ]]; then
+    printf 'BISECT'
+  fi
 }
 
 # The jq escape, never a literal \037 byte: editors silently drop it, and the
@@ -97,19 +147,34 @@ fields="$(jq -r '
       (if .rate_limits.five_hour then (.rate_limits.five_hour.used_percentage | num | floor | tostring) else "" end),
       (if .rate_limits.five_hour.resets_at then (.rate_limits.five_hour.resets_at - now | floor | tostring) else "" end),
       (if .rate_limits.seven_day then (.rate_limits.seven_day.used_percentage | num | floor | tostring) else "" end),
-      (if .rate_limits.seven_day.resets_at then (.rate_limits.seven_day.resets_at - now | floor | tostring) else "" end)
+      (if .rate_limits.seven_day.resets_at then (.rate_limits.seven_day.resets_at - now | floor | tostring) else "" end),
+      (.worktree.name // .workspace.git_worktree // "" | clean),
+      (.agent.name // "" | clean),
+      (if .fast_mode == true then "1" else "" end),
+      (if .prompt_cache == null then "" elif .prompt_cache.warm == true then "warm" else "cold" end),
+      (if .prompt_cache.warm == true and .prompt_cache.expires_at then (.prompt_cache.expires_at - now | floor | tostring) else "" end)
     ] | join("\u001f")' <<<"$input")"
 
 IFS=$'\037' read -r \
   MODEL DIR SESSION_ID SESSION_NAME EFFORT PCT USED_TOKENS CTX_SIZE \
   LINES_ADDED LINES_REMOVED PR_NUMBER PR_URL PR_STATE \
-  FIVE_H FIVE_H_ETA SEVEN_D SEVEN_D_ETA <<<"$fields"
+  FIVE_H FIVE_H_ETA SEVEN_D SEVEN_D_ETA \
+  WORKTREE AGENT FAST CACHE CACHE_LEFT <<<"$fields"
 
 SESSION_ID=${SESSION_ID:-default}
 PCT=${PCT:-0} LINES_ADDED=${LINES_ADDED:-0} LINES_REMOVED=${LINES_REMOVED:-0} CTX_SIZE=${CTX_SIZE:-0}
 
 LINE1="${CYAN}${BOLD}${MODEL}${RESET}"
 [[ -n $EFFORT ]] && LINE1+=" ${DIM}$(effort_label "$EFFORT")${RESET}"
+[[ -n $FAST ]] && LINE1+=" ${YELLOW}${I_FAST}${RESET}"
+
+if [[ -n $WORKTREE ]]; then
+  LINE1+="${SEP}${GREEN}${I_TREE} $(trunc 24 "$WORKTREE")${RESET}"
+fi
+
+if [[ -n $AGENT ]]; then
+  LINE1+="${SEP}${MAGENTA}${I_AGENT} $(trunc 24 "$AGENT")${RESET}"
+fi
 
 if [[ -n $DIR ]]; then
   D="$(trunc 30 "${DIR##*/}")"
@@ -121,7 +186,7 @@ if [[ -n $SESSION_NAME ]]; then
   LINE1+="${SEP}${DIM}${I_TAG}${RESET} ${DIM}${S}${RESET}"
 fi
 
-if [[ -n $DIR ]] && git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
+if [[ -n $DIR ]] && GIT_DIR_ABS=$(git -C "$DIR" rev-parse --absolute-git-dir 2>/dev/null); then
   cache="${TMPDIR:-/tmp}/claude-statusline-git-${SESSION_ID}"
   age=999
   if [[ -f $cache ]]; then
@@ -130,6 +195,7 @@ if [[ -n $DIR ]] && git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
   fi
   if ((age > 5)); then
     git -C "$DIR" status --porcelain=v2 --branch 2>/dev/null | awk '
+            /^# branch.oid / && $3 != "(initial)" { oid = substr($3, 1, 7) }
             /^# branch.head / { head = $3 }
             /^# branch.ab / { ahead = $3; behind = $4 }
             /^[12] / {
@@ -140,17 +206,24 @@ if [[ -n $DIR ]] && git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1; then
             /^\? / { untracked++ }
             END {
                 gsub(/[+-]/, "", ahead); gsub(/[+-]/, "", behind)
-                printf "%s|%d|%d|%d|%d|%d|%d\n", head, staged+0, modified+0, \
-                    untracked+0, ahead+0, behind+0, conflicts+0
+                printf "%s|%s|%d|%d|%d|%d|%d|%d|", head, oid, staged+0, \
+                    modified+0, untracked+0, ahead+0, behind+0, conflicts+0
             }
-        ' >"$cache" || printf '||||||\n' >"$cache"
+        ' >"$cache" || printf '|||||||' >"$cache"
+    printf '%s\n' "$(git_op "$GIT_DIR_ABS")" >>"$cache"
   fi
-  IFS='|' read -r BRANCH STAGED MODIFIED UNTRACKED AHEAD BEHIND CONFLICTS <"$cache"
+  IFS='|' read -r BRANCH OID STAGED MODIFIED UNTRACKED AHEAD BEHIND CONFLICTS OP <"$cache"
   STAGED=${STAGED:-0} MODIFIED=${MODIFIED:-0} UNTRACKED=${UNTRACKED:-0}
   AHEAD=${AHEAD:-0} BEHIND=${BEHIND:-0} CONFLICTS=${CONFLICTS:-0}
-  if [[ -n $BRANCH && $BRANCH != '(detached)' ]]; then
+  B=""
+  if [[ $BRANCH == '(detached)' ]]; then
+    [[ -n $OID ]] && B="@${OID}"
+  elif [[ -n $BRANCH ]]; then
     B="$(trunc 32 "$BRANCH")"
+  fi
+  if [[ -n $B ]]; then
     G="${DIM}${I_BRANCH}${RESET} ${MAGENTA}${B}${RESET}"
+    [[ -n $OP ]] && G+=" ${YELLOW}${BOLD}${OP}${RESET}"
     ((STAGED > 0)) && G+=" ${GREEN}+${STAGED}${RESET}"
     ((MODIFIED > 0)) && G+=" ${YELLOW}!${MODIFIED}${RESET}"
     ((UNTRACKED > 0)) && G+=" ${BLUE}?${UNTRACKED}${RESET}"
@@ -177,30 +250,34 @@ if [[ -n $PR_NUMBER ]]; then
 fi
 
 BAR_WIDTH=14
-FILLED=$((PCT * BAR_WIDTH / 100))
-((FILLED > BAR_WIDTH)) && FILLED=$BAR_WIDTH
-EMPTY=$((BAR_WIDTH - FILLED))
-BAR=""
+EIGHTHS=$((PCT * BAR_WIDTH * 8 / 100))
+((EIGHTHS > BAR_WIDTH * 8)) && EIGHTHS=$((BAR_WIDTH * 8))
+FILLED=$((EIGHTHS / 8)) PART=$((EIGHTHS % 8))
+PARTS=('' ▏ ▎ ▍ ▌ ▋ ▊ ▉)
+EMPTY=$((BAR_WIDTH - FILLED - (PART > 0 ? 1 : 0)))
+BAR="" REST=""
 ((FILLED > 0)) && printf -v tmp '%*s' "$FILLED" '' && BAR+="${tmp// /█}"
-((EMPTY > 0)) && printf -v tmp '%*s' "$EMPTY" '' && BAR+="${tmp// /░}"
+BAR+="${PARTS[PART]}"
+((EMPTY > 0)) && printf -v tmp '%*s' "$EMPTY" '' && REST="${tmp// /░}"
 BAR_COLOR="$(pct_color "$PCT")"
 
-LINE2="${DIM}${I_CTX}${RESET} ${BAR_COLOR}${BAR}${RESET} ${BAR_COLOR}${PCT}%${RESET}"
+LINE2="${DIM}${I_CTX}${RESET} ${BAR_COLOR}${BAR}${RESET}${DIM}${REST}${RESET} ${BAR_COLOR}${PCT}%${RESET}"
 if ((CTX_SIZE > 0)); then
   T="$(fmt_tokens "$USED_TOKENS")/$(fmt_tokens "$CTX_SIZE")"
   LINE2+="${SEP}${DIM}${T}${RESET}"
 fi
 
 QUOTA=""
-if [[ -n $FIVE_H ]]; then
-  QUOTA="5h${DIM}:${RESET}$(pct_color "$FIVE_H")${FIVE_H}%${RESET}"
-  [[ -n $FIVE_H_ETA ]] && QUOTA+=" ${DIM}${I_RESET_ICO} $(fmt_eta "$FIVE_H_ETA")${RESET}"
-fi
+[[ -n $FIVE_H ]] && QUOTA="$(quota 5h "$FIVE_H" "$FIVE_H_ETA" 18000)"
 if [[ -n $SEVEN_D ]]; then
   [[ -n $QUOTA ]] && QUOTA+="$SEP"
-  QUOTA+="7d${DIM}:${RESET}$(pct_color "$SEVEN_D")${SEVEN_D}%${RESET}"
-  [[ -n $SEVEN_D_ETA ]] && QUOTA+=" ${DIM}${I_RESET_ICO} $(fmt_eta "$SEVEN_D_ETA")${RESET}"
+  QUOTA+="$(quota 7d "$SEVEN_D" "$SEVEN_D_ETA" 604800)"
 fi
 [[ -n $QUOTA ]] && LINE2+="${DIVIDER}${QUOTA}"
+
+case "$CACHE" in
+  warm) LINE2+="${DIVIDER}${CYAN}${I_CACHE}${RESET}${CACHE_LEFT:+ ${DIM}$(fmt_eta "$CACHE_LEFT")${RESET}}" ;;
+  cold) LINE2+="${DIVIDER}${DIM}${I_CACHE} cold${RESET}" ;;
+esac
 
 printf '%s\n%s\n' "$LINE1" "$LINE2"
