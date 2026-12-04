@@ -5,6 +5,43 @@ All notable changes to this repo. The format follows
 [Semantic Versioning](https://semver.org/). Below 1.0.0 a minor bump may change
 behaviour.
 
+## [0.3.0] - 2026-12-04
+
+### Added
+
+- `macos-defaults` opens text and code files in VS Code. `data/handlers.tsv`
+  names the app per file type, set by UTI with `duti` when the app is
+  installed, and `dot doctor` reports drift. Xcode is never a default handler.
+- The status line shows worktree, agent, fast mode and the prompt cache. Quota
+  is marked against the pace of its window, git shows a detached SHA and a
+  rebase or merge in progress, the context bar fills in eighths, and the cache
+  shows time left, refreshed every 60 seconds.
+- `ios`: `xcode-build-server`.
+- `cmux`: Catppuccin Latte and Frappe following the macOS appearance, text
+  editing gestures at the shell prompt, unsafe-paste confirmation, equal
+  splits, agent hibernation, a memory guardrail, agent cost in the sidebar and
+  per-folder workspace colours.
+
+### Changed
+
+- The `claude-code` module no longer ships its own `ship` skill: Claude Code
+  has a built-in `/ship` and refuses a user skill of that name. `ci-fix`,
+  `review-fix` and `release` now state the commit convention and the PR title
+  check themselves.
+
+### Removed
+
+- KeepingYouAwake from the `apps` module.
+
+### Fixed
+
+- Status line icons were empty strings after the Nerd Font glyphs were lost in
+  an editor; they are now written as escapes, with a test that each decodes.
+- File type handlers are set by UTI. A bare extension made `duti` exit 0
+  without changing anything, so apply reported a move that never happened.
+- `dot add` and `dot remove` no longer pipe the module list into `grep -q`,
+  which could fail under `pipefail` when `grep` exited at the first match.
+
 ## [0.2.0] - 2026-11-24
 
 ### Added
@@ -99,6 +136,7 @@ behaviour.
 - The first tagged release of the Mac setup: the `install.sh` bootstrap, the
   `dot` verbs, eleven modules and the test suite that holds their contract.
 
+[0.3.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/martinzachariassen/dotfiles/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/martinzachariassen/dotfiles/compare/v0.1.0...v0.1.1
