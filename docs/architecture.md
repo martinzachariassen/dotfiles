@@ -420,7 +420,7 @@ and tally are in the [glossary](glossary.md).
 | File | Owns | Open it for |
 |---|---|---|
 | `lib/dot.sh` | the bash 5 refusal, `DOT_ROOT` and its path guard, the `DOT_CONFIG`, `DOT_STATE`, `DOT_DRY_RUN` and `DOT_RUN_ID` defaults, the ERR trap and the EXIT trap | a crash line, an exit status, a transcript that lost its end |
-| `lib/ui.sh` | every byte of output: colour, glyphs, columns, `say`/`ok`/`info`/`warn`/`fail`/`die`, records, `ui_live_group` (apply), `ui_group` and `ui_verdict` (doctor), `fold_status`, the tallies | how a line looks, why a group collapsed, a count that is off |
+| `lib/ui.sh` | every byte of output: colour, glyphs, columns, `say`/`ok`/`info`/`warn`/`fail`/`die`, records, `ui_live_group` (an apply group), `ui_group` (a check group, in doctor and at the end of apply), `ui_verdict` (the verdict at the end of every verb but `config`), `fold_status`, the tallies | how a line looks, why a group collapsed, a count that is off |
 | `lib/config.sh` | `config.toml`: `cfg_get`/`cfg_list` through dasel, `cfg_parse_problems` with taplo first, `config_generate`, and the one-line splices `cfg_module_add`/`cfg_module_remove` | a config that does not parse, or a refused `add`/`remove` |
 | `lib/fs.sh` | the link engine: `fs_pairs`, `fs_classify`, `fs_link`, `fs_check_tree`, `fs_unlink`, `fs_discard`, the backup tree, and the orphan scan `fs_repo_links`/`fs_orphans` | a link, a backup, an orphan |
 | `lib/brew.sh` | Homebrew: `brew_bundle` and its live progress, the three-state `brew_missing`, `brew_check`, `brew_unmanaged` | a package line in apply or doctor |
@@ -454,7 +454,8 @@ bin/dot                __apply_group <name> ... module_apply <name>
                          a FIFO, ui_live_group reading it in the background,
                          DOT_UI_RECORDS=1, then the module in this shell
 lib/modules.sh           module_apply       brew_bundle, then fs_link_tree, then apply.sh
-lib/fs.sh                  fs_link_tree     one fs_link per line of fs_pairs
+lib/fs.sh                  fs_link_tree     one fs_link per line of fs_pairs;
+                                            ok files <n> links if none changed
 lib/fs.sh                    fs_link        fs_classify: ok, missing, broken,
                                             wrong-target or clobbered
                                ok           count it, print nothing

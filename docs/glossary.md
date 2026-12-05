@@ -116,7 +116,9 @@ linked. See [three phases](architecture.md#three-phases).
 ## Tally
 
 The counts `fail` and `warn` add to (`DOT_FAILURES`, `DOT_WARNINGS`), which
-the exit trap turns into the exit status. A run also tallies its `→` changes
+the exit trap turns into the exit status: a failure into `1`, and, for a hook
+run on its own, warnings alone into `3`. Warnings never change the status of
+`dot` itself. A run also tallies its `→` changes
 by kind for the `Done` or `Plan` line. See
 [what a run prints](architecture.md#what-a-run-prints-and-returns) and
 [exit status](troubleshooting.md#exit-status).
@@ -146,8 +148,8 @@ Inputs a run reads from the environment, and the state it hands to hooks.
 | Variable | Means |
 |---|---|
 | `DOT_ROOT` | the checkout; every hook sources the library through it |
-| `DOT_CONFIG` | `config.toml`, by default `~/.config/dotfiles/config.toml` |
-| `DOT_STATE` | logs and backups, by default `~/.local/state/dotfiles` |
+| `DOT_CONFIG` | `config.toml`, by default `dotfiles/config.toml` under `$XDG_CONFIG_HOME`, or `~/.config` |
+| `DOT_STATE` | logs and backups, by default `dotfiles` under `$XDG_STATE_HOME`, or `~/.local/state` |
 | `DOT_DRY_RUN` | `1` for a [dry run](#dry-run) |
 | `DOT_RUN_ID` | the run's time, `20261205-142301`; names its transcript and backup folder, and is exported so hooks share it |
 | `DOT_MODULE`, `DOT_MODULE_DIR` | the module a hook is running for, and its directory |
@@ -155,6 +157,7 @@ Inputs a run reads from the environment, and the state it hands to hooks.
 | `DOT_ASCII`, `DOT_COLUMNS`, `DOT_PROGRESS`, `DOT_UI_HEARTBEAT` | output knobs, listed by `dot --help` |
 | `DOT_COLOR` | `1` or `0` forces colour on or off, over `NO_COLOR` and the terminal check |
 | `DOT_UI_RECORDS` | set by the driver around a group: printers emit [records](#record) |
+| `DOT_UI_INDENT` | the current indent, exported so a hook's lines nest under its group |
 | `DOT_FAILURES`, `DOT_WARNINGS` | the [tallies](#tally) |
 | `DOT_STATUS_WARN` | `3`, the exit status of a hook that only warned |
-| `DOT_BREW_BIN`, `DOT_TAPLO_BIN`, `DOT_CURL_BIN`, `DOT_SSH_ADD`, ... | a path to a binary, made an input so a test can reach the branch the machine never takes ([`CLAUDE.md`](../CLAUDE.md#invariants)) |
+| `DOT_BREW_BIN`, `DOT_TAPLO_BIN`, `DOT_CURL_BIN`, `DOT_SSH_ADD`, `DOT_APPS_DIR`, `DOT_CLAUDE_KEYCHAIN`, ... | a binary, directory, file or name the machine supplies, made an input so a test can reach the branch the machine never takes ([`CLAUDE.md`](../CLAUDE.md#invariants)) |
