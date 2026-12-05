@@ -212,10 +212,17 @@ Update the doc in the same commit:
 | A new task-shaped workflow | `docs/how-to.md` |
 | A manual setup step | `docs/new-mac.md` |
 
-`contract.bats` checks four of these: README module names, verbs in `usage()`
-and the README, verb counts in `docs/`, and hook settings in the docs. It also
-checks that every relative link and anchor in the docs resolves. The rest is a
-hand check. Sample output is pasted from a real run, never sketched.
+`contract.bats` checks five of these: README module names, verbs in `usage()`
+and the README, verb counts in `docs/`, hook settings in the docs, and every
+message on the troubleshooting page. It also checks that every relative link
+and anchor in the docs resolves. The rest is a hand check. Sample output is
+pasted from a real run, never sketched.
+
+**Before calling a change done,** read `git diff --name-only main` against
+this table, and say which docs you updated, or why none of the rows applies.
+The `doc-guard` hook asks the same question at the end of a turn and before a
+commit, from the rows in [`.claude/doc-map.tsv`](.claude/doc-map.tsv); a row
+added here that a path can detect belongs there too.
 
 ## Comments
 

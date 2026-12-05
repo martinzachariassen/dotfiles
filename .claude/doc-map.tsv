@@ -1,0 +1,11 @@
+# Read by the doc-guard Claude Code hook (modules/claude-code). One row per
+# path-detectable row of "A change lands with its doc" in CLAUDE.md.
+# Columns, tab-separated: globs (space-separated), an ERE a changed line must
+# match (- for any change), the docs that must change too (space-separated).
+modules/*/module.toml	-	README.md
+bin/dot	--[a-z][a-z-]+	README.md
+lib/ui.sh	-	docs/architecture.md
+modules/*/*.sh	module_setting	docs/configuration.md
+lib/*.sh bin/dot core/*.sh modules/*/*.sh uninstall.sh	(^|[^a-z_])(fail|warn|die) 	docs/troubleshooting.md
+install.sh	echo 	docs/troubleshooting.md
+tests/contract.bats	@test "limit:	CLAUDE.md docs/development.md

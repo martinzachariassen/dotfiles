@@ -29,6 +29,7 @@ is the reasoning behind them.
 
 **Working on it**
 [Why is CLAUDE.md the rulebook?](#why-is-claudemd-the-rulebook) ·
+[Why tests, and a hook only as a reminder?](#why-are-the-doc-rules-tests-with-a-hook-only-as-a-reminder) ·
 [Considered and rejected](#considered-and-rejected) ·
 [Adding a decision](#adding-a-decision)
 
@@ -192,6 +193,24 @@ Changes to this repo are made by me and by agents, and both need the same
 rules in the same place. `CLAUDE.md` is the one file an agent always reads,
 so the rules live there, short and checkable. The reasoning lives in `docs/`
 and this page, and `CLAUDE.md` links to it rather than repeating it.
+
+## Why are the doc rules tests, with a hook only as a reminder?
+
+*(2026-12-05)* "A change lands with its doc" is the rule that decays
+first, because nothing fails when it is broken. `CLAUDE.md` is advice, and an
+agent can skip it. So wherever a doc claim can be checked mechanically, it is
+a test in `contract.bats`: it binds people and agents alike, and CI runs it.
+Every `fail`, `warn` and `die` message must be quoted on the troubleshooting
+page, for example.
+
+What a test cannot see, such as whether a new option made it into the README,
+gets a Claude Code hook instead. `doc-guard`, from the
+[claude-code](../modules/claude-code/README.md) module, reads
+`.claude/doc-map.tsv`, stops Claude once when a mapped change has no doc
+change beside it, and then lets it carry on. It is a reminder, not a gate: it
+cannot tell whether the words are right, and a gate that could not be passed
+would trap a session on a row that does not apply. The hook is generic and
+the map is per repo, so the same hook serves any project that adds a map.
 
 ## Considered and rejected
 
