@@ -9,8 +9,8 @@ the menu bar apps that were installed and never opened.
 
 ## What it manages
 
-The casks in `Brewfile`: Raycast, Claude, Bruno, ZenNotes, Spotify, Discord,
-Visual Studio Code, Stats, and the JetBrains Mono font.
+The casks in `Brewfile`: Raycast, Claude, Bruno, ZenNotes, Google Chrome,
+Spotify, Discord, Visual Studio Code, Stats, and the JetBrains Mono font.
 
 ### What belongs here
 
@@ -51,8 +51,8 @@ reports the ones that never were:
 
 Four rules keep it from becoming a permanently yellow line:
 
-- **Only apps that do nothing until running.** VS Code is opened when you
-  want it; it is not listed.
+- **Only apps that do nothing until running.** Chrome and VS Code are opened
+  when you want them; they are not listed.
 - **A row is silent when the app is not in `/Applications`.** That, and not
   the `Brewfile`, is what turns a row off: dropping a cask from the `Brewfile`
   leaves the app installed, and the row keeps speaking. To decline an app for
