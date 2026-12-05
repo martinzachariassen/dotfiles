@@ -49,8 +49,15 @@ shows every check, including the ones that passed.
 `cmux`, `dotfiles-dev` and `work-apps` have no hooks, so only
 [packages](#packages) and [links](#links) apply to them. The `remove.sh`
 lines below also appear in `bash uninstall.sh`, which runs every module's
-`remove.sh`; the script's own refusals are explained in
-[uninstall.md](uninstall.md).
+`remove.sh`; the script's own lines are under [uninstall.sh](#uninstallsh).
+
+**Before and after `dot`**
+[install.sh](#installsh) ·
+[uninstall.sh](#uninstallsh)
+
+`<checkout>` below is your checkout, which `dot` prints with `~` for your
+home: `~/Developer/personal/dotfiles` unless `DOTFILES_DIR` named another
+path when you installed.
 
 ## Exit status
 
@@ -75,11 +82,11 @@ One line: the file, the line, the command and its status. It is the same
 inside a module hook, which runs as its own process, and the module's group
 then adds `<module>: apply.sh failed` (see
 [a hook that stopped](#a-hook-that-stopped)). When one line is not enough,
-trace the hook by itself from the checkout. A doctor hook is read-only;
+trace the hook by itself from your checkout. A doctor hook is read-only;
 `DOT_DRY_RUN=1` keeps an `apply.sh` or `remove.sh` from writing:
 
 ```sh
-cd ~/Developer/personal/dotfiles
+cd <checkout>
 DOT_ROOT=$PWD bash -x modules/<module>/doctor.sh
 DOT_ROOT=$PWD DOT_DRY_RUN=1 bash -x modules/<module>/apply.sh
 ```
@@ -91,7 +98,9 @@ without it the hook stops at `DOT_ROOT: parameter null or not set`. More in
 ## Transcripts
 
 Every `dot apply`, `dot add` and `dot remove` that is not a dry run writes a
-transcript and names it at the start and the end of the run:
+transcript and names it at the start and the end of the run. A refusal from
+`add` or `remove` about the config or the module name still writes one, but
+stops before the line that names it:
 
 ```
   log          ~/.local/state/dotfiles/logs/<run>-<verb>.log
@@ -103,8 +112,9 @@ The newest twenty are kept. `dot doctor` and `dot config` write none.
 
 ## Refusals before anything runs
 
-These stop the run before it links a file or runs a hook, so fixing the
-cause and running the same command again is always safe.
+These stop the run before it links a file or runs a hook. Core packages may
+already be installed, and `dot add` may already have listed the module, so
+after fixing the cause, re-running the same command is safe.
 
 ```
 ✗ There is no config yet
@@ -113,8 +123,9 @@ cause and running the same command again is always safe.
 ```
 
 There is no `config.toml`. `dot config --init` runs the wizard and writes it.
-`dot apply` runs the wizard by itself, except on a dry run and without a
-terminal, which prints `There is no config yet, and no terminal to ask`.
+`dot apply` runs the wizard by itself, except in two cases: a dry run prints
+the line above, and a run with no terminal prints
+`There is no config yet, and no terminal to ask`.
 
 ```
 ✗ The config already exists
@@ -166,9 +177,13 @@ the repo renamed or dropped since. Correct or delete the line.
     reproduce    bash -n <checkout>/modules/<module>/apply.sh
 ```
 
-Every hook that could run is parsed before the first write. One in the
-checkout has a syntax error; the `reproduce` command shows where.
-`git -C ~/Developer/personal/dotfiles diff` shows what changed it.
+In `dot apply` and `dot add`, every hook that could run is parsed before any
+link is made or hook runs. One in your checkout has a syntax error; the
+`reproduce` command shows where, and `git -C <checkout> diff` shows what
+changed it. Two gaps are known in the code: `dot add` writes the module into
+`config.toml` before this parse, so "nothing was changed" is not quite true
+there, and `dot remove` parses nothing up front, so a broken `remove.sh`
+shows up as [a hook that stopped](#a-hook-that-stopped).
 
 ```
 ✗ doctor: unknown option '--bogus'
@@ -205,14 +220,14 @@ scripts bake into generated files. Move the checkout to a plain path.
 
 ```
 ✗ pull: the repo has uncommitted changes -- not pulling over them
-    see          git -C ~/Developer/personal/dotfiles status
+    see          git -C <checkout> status
 ```
 
 Commit or stash what `git status` shows, then run `dot apply --pull` again.
 
 ```
 ✗ pull: git could not fast-forward -- nothing was applied
-    inspect      git -C ~/Developer/personal/dotfiles log --oneline --graph -20
+    inspect      git -C <checkout> log --oneline --graph -20
 ```
 
 The checkout has commits the remote does not, or the two have diverged. The
@@ -221,7 +236,7 @@ hand; `dot doctor` shows it as [`diverged from`](#core) too.
 
 ```
 ✗ pull: the repo is not a git checkout
-    repo         ~/Developer/personal/dotfiles
+    repo         <checkout>
 ```
 
 The checkout has no `.git`. Clone it again, or install from the
@@ -388,8 +403,8 @@ Packages are never upgraded by `dot apply`; see
 
 ## Links
 
-From `dot doctor`, one line per file under the module's `home/`, then one
-summary line:
+From `dot doctor`, one line per file under the module's `home/` that is not
+linked as it should be, then one summary line:
 
 ```
 ▲ not linked   ~/<path>
@@ -419,14 +434,16 @@ apart: [the link engine](architecture.md#the-link-engine).
 ▲ orphans        <module> is not enabled, and left these links:
       ~/<path>
       rm them -- then undo the rest, which no verb does for you:
-      DOT_ROOT=~/Developer/personal/dotfiles bash ~/Developer/personal/dotfiles/modules/<module>/remove.sh
+      DOT_ROOT=<checkout> bash <checkout>/modules/<module>/remove.sh
+  Add DOT_DRY_RUN=1 to any of those to see what it would do first.
 ```
 
 The module was taken out of `enabled` by hand, so its links and its
 `remove.sh` never ran. `dot remove <module>` finishes the job, links and hook
 together, even for a module no longer in the list; preview it with
 `--dry-run`. A module with no `remove.sh` says
-`rm them; <module> leaves nothing else behind.` instead.
+`rm them; <module> leaves nothing else behind.` instead. The last line comes
+once, after every orphan, when at least one of them has a `remove.sh`.
 
 ```
 ▲ orphans        unclaimed -- no module ships these any more:
@@ -447,8 +464,9 @@ looking rather than from a record:
 ✗ <module>: remove.sh failed
 ```
 
-The hook exited non-zero without printing a `✗` line of its own. The line
-above it in the group says why: a [crash](#a-crash), or a refusal from the
+Inside a group, this means the hook exited non-zero without printing a `✗`
+line of its own. `bash uninstall.sh` runs `remove.sh` outside a group, so
+there it follows the hook's own `✗` line too. The line above it says why: a [crash](#a-crash), or a refusal from the
 hook. For `core` the lines are `core apply.sh failed` and
 `core checks failed`. How a hook's findings reach the driver:
 [records](architecture.md#records).
@@ -499,7 +517,7 @@ See [`There is no config yet`](#refusals-before-anything-runs). The other
 ```
 ▲ git          <n> commits behind <upstream>, as of the last fetch -- run: dot apply --pull
 ▲ git          diverged from <upstream>, <n> ahead and <m> behind -- resolve it by hand
-▲ git          could not compare with <upstream> -- run: git -C ~/Developer/personal/dotfiles status
+▲ git          could not compare with <upstream> -- run: git -C <checkout> status
 ```
 
 The checkout against its upstream, as of the last fetch (`dot doctor --fetch`
@@ -701,8 +719,10 @@ for the same cause.
 ▲ git          commit signing off -- 1Password is not installed yet; re-run `dot apply`
 ```
 
-Expected on the first run of a new Mac: 1Password was installed in the same
-run. A second `dot apply` turns signing on. Until then `dot doctor` says
+The module's Brewfile installs 1Password before this hook runs, so this means
+`/Applications/1Password.app/Contents/MacOS/op-ssh-sign` is still missing:
+1Password was moved, renamed or only half installed. Repair or reinstall it,
+then `dot apply`. Until then `dot doctor` says
 `signingkey is set but signing is off -- 1Password was not installed when this was written`.
 See [commit signing](../modules/git/README.md#commit-signing-all-three-keys-or-none).
 
@@ -915,7 +935,7 @@ wrote to. Set what you want back in System Settings or with `defaults write`.
 If it stops instead with
 `cannot read modules/macos-defaults/data/defaults.tsv, which names the domains this warning is about`,
 the table is missing or empty in the checkout;
-`git -C ~/Developer/personal/dotfiles status` shows whether it changed. See
+`git -C <checkout> status` shows whether it changed. See
 [removing it](../modules/macos-defaults/README.md#removing-it).
 
 ## ssh
@@ -970,3 +990,128 @@ With `ZDOTDIR` set, zsh never reads these files. Move what you want to keep into
 
 `op` reads its folder only at mode `700`, and `dot apply` sets it. See
 [prerequisites](../modules/zsh/README.md#prerequisites).
+
+## install.sh
+
+`install.sh` runs before the checkout exists, so it prints plain lines with no
+glyph. Each one stops the script and exits 1, except the warning.
+
+```
+This is macOS only.
+Do not run this as root.
+This is Apple Silicon only; this Mac reports <arch>.
+```
+
+The repo targets one kind of machine: an Apple Silicon Mac, as your own user.
+Run it again without `sudo`.
+
+```
+Warning: macOS <version> is older than 14.
+  Homebrew has no prebuilt bottles for it, so every package compiles
+  from source. Expect hours, and expect some of it to fail.
+  Ctrl-C now to stop; continuing in 10 seconds.
+```
+
+Not a refusal. Press Ctrl-C and update macOS first, or let it carry on.
+
+```
+Timed out waiting for Command Line Tools.
+Finish the dialog, then re-run this script.
+```
+
+The Command Line Tools dialog was still open after 30 minutes. Click Install,
+wait for it to finish, then run the installer again.
+
+```
+<checkout> has uncommitted changes, so it cannot be updated.
+  See them:      git -C <checkout> status
+  Then re-run this, or install from what you have:
+    <checkout>/bin/dot apply
+Could not fast-forward <checkout> -- it has local commits, or the
+branch has diverged from the remote.
+  Inspect:       git -C <checkout> log --oneline --graph -20
+  Or install from what you have:
+    <checkout>/bin/dot apply
+```
+
+A checkout is already there and cannot be pulled cleanly. These are the same
+causes as [--pull refuses](#dot-apply---pull-refuses), and the same fixes.
+`install.sh` prints the full path here, not `~`.
+
+```
+<checkout> exists and is not a git checkout. Move it aside first.
+```
+
+Something else is at the path. Move it, or set `DOTFILES_DIR` to another path
+and run the installer again.
+
+```
+No terminal available, so the setup wizard cannot ask anything.
+Run this instead, from a terminal:
+  <checkout>/bin/dot apply
+```
+
+Everything up to the wizard is done. Run the line it prints from a terminal
+window.
+
+## uninstall.sh
+
+The why of each step is in [uninstall.md](uninstall.md). These are the lines
+the script prints itself; the module lines are under each module above.
+
+```
+✗ unknown option '<word>'
+    next         bash uninstall.sh [--dry-run]
+✗ This is macOS only.
+✗ Do not run this as root.
+```
+
+Run it as your own user, with `--dry-run` or nothing.
+
+```
+✗ Refusing to run unattended
+    next         bash uninstall.sh --dry-run
+✗ The preview failed; nothing was changed.
+✗ Nothing was changed.
+```
+
+A real run needs a terminal, runs the dry run first, and goes on only when
+you type `remove`. The second line means the dry run itself failed; its
+output is above. The third means you typed something other than `remove`.
+
+```
+▲ left alone   points at a different checkout: ~/.local/bin/dot
+▲ kept         ~/.local/state/dotfiles/backups
+▲ left alone   ~/.local/state/dotfiles holds files this repo did not create
+```
+
+The shim belongs to another checkout, so this one leaves it. The backups are
+your own files and are never deleted; see
+[three things it will not do](uninstall.md#three-things-it-will-not-do).
+Delete them, or the other files in the state folder, once you have looked.
+
+```
+✗ homebrew     looks installed but could not be loaded -- refusing to guess what it owns
+✗ casks        could not remove <cask> -- remove it by hand, then re-run
+✗ <n> problems above -- stopping before Homebrew and the repo
+```
+
+Any failure stops the run before Homebrew and the checkout are removed, so
+nothing is stranded; see
+[casks go first](uninstall.md#casks-go-first-while-homebrew-still-works).
+Fix what the lines above it name, for example with
+`brew uninstall --cask --zap <cask>`, then run `bash uninstall.sh` again.
+
+```
+▲ <n> of those are named by no Brewfile here -- they go too
+```
+
+From `--dry-run`. Homebrew's uninstaller removes every formula, including the
+ones you installed by hand. Note what you want to keep before the real run.
+
+```
+uninstall.sh needs bash 5 or newer; this is <version>.
+```
+
+Like `dot`, it re-runs itself under `/opt/homebrew/bin/bash`, and prints this
+only when that is missing too.
