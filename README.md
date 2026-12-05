@@ -39,9 +39,10 @@ place. So this is a few thousand lines of plain bash with no state file, and
 [docs/design.md](docs/design.md) answers each "why not X" in turn.
 
 > [!TIP]
-> **Coming back to this after a while?** Run `dot apply --pull` to bring the
-> repo and the machine up to date, then `dot doctor` to see what still needs
-> attention. [How-to](docs/how-to.md#update-this-machine-after-months-away)
+> **Coming back to this after a while?** Run `dot doctor --fetch` to see what
+> is behind and what has drifted, then `dot apply --pull` to bring the
+> checkout and its config to this machine. Packages are not upgraded.
+> [How-to](docs/how-to.md#update-this-machine-after-months-away)
 > covers the rest, and [Troubleshooting](docs/troubleshooting.md) explains any
 > red or yellow line.
 
@@ -262,7 +263,7 @@ A Brewfile and nothing else: tools this repo installs but does not configure.
 | | [Uninstalling](docs/uninstall.md) | What `uninstall.sh` removes, what it keeps, and why casks go first |
 | **Change something** | [How-to](docs/how-to.md) | Recipes for one task each: update after months away, add a package, a config file, a module or a setting, get back a backed-up file |
 | | [Configuration](docs/configuration.md) | `config.toml`, enabling and disabling modules, profiles, logs and exit status |
-| | [Modules](docs/modules.md) | The module contract, writing one, and SSH and commit signing |
+| | [Modules](docs/modules.md) | The module contract, the two shapes a module takes, and writing one |
 | **Fix something** | [Troubleshooting](docs/troubleshooting.md) | Every red or yellow line `dot` prints, what it means and the fix, by module |
 | **Understand it** | [Design](docs/design.md) | Why it is built this way, as questions: why not chezmoi or Nix, why no state file, why five verbs |
 | | [Architecture](docs/architecture.md) | The three phases, the link engine, the orphan scan, and a tour of the code |

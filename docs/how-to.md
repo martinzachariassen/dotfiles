@@ -28,7 +28,7 @@ it. Paths like `modules/<name>/Brewfile` are relative to the checkout,
 ## Update this machine after months away
 
 ```sh
-dot doctor --fetch    # what is behind and what has drifted; changes nothing
+dot doctor --fetch    # what is behind and what has drifted; writes only inside .git
 dot apply --pull      # fast-forward the checkout, then apply it
 ```
 
@@ -145,8 +145,10 @@ modules/<name>/
 ├── module.toml    description = "..."
 ├── Brewfile       if it installs anything
 ├── home/          if it links files
+├── data/          if its hooks read a file that is never linked
 ├── apply.sh       if it needs more than files and packages
 ├── doctor.sh      if something can go wrong that links and packages do not show
+├── remove.sh      if apply.sh leaves something the link sweep cannot see
 └── README.md
 ```
 
@@ -204,7 +206,8 @@ columns separated by tabs: domain, key, type (`bool`, `int`, `float` or
 com.apple.finder	ShowPathbar	bool	true	where am I
 ```
 
-`dot apply --dry-run` shows `write ShowPathbar` in the `macos-defaults` group.
+`dot apply --dry-run` shows `write ShowPathbar` in the `macos-defaults` group,
+or a count of keys and domains when more than three keys are pending.
 Write the value the way `defaults read` prints it (a bool as `true` or
 `false`); a value that never compares equal is written again on every run.
 After a real apply, `defaults read <domain> <key>` shows it. Apply restarts

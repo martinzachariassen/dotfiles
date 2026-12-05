@@ -129,7 +129,8 @@ language. More in [architecture.md](architecture.md#templating).
 
 Once written, `~/.config/dotfiles/config.toml` belongs to you: comments, order
 and spacing included. A tool that rewrote it whole would quietly throw those
-away. So `dot config --init` writes it once, and `dot add` / `dot remove`
+away. So the wizard writes it once, through `dot config --init` or the first
+`dot apply`, and `dot add` / `dot remove`
 change a single line in the `enabled` array and copy every other byte through.
 If you have reformatted that array by hand, they refuse rather than guess.
 The same rule covers `~/.claude/settings.json`: keys go in one by one and are

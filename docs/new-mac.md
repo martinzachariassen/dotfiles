@@ -31,9 +31,11 @@ does not manage.
    `.zshrc` and never tracked, so it holds this machine's own shell lines.
    The same goes for `~/.ssh/config.local`, which ssh reads before the
    tracked config.
-4. **Keep a copy of `~/.config/dotfiles/config.toml`.** The wizard writes a
-   new one, and this one holds the module list and any `[settings.<module>]`
-   values you chose here. See [configuration.md](configuration.md#the-file).
+4. **Keep a copy of `~/.config/dotfiles/config.toml`.** It holds the module
+   list and any `[settings.<module>]` values you chose here. To reuse it, put
+   it back at `~/.config/dotfiles/config.toml` on the new Mac before running
+   the installer, and the wizard is skipped. See
+   [configuration.md](configuration.md#the-file).
 5. **Look through `~/.local/state/dotfiles/backups/`.** It holds every
    file `dot apply` moved out of the way of a link, one folder per run, and
    nothing ever removes it. If you never went back for one of them, now is
@@ -42,14 +44,16 @@ does not manage.
 ## Install
 
 Follow the [quick start](../README.md#quick-start): one `curl | bash`, the
-wizard, then the first `dot apply` runs on its own. Then open a new terminal
+wizard (unless a config is already in place), then the first `dot apply` runs
+on its own. Then open a new terminal
 window, so the shell picks up `~/.local/bin` and the `dot` shim.
 
 ## The manual steps
 
-`dot apply` finishes green on a machine where several things still do not
-work, because they need a password, a click or an Apple ID. Each of them is
-reported by `dot doctor` until it is done; the full list of those checks is
+The first `dot apply` installs every package and links every file, then ends
+with warnings: several things still do not work, because they need a
+password, a click or an Apple ID. Each of them is reported by `dot doctor`
+until it is done; the full list of those checks is
 [Installed is not set up](architecture.md#installed-is-not-set-up). Do them
 in this order, since the later ones lean on the earlier ones.
 
@@ -60,19 +64,24 @@ in this order, since the later ones lean on the earlier ones.
    resolve the API keys in `~/.config/op/env`. The SSH key has to be in the
    **Development** vault. See [ssh](../modules/ssh/README.md) and
    [zsh](../modules/zsh/README.md#prerequisites).
-2. **Run `dot apply` a second time.** On the first run 1Password was still
-   being installed, so `git` left commit signing off, and `dot doctor` says
-   `signingkey is set but signing is off`. The second run turns it on. See
+
+   Commit signing is already on: the `git` module installs 1Password before
+   it writes its config. If `dot doctor` reports signing off or
+   `config.local` missing, the 1Password install failed; run `dot apply`
+   again. See
    [commit signing](../modules/git/README.md#commit-signing-all-three-keys-or-none).
-3. **`gh auth login` and `gcloud auth login`**, for the `dev-cli` module.
+2. **`gh auth login` and `gcloud auth login`**, for the `dev-cli` module.
    Both tools are installed and signed in to nothing. See
    [the sign-ins](../modules/dev-cli/README.md#the-sign-ins-a-fresh-machine-still-owes-you).
-4. **`claude auth login`**, for the `claude-code` module. Every managed key
+3. **`claude auth login`**, for the `claude-code` module. Every managed key
    is in place, and the CLI still has no credentials. See
    [the one thing no key can settle](../modules/claude-code/README.md#the-one-thing-no-key-can-settle).
-5. **Open Raycast and Stats once**, for the `apps` module, and turn on each
+4. **Open Raycast and Stats once**, for the `apps` module, and turn on each
    one's own "launch at login". Until then Raycast has no hotkey and Stats
    has no menu bar item. See [the one check](../modules/apps/README.md#the-one-check).
+5. **`colima start`**, for the `containers` module. Until the VM exists,
+   `docker` has nothing to talk to. See
+   [containers](../modules/containers/README.md).
 6. **Xcode, for the `ios` module only.** Run
    `xcodes install --latest --select --experimental-unxip` (it needs an
    Apple ID and `sudo`), then `dot apply` again to fetch the simulators and
@@ -82,8 +91,9 @@ in this order, since the later ones lean on the earlier ones.
 
 `dot doctor` may ask for a few more things that depend on the machine rather
 than the repo: a login shell that is not zsh, FileVault or the firewall
-turned off, a default browser, or a colima VM not yet started. Each warning
-prints the command or the System Settings path that fixes it.
+turned off, a default browser, or macOS set to install new major versions on
+its own. Each warning prints the command or the System Settings path that
+fixes it.
 
 ## Verify
 
