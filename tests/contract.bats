@@ -738,81 +738,168 @@ op_env_bad_lines() {
   fi
 }
 
-@test "every relative link in the docs reaches a file and a heading" {
-  local fence='^ {0,3}(```|~~~)' code='`[^`]*`' link='(\]\(|href=")([^)"[:space:]]+)'
-
-  md_anchors() {
-    local line slug fenced=0
-    local -A seen=()
-    while IFS= read -r line; do
-      if [[ $line =~ $fence ]]; then
-        fenced=$((1 - fenced))
+md_prose() {
+  local line open= marker fence='^ {0,3}(`{3,}|~{3,})'
+  while IFS= read -r line || [[ -n $line ]]; do
+    if [[ $line =~ $fence ]]; then
+      marker=${BASH_REMATCH[1]}
+      if [[ -z $open ]]; then
+        open=$marker
         continue
       fi
-      ((fenced == 0)) || continue
-      [[ $line =~ ^#{1,6}\ +(.*[^#\ ])[#\ ]*$ ]] || continue
-      slug=${BASH_REMATCH[1],,}
-      slug=${slug//[^a-z0-9 _-]/}
-      slug=${slug// /-}
-      [[ -n $slug ]] || continue
-      if [[ -n ${seen[$slug]:-} ]]; then
-        printf '%s-%s\n' "$slug" "${seen[$slug]}"
-        seen[$slug]=$((seen[$slug] + 1))
-      else
-        printf '%s\n' "$slug"
-        seen[$slug]=1
-      fi
-    done <"$1"
-  }
-
-  md_links() {
-    local line fenced=0
-    while IFS= read -r line; do
-      if [[ $line =~ $fence ]]; then
-        fenced=$((1 - fenced))
+      # A ~~~ inside a ``` block, or a shorter fence, does not close it.
+      if [[ ${marker:0:1} == "${open:0:1}" && ${#marker} -ge ${#open} ]]; then
+        open=
         continue
       fi
-      ((fenced == 0)) || continue
-      while [[ $line =~ $code ]]; do line=${line/"${BASH_REMATCH[0]}"/}; done
-      while [[ $line =~ $link ]]; do
-        printf '%s\n' "${BASH_REMATCH[2]}"
-        line=${line#*"${BASH_REMATCH[0]}"}
-      done
-    done <"$1"
-  }
+    fi
+    if [[ -z $open ]]; then
+      printf '%s\n' "$line"
+    fi
+  done <"$1"
+}
 
-  local -a files=() broken=()
+md_anchors() {
+  local line slug
+  local -A seen=()
+  while IFS= read -r line; do
+    [[ $line =~ ^#{1,6}\ +(.*[^#\ ])[#\ ]*$ ]] || continue
+    slug=${BASH_REMATCH[1],,}
+    slug=${slug//[^a-z0-9 _-]/}
+    slug=${slug// /-}
+    [[ -n $slug ]] || continue
+    if [[ -n ${seen[$slug]:-} ]]; then
+      printf '%s-%s\n' "$slug" "${seen[$slug]}"
+      seen[$slug]=$((seen[$slug] + 1))
+    else
+      printf '%s\n' "$slug"
+      seen[$slug]=1
+    fi
+  done < <(md_prose "$1")
+}
+
+md_links() {
+  local line code='`[^`]*`' link='(\]\(|href=")<?([^)"> [:space:]]+)'
+  local ref='^ {0,3}\[[^]]+\]:[[:space:]]+<?([^>[:space:]]+)'
+  while IFS= read -r line; do
+    while [[ $line =~ $code ]]; do line=${line/"${BASH_REMATCH[0]}"/}; done
+    if [[ $line =~ $ref ]]; then
+      printf '%s\n' "${BASH_REMATCH[1]}"
+      continue
+    fi
+    while [[ $line =~ $link ]]; do
+      printf '%s\n' "${BASH_REMATCH[2]}"
+      line=${line#*"${BASH_REMATCH[0]}"}
+    done
+  done < <(md_prose "$1")
+}
+
+# Exact case on every component: CI runs on a case-insensitive filesystem,
+# and GitHub does not forgive B.MD for b.md.
+md_path_exists() {
+  local dir=$1 rel=$2 part entry found
+  local -a parts=()
+  IFS=/ read -ra parts <<<"$rel"
+  for part in "${parts[@]}"; do
+    case $part in
+      '' | .) continue ;;
+      ..)
+        dir+=/..
+        continue
+        ;;
+    esac
+    found=0
+    for entry in "$dir"/.* "$dir"/*; do
+      if [[ ${entry##*/} == "$part" ]]; then
+        found=1
+        break
+      fi
+    done
+    ((found)) || return 1
+    dir+=/$part
+  done
+}
+
+md_broken_links() {
+  local root=$1 file target path anchor base rel dest
   local -A anchors=()
-  local file target path anchor dest seen=0
-  files=("$DOT_ROOT/README.md" "$DOT_ROOT"/docs/*.md "$DOT_ROOT"/modules/*/README.md)
-
-  for file in "${files[@]}"; do
+  shift
+  for file in "$@"; do
     while IFS= read -r target; do
-      [[ $target =~ ^(https?:|mailto:) ]] && continue
-      seen=$((seen + 1))
-      path=${target%%#*} anchor=
-      [[ $target == *'#'* ]] && anchor=${target#*#}
-      dest=$file
-      [[ -z $path ]] || dest="${file%/*}/$path"
-
-      if [[ ! -e $dest ]]; then
-        broken+=("${file#"$DOT_ROOT"/}: $target (no such file)")
+      if [[ $target =~ ^[a-zA-Z][a-zA-Z0-9+.-]*: ]]; then
         continue
       fi
-      [[ -n $anchor && $dest == *.md ]] || continue
+      path=${target%%#*} anchor=
+      if [[ $target == *'#'* ]]; then
+        anchor=${target#*#}
+      fi
+      path=${path%%\?*}
+      printf -v path '%b' "${path//%/\\x}"
+      if [[ $path == /* ]]; then
+        base=$root rel=${path#/}
+      else
+        base=${file%/*} rel=$path
+      fi
+
+      dest=$file
+      if [[ -n $rel ]]; then
+        if ! md_path_exists "$base" "$rel"; then
+          printf '%s: %s (no such file)\n' "${file#"$root"/}" "$target"
+          continue
+        fi
+        dest=$base/$rel
+      fi
+      [[ -n $anchor && -f $dest && $dest == *.md ]] || continue
       [[ -v anchors[$dest] ]] || anchors[$dest]=$(md_anchors "$dest")
-      grep -qxF -- "$anchor" <<<"${anchors[$dest]}" ||
-        broken+=("${file#"$DOT_ROOT"/}: $target (no such heading)")
+      if ! grep -qxF -- "$anchor" <<<"${anchors[$dest]}"; then
+        printf '%s: %s (no such heading)\n' "${file#"$root"/}" "$target"
+      fi
     done < <(md_links "$file")
   done
+}
 
-  [ "$seen" -gt 0 ] || {
-    echo 'no relative link was found at all'
+@test "every relative link in the docs reaches a file and a heading" {
+  local -a files=("$DOT_ROOT/README.md" "$DOT_ROOT/CLAUDE.md" "$DOT_ROOT"/docs/*.md "$DOT_ROOT"/modules/*/README.md)
+  local broken
+
+  [ -n "$(md_links "$DOT_ROOT/README.md")" ] || {
+    echo 'no link was found in README.md at all'
     return 1
   }
-  [ ${#broken[@]} -eq 0 ] || {
-    printf 'a link in the docs leads nowhere:\n'
-    printf '  %s\n' "${broken[@]}"
+  broken=$(md_broken_links "$DOT_ROOT" "${files[@]}")
+  [ -z "$broken" ] || {
+    printf 'a link in the docs leads nowhere:\n%s\n' "$broken"
     return 1
   }
+}
+
+@test "the doc link check can actually see a dead link" {
+  local d="$DOT_TMP/md"
+  mkdir -p "$d/sub"
+  printf '## Part\n' >"$d/b.md"
+  : >"$d/sub/c.md"
+  cat >"$d/a.md" <<'EOF'
+# Title
+## Same
+## Same
+[ok](b.md) [ok](./b.md#part) [ok](#same-1) [ok](sub/) [ok](/sub/c.md) [ok](https://x.y/z.md)
+`[ignored](gone-in-code.md)`
+[ok]: b.md
+```sh
+~~~
+# not a heading
+```
+[after a mixed fence](missing.md)
+[case](B.md)
+[anchor](b.md#nope)
+[fenced heading](#not-a-heading)
+[ref]: gone.md
+EOF
+
+  run md_broken_links "$d" "$d/a.md"
+  [ "$output" = "a.md: missing.md (no such file)
+a.md: B.md (no such file)
+a.md: b.md#nope (no such heading)
+a.md: #not-a-heading (no such heading)
+a.md: gone.md (no such file)" ]
 }
