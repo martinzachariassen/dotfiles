@@ -903,3 +903,57 @@ a.md: b.md#nope (no such heading)
 a.md: #not-a-heading (no such heading)
 a.md: gone.md (no such file)" ]
 }
+
+# Prints each fail/warn/die message whose longest literal run is not on the
+# page. Only the fixed words are pinned: a path or a count may vary.
+messages_not_in() {
+  local doc=$1 file line verb a b msg chunk best
+  local arg="('[^']*'|\"[^\"]*\"|[^[:space:]'\";|&]+)"
+  local call="(^|[;&|{(]|then|else|do)[[:space:]]*(fail|warn|die)[[:space:]]+$arg([[:space:]]+$arg)?"
+  shift
+  for file in "$@"; do
+    while IFS= read -r line; do
+      line=$(sed -E 's/\$\([^()]*\)/$V/g; s/\$\{[^}]*\}/$V/g' <<<"$line")
+      [[ $line =~ $call ]] || continue
+      verb=${BASH_REMATCH[2]} a=${BASH_REMATCH[3]} b=${BASH_REMATCH[5]}
+      msg=$b
+      if [[ $verb == die || -z $b ]]; then msg=$a; fi
+      if [[ $msg == [\'\"]* ]]; then msg=${msg:1:-1}; fi
+      best=
+      while IFS= read -r chunk; do
+        if ((${#chunk} > ${#best})); then best=$chunk; fi
+      done < <(sed -E 's/\$[A-Za-z_0-9]+/\n/g; s/\\(.)/\1/g' <<<"$msg" | sed -E 's/^[ ,:]+|[ ,:]+$//g')
+      ((${#best} >= 8)) || continue
+      if ! grep -qF -- "$best" "$doc"; then
+        printf '%s: %s\n' "$file" "$best"
+      fi
+    done <"$file"
+  done
+}
+
+@test "every fail, warn and die message is on the troubleshooting page" {
+  local missing
+  missing=$(cd "$DOT_ROOT" && messages_not_in docs/troubleshooting.md \
+    lib/*.sh bin/dot core/*.sh modules/*/*.sh uninstall.sh)
+  [ -z "$missing" ] || {
+    printf 'docs/troubleshooting.md does not quote:\n%s\n' "$missing"
+    return 1
+  }
+}
+
+@test "the troubleshooting check can actually see a missing message" {
+  local d="$DOT_TMP/msg"
+  mkdir -p "$d"
+  printf '%s\n' '✗ git  not installed at <path> -- run: dot apply' \
+    'warn x "diverged from <up>"' >"$d/doc.md"
+  cat >"$d/hook.sh" <<'EOF'
+fail dot "not installed at $short -- run: dot apply"
+if x; then warn git "$(ui_count "$n" commit) behind $up, as of the last fetch"; fi
+die 'pull: the repo is not a git checkout' repo "$repo"
+fail config "$problem"
+warn 'real file' "$short"
+EOF
+  run messages_not_in "$d/doc.md" "$d/hook.sh"
+  [ "$output" = "$d/hook.sh: as of the last fetch
+$d/hook.sh: pull: the repo is not a git checkout" ]
+}

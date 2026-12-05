@@ -58,13 +58,17 @@ Each is a thing the driver reads, so widening one changes what the repo *is*,
 and each means editing `contract.bats` to do it. That friction is the point.
 
 `contract.bats` also holds the cross-file invariants — the rules whose whole
-content is "these files must agree", which nothing else can catch. Five are
+content is "these files must agree", which nothing else can catch. Six are
 about the documentation: it fails if a module goes unmentioned in the README,
 if a verb is missing from `usage()` or from the command list there, if prose
 anywhere in `docs/` names a verb count that `bin/dot` no longer has, if a
 setting a hook reads is named in neither that module's `README.md` nor
-`docs/configuration.md`, or if a relative link or `#anchor` in the README,
-`docs/` or a module `README.md` leads to no file or no heading. Everything
+`docs/configuration.md`, if a relative link or `#anchor` in the README,
+`CLAUDE.md`, `docs/` or a module `README.md` leads to no file or no heading,
+or if a `fail`, `warn` or `die` message is not quoted on
+[troubleshooting](troubleshooting.md). That last one compares only the
+longest fixed run of words in each message, so a path or a count may vary
+but a reworded message needs its entry reworded too. Everything
 else is a hand check, so a doc claim worth keeping is worth a test here.
 
 ## Writing tests

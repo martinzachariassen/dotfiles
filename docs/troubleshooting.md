@@ -137,6 +137,14 @@ the line above, and a run with no terminal prints
 Edit it with `dot config`, or move it aside first to start over.
 
 ```
+✗ config       ~/.config/dotfiles/config.toml already exists -- delete it first to regenerate
+```
+
+The same refusal one level down, from the code that writes the file. It
+shows only if the file appeared between the check above and the write. The
+fix is the same.
+
+```
 ✗ fzf is missing -- phase 1 did not complete
     next         check the brew output above
 ```
@@ -362,9 +370,14 @@ it; a package you no longer want comes out of the Brewfile instead.
 `brew bundle check` failed without naming a package, so nothing is known
 about this module's packages. To see what brew said, run
 `brew bundle check --file modules/<module>/Brewfile --verbose` in the
-checkout. The second line is a machine with no Homebrew at all, which
-`dot apply` reports as `cannot install for <module>`; see
-[`Homebrew is not installed`](#refusals-before-anything-runs).
+checkout. The second line is a machine with no Homebrew at all. `dot apply` reports
+the same thing as
+
+```
+✗ packages     Homebrew is not installed -- cannot install for <module>
+```
+
+See [`Homebrew is not installed`](#refusals-before-anything-runs).
 
 From `dot apply`:
 
