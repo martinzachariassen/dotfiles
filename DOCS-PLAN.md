@@ -178,11 +178,11 @@ how to check it worked, and links to the explanation instead of repeating it.
 
 ### Phase 5: Glossary and code tour
 
-- [ ] `docs/glossary.md`: phase, module, tool module, package set, hook,
+- [x] `docs/glossary.md`: phase, module, tool module, package set, hook,
       claim, orphan, unmanaged, drift, record, group, tally, shim, transcript,
       backup tree, dry run, `DOT_*` variables. One or two lines each, linking
       to where the term is explained.
-- [ ] "Reading the code" in `architecture.md`: one line per `lib/` file
+- [x] "Reading the code" in `architecture.md`: one line per `lib/` file
       saying what it owns, what `bin/dot` does per verb, and one call chain
       traced from `dot apply` to a single `fs_link`.
 

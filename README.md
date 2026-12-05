@@ -245,6 +245,7 @@ A Brewfile and nothing else: tools this repo installs but does not configure.
 | [Troubleshooting](docs/troubleshooting.md) | Every red or yellow line `dot` prints, what it means and the fix, by module |
 | [Design](docs/design.md) | Why it is built this way, as questions: why not chezmoi or Nix, why no state file, why five verbs |
 | [Architecture](docs/architecture.md) | The three phases, the link engine, the orphan scan, and why there is no state file |
+| [Glossary](docs/glossary.md) | The repo's words, one entry each: orphan, claim, record, group, tally, shim, the `DOT_*` variables |
 | [Configuration](docs/configuration.md) | `config.toml`, enabling and disabling modules, profiles, logs and exit status |
 | [Modules](docs/modules.md) | The module contract, writing one, and SSH and commit signing |
 | [Uninstalling](docs/uninstall.md) | What `uninstall.sh` removes, what it keeps, and why casks go first |
