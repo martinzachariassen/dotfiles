@@ -101,10 +101,13 @@ A crash prints one line — file, line, command, status — whether it happened 
   ✗ modules/macos-defaults/apply.sh:35: defaults write com.apple.dock autohide -bool true (exit 1)
 ```
 
-When one line is not enough, hooks are ordinary scripts:
+When one line is not enough, hooks are ordinary scripts. Every hook sources the
+library through `DOT_ROOT`, and an `apply.sh` writes for real unless
+`DOT_DRY_RUN=1`:
 
 ```sh
-bash -x modules/git/apply.sh
+DOT_ROOT=$PWD bash -x modules/git/doctor.sh
+DOT_ROOT=$PWD DOT_DRY_RUN=1 bash -x modules/git/apply.sh
 ```
 
 Every run of `apply`, `add` and `remove` also leaves a transcript under

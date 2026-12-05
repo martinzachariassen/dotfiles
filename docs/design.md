@@ -176,8 +176,10 @@ A warning that cannot be fixed and cannot be silenced stays yellow on every
 run forever, and soon nobody reads the yellow lines at all. That is just as
 useless as a summary that is green on a broken machine. So a check about
 something only you can do (signing in, the default browser, macOS update
-settings) can be turned off with a setting, or with the Brewfile line for
-table-driven checks. More in
+settings) can be turned off with a setting. A table-driven check goes quiet
+only when its tool is not installed, and `dot apply` never uninstalls, so
+declining one is dropping its row and its Brewfile line, then
+`brew uninstall`. More in
 [configuration.md](configuration.md#per-module-settings).
 
 The flip side is that a check that *could not run* is never green. It is a

@@ -12,12 +12,13 @@ behind each rule lives in `docs/`. Link to it rather than repeat it here.
 | Path | Holds | Explained in |
 |---|---|---|
 | `bin/dot` | the CLI: five verbs in a hardcoded `case` | [README](README.md#commands) |
-| `lib/` | the engine, sourced and never executed | [architecture](docs/architecture.md) |
+| `lib/` | the engine, sourced and never executed | [architecture](docs/architecture.md#reading-the-code) |
 | `core/` | phase 1: what every machine gets, plus the `dot` shim | [architecture](docs/architecture.md#three-phases) |
 | `modules/<name>/` | phase 2, one directory per module | [modules](docs/modules.md), its own `README.md` |
 | `tests/` | bats, one file per unit; `contract.bats` holds the structure | [development](docs/development.md) |
 | `install.sh`, `uninstall.sh` | bootstrap and full removal | [uninstall](docs/uninstall.md) |
 | `profiles.toml` | wizard presets and the `[user]` identity | [configuration](docs/configuration.md#profiles) |
+| `docs/` | the why (`design.md`), tasks (`how-to.md`), errors (`troubleshooting.md`), terms (`glossary.md`), a new Mac (`new-mac.md`) | [README](README.md#documentation) |
 
 ## Commands
 
@@ -162,8 +163,9 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   that never ran the module.
 - **Read your own settings with `module_setting` only.** Name every key in the
   module's `README.md` and in `docs/configuration.md`.
-- **A check this repo cannot fix needs an off switch:** a setting, or the
-  Brewfile line for table-driven checks.
+- **A check this repo cannot fix needs an off switch:** a setting, or, for a
+  table-driven check, the tool not being installed. `dot apply` never
+  uninstalls, so dropping the Brewfile line alone does not silence a row.
 - **For one bad setting, use `fail` rather than `die`**, so the rest still
   runs.
 - **A literal shared by several hooks** goes in `data/`, or gets a test that
@@ -204,10 +206,16 @@ Update the doc in the same commit:
 | A module's settings | that module's `README.md`, and `docs/configuration.md` |
 | A limit above | this file, `docs/development.md`, `contract.bats` |
 | A rule the driver enforces | this file |
+| A `fail`, `warn` or `die` message added or reworded | `docs/troubleshooting.md` |
+| A design decision made, or an idea rejected | `docs/design.md` |
+| A new term | `docs/glossary.md` |
+| A new task-shaped workflow | `docs/how-to.md` |
+| A manual setup step | `docs/new-mac.md` |
 
 `contract.bats` checks four of these: README module names, verbs in `usage()`
-and the README, verb counts in `docs/`, and hook settings in the docs. The rest
-is a hand check. Sample output is pasted from a real run, never sketched.
+and the README, verb counts in `docs/`, and hook settings in the docs. It also
+checks that every relative link and anchor in the docs resolves. The rest is a
+hand check. Sample output is pasted from a real run, never sketched.
 
 ## Comments
 

@@ -208,14 +208,15 @@ how to check it worked, and links to the explanation instead of repeating it.
 
 ### Phase 8: Keep it true
 
-- [ ] Add the new pages to the "A change lands with its doc" table in
+- [x] Add the new pages to the "A change lands with its doc" table in
       `CLAUDE.md` (for example: a new `fail`/`warn` message → troubleshooting;
       a new decision → `design.md`).
-- [ ] A bats test that every relative Markdown link and `#anchor` in
+- [x] A bats test that every relative Markdown link and `#anchor` in
       `README.md`, `docs/` and `modules/*/README.md` resolves. Pure bash,
       no new tool.
-- [ ] Re-generate the sample output blocks from a real run
+- [x] Re-generate the sample output blocks from a real run
       (`DOT_COLUMNS=76 dot doctor`) when a phase touches them.
+      Nothing to do: no sample-output block changed since `129d9a7`.
 
 ## Open questions
 

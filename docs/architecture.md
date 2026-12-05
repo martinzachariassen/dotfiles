@@ -205,9 +205,11 @@ everywhere:
   On disk is not the same as *present*, though: a credential store outlives the
   login that filled it, so each row names the pattern a login actually writes
   rather than asking whether the file has bytes in it.
-- **A row is silent when the thing is not installed.** Dropping the package or
-  the cask is how you decline a tool, and the Brewfile is what `contract.bats`
-  holds the tables against.
+- **A row is silent when the thing is not installed.** Not the Brewfile:
+  `dot apply` never uninstalls, so dropping a package or a cask leaves the tool
+  in place and its row speaking. Declining a tool is dropping its row and its
+  Brewfile line together, then `brew uninstall`. `contract.bats` holds each
+  table against its Brewfile.
 - **A question that could not be asked is a warning**, never a green line — the
   three-state rule `brew_missing` keeps. `defaults read` is where this is
   easiest to get wrong: it fails the same way for a key macOS never wrote and
@@ -217,7 +219,7 @@ everywhere:
   that cannot be satisfied and cannot be silenced goes yellow on every run
   forever, which says exactly as little as a summary that is green on a broken
   machine. `macos_auto_update`, `browser` and `auth_check` are that switch; for
-  the table-driven checks the Brewfile line is.
+  the table-driven checks it is uninstalling the tool.
 
 ## Your files stay yours
 
@@ -366,6 +368,9 @@ be reached; without it the repo check compares against the last fetch and
 writes nothing. `NO_COLOR` turns colour
 off; a locale that is not UTF-8, or `DOT_ASCII=1`, falls back to ASCII markers
 of the same width. `dot --help` lists all of these, with the enabled modules.
+One more is left out of it: `DOT_COLOR=1` or `DOT_COLOR=0` forces colour on or
+off, over both `NO_COLOR` and the check for a terminal. Without it, colour is
+on only when stdout is a terminal and `NO_COLOR` is unset.
 
 ## Records
 
