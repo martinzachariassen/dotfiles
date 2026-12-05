@@ -159,17 +159,22 @@ how to check it worked, and links to the explanation instead of repeating it.
 
 ### Phase 4: Troubleshooting (`docs/troubleshooting.md`)
 
-- [ ] Collect every `fail` and `warn` message from `lib/`, `core/` and the
+- [x] Collect every `fail` and `warn` message from `lib/`, `core/` and the
       modules' hooks (grep), and group them by module.
-- [ ] One entry per message: the exact line as `dot` prints it, what it
+- [x] One entry per message: the exact line as `dot` prints it, what it
       means, the fix. Use real output, as `CLAUDE.md` requires.
-- [ ] General entries: the one-line crash report and `bash -x`, transcripts
+- [x] General entries: the one-line crash report and `bash -x`, transcripts
       in `~/.local/state/dotfiles/logs/`, `--pull` refusing a dirty tree,
       `config.toml` that doesn't parse, the hand-formatted `enabled` array,
       exit statuses 0/1/3.
 - [ ] Decide whether a test should check that each message in the code
       appears in the doc. That would follow the `contract.bats` habit, but
       it may be too rigid; decide once the page exists.
+      Recommendation: no full test. Most messages carry a variable part
+      (`<name>`, a path, a count), so a test would need a placeholder
+      grammar, and the page would bend to fit it. A narrower one would pay:
+      every `fail`/`warn` label in a hook appears in the page, which catches
+      a new check without pinning its wording. Left for the owner to decide.
 
 ### Phase 5: Glossary and code tour
 

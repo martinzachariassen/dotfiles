@@ -242,6 +242,7 @@ A Brewfile and nothing else: tools this repo installs but does not configure.
 | --- | --- |
 | [A new Mac](docs/new-mac.md) | Moving to a new machine: what to save first, the manual steps after install, and how to verify |
 | [How-to](docs/how-to.md) | Recipes for one task each: update after months away, add a package, a config file, a module or a setting, get back a backed-up file |
+| [Troubleshooting](docs/troubleshooting.md) | Every red or yellow line `dot` prints, what it means and the fix, by module |
 | [Design](docs/design.md) | Why it is built this way, as questions: why not chezmoi or Nix, why no state file, why five verbs |
 | [Architecture](docs/architecture.md) | The three phases, the link engine, the orphan scan, and why there is no state file |
 | [Configuration](docs/configuration.md) | `config.toml`, enabling and disabling modules, profiles, logs and exit status |
