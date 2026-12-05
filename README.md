@@ -8,6 +8,8 @@
 </p>
 
 <p align="center">
+  <a href="#why-this-exists"><b>Why</b></a>
+  &nbsp;·&nbsp;
   <a href="#quick-start"><b>Quick start</b></a>
   &nbsp;·&nbsp;
   <a href="#commands"><b>Commands</b></a>
@@ -26,6 +28,22 @@ anything, whether it still does.
 
 It is my own setup, kept public so you can read it, borrow from it, or fork it
 and make it yours.
+
+## Why this exists
+
+I wanted one question answered at any time: does this Mac still match the
+repo, and if not, what exactly is off? Stow, chezmoi, Nix and Ansible each
+cover part of the setup, but none of them installs the packages, links the
+files, sets the `defaults` and then reports the drift, read-only, in one
+place. So this is a few thousand lines of plain bash with no state file, and
+[docs/design.md](docs/design.md) answers each "why not X" in turn.
+
+> [!TIP]
+> **Coming back to this after a while?** Run `dot apply --pull` to bring the
+> repo and the machine up to date, then `dot doctor` to see what still needs
+> attention. [How-to](docs/how-to.md#update-this-machine-after-months-away)
+> covers the rest, and [Troubleshooting](docs/troubleshooting.md) explains any
+> red or yellow line.
 
 ## Quick start
 
@@ -238,21 +256,22 @@ A Brewfile and nothing else: tools this repo installs but does not configure.
 
 ## Documentation
 
-| Document | What is in it |
-| --- | --- |
-| [A new Mac](docs/new-mac.md) | Moving to a new machine: what to save first, the manual steps after install, and how to verify |
-| [How-to](docs/how-to.md) | Recipes for one task each: update after months away, add a package, a config file, a module or a setting, get back a backed-up file |
-| [Troubleshooting](docs/troubleshooting.md) | Every red or yellow line `dot` prints, what it means and the fix, by module |
-| [Design](docs/design.md) | Why it is built this way, as questions: why not chezmoi or Nix, why no state file, why five verbs |
-| [Architecture](docs/architecture.md) | The three phases, the link engine, the orphan scan, and why there is no state file |
-| [Glossary](docs/glossary.md) | The repo's words, one entry each: orphan, claim, record, group, tally, shim, the `DOT_*` variables |
-| [Configuration](docs/configuration.md) | `config.toml`, enabling and disabling modules, profiles, logs and exit status |
-| [Modules](docs/modules.md) | The module contract, writing one, and SSH and commit signing |
-| [Uninstalling](docs/uninstall.md) | What `uninstall.sh` removes, what it keeps, and why casks go first |
-| [Development](docs/development.md) | `make check`, the structural limits CI enforces, and reading a crash |
+| To | Read | What is in it |
+| --- | --- | --- |
+| **Set up a Mac** | [A new Mac](docs/new-mac.md) | Moving to a new machine: what to save first, the manual steps after install, and how to verify |
+| | [Uninstalling](docs/uninstall.md) | What `uninstall.sh` removes, what it keeps, and why casks go first |
+| **Change something** | [How-to](docs/how-to.md) | Recipes for one task each: update after months away, add a package, a config file, a module or a setting, get back a backed-up file |
+| | [Configuration](docs/configuration.md) | `config.toml`, enabling and disabling modules, profiles, logs and exit status |
+| | [Modules](docs/modules.md) | The module contract, writing one, and SSH and commit signing |
+| **Fix something** | [Troubleshooting](docs/troubleshooting.md) | Every red or yellow line `dot` prints, what it means and the fix, by module |
+| **Understand it** | [Design](docs/design.md) | Why it is built this way, as questions: why not chezmoi or Nix, why no state file, why five verbs |
+| | [Architecture](docs/architecture.md) | The three phases, the link engine, the orphan scan, and a tour of the code |
+| | [Glossary](docs/glossary.md) | The repo's words, one entry each: orphan, claim, record, group, tally, shim, the `DOT_*` variables |
+| **Work on the repo** | [Development](docs/development.md) | `make check`, the structural limits CI enforces, and reading a crash |
+| | [`CLAUDE.md`](CLAUDE.md) | The rules for changing the repo, for a person or an agent |
 
-The rules for changing the repo, for a person or an agent, are in
-[`CLAUDE.md`](CLAUDE.md).
+Each module also has its own `README.md`, linked from the tables above, in
+one shared shape that starts with what it manages.
 
 ## Development
 

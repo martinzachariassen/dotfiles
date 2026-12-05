@@ -200,11 +200,11 @@ how to check it worked, and links to the explanation instead of repeating it.
 
 ### Phase 7: README as front door
 
-- [ ] A short "Why this exists" (3-4 sentences) linking to `design.md`.
-- [ ] A "Coming back to this after a while?" callout: `dot apply --pull`,
+- [x] A short "Why this exists" (3-4 sentences) linking to `design.md`.
+- [x] A "Coming back to this after a while?" callout: `dot apply --pull`,
       `dot doctor`, then `how-to.md`.
-- [ ] Regroup the Documentation table by task (see Target structure).
-- [ ] Keep the README public-facing; don't let it grow into the docs.
+- [x] Regroup the Documentation table by task (see Target structure).
+- [x] Keep the README public-facing; don't let it grow into the docs.
 
 ### Phase 8: Keep it true
 
