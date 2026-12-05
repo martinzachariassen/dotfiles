@@ -21,6 +21,8 @@ not the editor: nothing in the daily loop below opens it.
 | Readable build logs | `xcbeautify`, which SweetPad pipes through when it is installed |
 | Installing and switching Xcode | [xcodes](https://github.com/XcodesOrg/xcodes), with `aria2` for parallel downloads |
 | Swift in Claude Code: diagnostics, go-to-definition | the `swift-lsp` plugin (`swift-lsp@claude-plugins-official`), on Xcode's `sourcekit-lsp` |
+| The editor, and the `code` CLI `apply.sh` installs extensions with | the `visual-studio-code` cask |
+| Reading VS Code's and Claude Code's install records in all three hooks | `jq` |
 
 ```mermaid
 flowchart LR
@@ -102,7 +104,7 @@ dot doctor
 
 ### A new project
 
-These four files are the whole setup. Nothing about them is global;
+These five files are the whole setup. Nothing about them is global;
 [why the editor settings are per project](#why-the-editor-settings-are-per-project)
 says why.
 

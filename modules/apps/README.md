@@ -31,6 +31,8 @@ the open when VS Code is absent.
 
 ## What doctor checks
 
+- **Every app in `data/launch.tsv` that is installed has been opened once.**
+
 ### The one check
 
 `brew bundle` is satisfied the moment a cask lands in `/Applications`, and for

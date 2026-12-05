@@ -39,6 +39,12 @@ Flip either one alone and you lose either those characters or word movement.
 `~/Developer/personal`, `~/Developer/learning` and `~/Developer/work`. A
 project somewhere else gets no colour.
 
+## Removing it
+
+`dot remove cmux` disables the module and unlinks both files, and the casks
+stay installed. Removing one is `brew uninstall --cask <name>`, see
+[configuration](../../docs/configuration.md#enabling-and-disabling).
+
 ## Gotchas
 
 ### A file that overrides this one

@@ -42,8 +42,9 @@ Two rules keep that honest:
   objects this module itself emptied, deepest first. Anything you changed since
   stands. The file is never rewritten wholesale and never deleted.
 
-`statusLine.command` has to be absolute, so `data/settings.json` carries `~/`
-and each hook expands it against `$HOME`.
+`statusLine.command` has to be absolute, so each hook replaces the `~/` value in
+`data/settings.json` with `$HOME/.claude/statusline.sh`. Editing that path in
+the data file changes nothing.
 
 ### Managed keys
 
@@ -153,6 +154,8 @@ whether the sign-in check speaks.
 ## What doctor checks
 
 - **`jq` is installed.**
+- **`~/.claude/settings.json` exists and is a JSON object.** Missing, or
+  anything else, fails and names `dot apply`.
 - **Every managed leaf matches `data/settings.json`.** Drift here is
   invisible — a broken `statusLine` renders nothing, a changed theme says
   nothing at all — so `doctor.sh` compares **every** managed leaf rather than

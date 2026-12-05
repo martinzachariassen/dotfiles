@@ -23,9 +23,11 @@ agent"**. Until it is ticked the socket does not exist.
 | `.ssh/config` | `~/.ssh/config` | the agent socket, for every host |
 | `.config/1Password/ssh/agent.toml` | `~/.config/1Password/ssh/agent.toml` | which vault the agent offers keys from |
 
-`~/.ssh/config` is one line of config:
+`~/.ssh/config`, comments left out:
 
 ```
+Include ~/.ssh/config.local
+
 Host *
   IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
 ```
@@ -58,9 +60,15 @@ Listing never signs, so it raises no 1Password dialog.
 | `1Password agent holds no keys` | 1Password is locked, or the key is outside the vault `agent.toml` names |
 | `1Password agent did not answer` | the socket is there and `ssh-add` could not reach it |
 
+## Removing it
+
+`dot remove ssh` disables the module and unlinks both files, and the casks
+stay installed. Removing one is `brew uninstall --cask <name>`, see
+[configuration](../../docs/configuration.md#enabling-and-disabling).
+
 ## Gotchas
 
-- **Neither failure mentions SSH config.** With the agent off, `git push`
+- **Neither the agent being off nor an empty vault mentions SSH config.** With the agent off, `git push`
   reports `Permission denied (publickey)`, which reads as a key problem and
   sends you hunting through a key directory that is empty on purpose.
 - **Move the key to another vault and the agent still answers, with no

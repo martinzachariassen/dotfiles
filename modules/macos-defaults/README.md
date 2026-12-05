@@ -105,7 +105,7 @@ browser           = "com.google.chrome"
 |---|---|---|
 | `dock_autohide` | `true` | anything but `true` is `false` |
 | `dock_tilesize` | `48` | must be a positive integer, or it fails and the Dock is left as it was — `defaults -int` stores non-numeric as `0`, and tilesize `0` is a Dock with no icons |
-| `screenshot_dir` | `Pictures/Screenshots` | relative to `$HOME` unless absolute; a leading `~` is expanded, not taken literally; created if missing |
+| `screenshot_dir` | `Pictures/Screenshots` | relative to `$HOME` unless absolute; a leading `~/` is expanded, not taken literally; created if missing |
 | `macos_auto_update` | `false` | not written at all — only *checked*; anything but `true` is `false`; see [software update](#software-update-split-six-ways) |
 | `browser` | `"com.google.chrome"` | not written at all — only *checked*; `""` silences it; see [the default browser](#the-default-browser) |
 
@@ -115,7 +115,9 @@ the run.
 ## What doctor checks
 
 Every row of both tables and `dock_autohide`, FileVault and the firewall, the
-software update switches, and the default browser.
+software update switches, and the default browser. `dock_tilesize` and
+`screenshot_dir` are written but not checked, so drift in either goes
+unreported.
 
 `doctor.sh` warns rather than fails on drift: an OS update or a Settings pane
 reverting a key is not a broken install. But it is otherwise invisible — the

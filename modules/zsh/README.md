@@ -101,3 +101,10 @@ Mac, and then every `op run` aborts with "permissions are too broad".
   `.zlogout` has no effect, since zsh reads `~/.config/zsh`; the warning says
   to move what you want into `local.zsh`.
 - **`~/.config/op` is mode `700`**, when it exists.
+
+## Removing it
+
+`dot remove zsh` disables the module and unlinks its files, and the packages
+stay installed. Removing one is `brew uninstall <name>`, see
+[configuration](../../docs/configuration.md#enabling-and-disabling). Your
+login shell stays zsh, now reading an empty `~/.config/zsh`.

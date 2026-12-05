@@ -17,6 +17,9 @@ flowchart TD
   M["mise"] --> RT["mise install<br/>runtimes pinned in home/.config/mise/config.toml"]
 ```
 
+The Brewfile: `gh`, `gitleaks`, `jq`, `just-lsp`, `ktlint`, `lazydocker`,
+`lazygit`, `mise`, `zoxide`, and the `gcloud-cli` cask.
+
 ### Why `apply.sh` exists
 
 `mise activate` never installs anything. Linking `config.toml` alone leaves it

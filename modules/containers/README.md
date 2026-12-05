@@ -142,7 +142,8 @@ template link makes exist regardless.
 ## Removing it
 
 `dot remove containers` (and `uninstall.sh`) unlinks the two plugins, stops the
-VM — and **never deletes it**. The VM holds your images and volumes, so it says
+VM if it is running — and **never deletes it**. The template link is taken back
+by the orphan sweep, like any linked file. The VM holds your images and volumes, so it says
 what is left instead:
 
 ```sh

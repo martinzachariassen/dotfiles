@@ -41,3 +41,9 @@ ever run:
 brew bundle --file modules/dotfiles-dev/Brewfile
 make check
 ```
+
+## Removing it
+
+`dot remove dotfiles-dev` disables the module, and the formulae stay
+installed. Removing one is `brew uninstall <name>`, see
+[configuration](../../docs/configuration.md#enabling-and-disabling).

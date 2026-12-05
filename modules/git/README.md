@@ -48,11 +48,15 @@ Signing needs `gpg.format = ssh`, `gpg.ssh.program` and `commit.gpgsign = true`
 together. Written without a reachable signer, `gpgsign = true` **aborts every
 commit** on the machine.
 
-So on a fresh Mac — where 1Password is a cask installing in the same run —
-`apply.sh` leaves signing off and warns once. That warning scrolls past, and
-every commit is then unsigned with nothing to notice, which is exactly what
-`doctor.sh` is for: it keeps saying so on every `dot doctor` until a second
-`dot apply` turns signing on.
+So `apply.sh` turns signing on only when 1Password's signer is on disk. On a
+fresh Mac it is: this module's Brewfile installs the `1password` cask before
+`apply.sh` runs (see below), so the first `dot apply` signs. If the signer is
+still missing, `apply.sh` leaves signing off and warns once. That warning
+scrolls past, and every commit is then unsigned with nothing to notice, which
+is exactly what `doctor.sh` is for: it keeps saying so on every `dot doctor`
+until a `dot apply` with the signer present turns signing on. If the cask
+itself fails to install, `apply.sh` is skipped and `doctor.sh` reports
+`config.local` missing.
 
 The signer is 1Password's own binary, not ssh:
 
@@ -152,8 +156,9 @@ start a comment in git's config language and a bare `"` is stripped, silently.
 ## What doctor checks
 
 - **`config.local` exists**, when `[user]` has a name and email, and parses.
-- **Signing is on** when `signingkey` is set. Until the second `dot apply` it
-  says signing is off because 1Password was not installed.
+  With either one empty it warns that no identity means no `config.local`.
+- **Signing is on** when `signingkey` is set. While it is off it says so,
+  because 1Password's signer was missing when `config.local` was written.
 - **Signatures can be verified:** `allowedSignersFile` is set, the file exists,
   and it names the key you sign with.
 
