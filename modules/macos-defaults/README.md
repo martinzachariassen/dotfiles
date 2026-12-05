@@ -4,13 +4,15 @@ Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
 macOS system preferences — Dock, Finder, trackpad, keyboard, text substitution,
-screenshots, and the locale units. Imperative and idempotent, and the only
-*tool* module that links no files at all: none of this is a file, so it has no
-`home/`. Its Brewfile holds one line, `duti`, for the file handlers below.
+screenshots, and the locale units. Imperative and idempotent, and, like
+`apps`, a *tool* module that links no files at all: none of this is a file, so
+it has no `home/`. Its Brewfile holds one line, `duti`, for the file handlers below.
 
 Nothing here needs root.
 
-## One table, three readers
+## What it manages
+
+### One table, three readers
 
 ```mermaid
 flowchart TD
@@ -43,32 +45,7 @@ readers have to undo it the same way, because `defaults read` prints a bool as
 `1`/`0` and never as `true`/`false` — a test holds that mapping identical in the
 two hooks.
 
-## What is not in the table
-
-A value that needs a config setting, or validation, stays in `apply.sh` where it
-can be refused. The file holds only what a reader could not argue with.
-
-| Setting | Default | Notes |
-|---|---|---|
-| `dock_autohide` | `true` | normalised to a literal `true`/`false` |
-| `dock_tilesize` | `48` | must be a positive integer — `defaults -int` stores non-numeric as `0`, and tilesize `0` is a Dock with no icons |
-| `screenshot_dir` | `Pictures/Screenshots` | relative to `$HOME` unless absolute; a leading `~` is expanded, not taken literally |
-| `macos_auto_update` | `false` | not written at all — only *checked*; see below |
-| `browser` | `"com.google.chrome"` | not written at all — only *checked*; `""` silences it |
-
-```toml
-[settings.macos-defaults]
-dock_autohide     = true
-dock_tilesize     = 48
-screenshot_dir    = "Pictures/Screenshots"
-macos_auto_update = false
-browser           = "com.google.chrome"
-```
-
-A bad value is a `fail`, not a `die`: one wrong field must not cost the rest of
-the run.
-
-## Applying
+### Applying
 
 `apply.sh` reads every key first and writes only the ones that differ, so a Mac
 that already matches costs one line: `45 keys already set`.
@@ -82,12 +59,72 @@ the same words, and only when a key in that domain changed.
 That line is `dim`, not `warn`. It is true of every run that writes such a key,
 and as a warning it would exit `DOT_STATUS_WARN` on each of them.
 
+### File handlers
+
+`data/handlers.tsv` says which app opens a file type: bundle id, extension, target, the
+app's name, and why. It holds one row per file type, all of them Visual Studio Code: `.md`, config (`.json`, `.yaml`, `.yml`, `.toml`), shell (`.sh`, `.zsh`, `.bash`), code (`.swift`, `.py`, `.js`, `.go`, `.rs`, `.css`) and plain text (`.txt`, `.log`). `apply.sh`
+sets it with [`duti`](https://github.com/moretension/duti) (`duti -s <bundle>
+<target> all`) only when the app is in `/Applications` and something else holds the
+type, and says so first. The target is the type's UTI, because `duti -s` with a bare extension exits 0 and changes nothing on this macOS; it is the extension only for `.go` and `.rs`, which have no UTI. `.env` has neither, so it cannot be set. Nothing is written when it already matches, and a row
+for an app that is not installed is skipped.
+
+**Xcode is never a default handler, for any type.** It stays an app you open
+on purpose. `tests/macos-defaults.bats` fails if a row names it.
+
+`doctor.sh` reads the handler with `duti -x`, which writes nothing, and warns
+when another app holds the type. Without `duti` it warns that it cannot check,
+which is not the same as green. `DOT_DUTI_BIN` and `DOT_APPS_DIR` replace the
+two paths in tests. `remove.sh` leaves handlers alone: the previous one was
+never recorded, the same reason as the rest of this module.
+
+## Files
+
+No `home/`: nothing here is a file in `$HOME`.
+
+| `data/` file | Read by | Holds |
+| --- | --- | --- |
+| `defaults.tsv` | all three hooks | domain, key, type, value and why, one row per preference |
+| `handlers.tsv` | `apply.sh`, `doctor.sh` | bundle id, extension, target, the app's name and why, one row per file type |
+
+## Settings
+
+A value that needs a config setting, or validation, stays in `apply.sh` where it
+can be refused. `data/defaults.tsv` holds only what a reader could not argue
+with.
+
+```toml
+[settings.macos-defaults]
+dock_autohide     = true
+dock_tilesize     = 48
+screenshot_dir    = "Pictures/Screenshots"
+macos_auto_update = false
+browser           = "com.google.chrome"
+```
+
+| Key | Default | Notes |
+|---|---|---|
+| `dock_autohide` | `true` | anything but `true` is `false` |
+| `dock_tilesize` | `48` | must be a positive integer, or it fails and the Dock is left as it was — `defaults -int` stores non-numeric as `0`, and tilesize `0` is a Dock with no icons |
+| `screenshot_dir` | `Pictures/Screenshots` | relative to `$HOME` unless absolute; a leading `~/` is expanded, not taken literally; created if missing |
+| `macos_auto_update` | `false` | not written at all — only *checked*; anything but `true` is `false`; see [software update](#software-update-split-six-ways) |
+| `browser` | `"com.google.chrome"` | not written at all — only *checked*; `""` silences it; see [the default browser](#the-default-browser) |
+
+A bad value is a `fail`, not a `die`: one wrong field must not cost the rest of
+the run.
+
+## What doctor checks
+
+Every row of both tables and `dock_autohide`, FileVault and the firewall, the
+software update switches, and the default browser. `dock_tilesize` and
+`screenshot_dir` are written but not checked, so drift in either goes
+unreported.
+
 `doctor.sh` warns rather than fails on drift: an OS update or a Settings pane
 reverting a key is not a broken install. But it is otherwise invisible — the
 only symptom is a Mac that behaves slightly wrong — which is why every row is
 checked.
 
-## What it reports and cannot write
+### What it reports and cannot write
 
 FileVault and the application firewall are not `defaults` keys this module may
 write. Each needs root or a GUI confirmation, so `apply.sh` cannot set them —
@@ -109,7 +146,7 @@ A tool that answers nothing is a **warning**, never silence: a question that
 could not be asked is not a healthy answer, the same three-state rule
 `brew_missing` exists to keep.
 
-## Software update, split six ways
+### Software update, split six ways
 
 macOS keeps automatic updates in six keys under `/Library/Preferences`, and
 they are reported as two groups rather than one, because they are not one
@@ -158,7 +195,7 @@ Collapsing the two would make all six switches green on a Mac nobody could ask
 — the three-state rule again, and the one place in this module where getting it
 wrong produces a clean bill of health rather than a wrong line.
 
-## The default browser
+### The default browser
 
 Nothing makes another browser the default. Every link opens in Safari until
 someone clicks through a confirmation sheet, and no script may click it — that
@@ -182,29 +219,12 @@ because otherwise the branch a test needs is the one the machine running it
 never takes. A test may not write to `/Library/Preferences` at all, which is
 what leaves the unreadable-domain branch unreachable without them.
 
-## File handlers
+## Removing it
 
-`data/handlers.tsv` says which app opens a file type: bundle id, extension, target, the
-app's name, and why. It holds one row per file type, all of them Visual Studio Code: `.md`, config (`.json`, `.yaml`, `.yml`, `.toml`), shell (`.sh`, `.zsh`, `.bash`), code (`.swift`, `.py`, `.js`, `.go`, `.rs`, `.css`) and plain text (`.txt`, `.log`). `apply.sh`
-sets it with [`duti`](https://github.com/moretension/duti) (`duti -s <bundle>
-<target> all`) only when the app is in `/Applications` and something else holds the
-type, and says so first. The target is the type's UTI, because `duti -s` with a bare extension exits 0 and changes nothing on this macOS; it is the extension only for `.go` and `.rs`, which have no UTI. `.env` has neither, so it cannot be set. Nothing is written when it already matches, and a row
-for an app that is not installed is skipped.
-
-**Xcode is never a default handler, for any type.** It stays an app you open
-on purpose. `tests/macos-defaults.bats` fails if a row names it.
-
-`doctor.sh` reads the handler with `duti -x`, which writes nothing, and warns
-when another app holds the type. Without `duti` it warns that it cannot check,
-which is not the same as green. `DOT_DUTI_BIN` and `DOT_APPS_DIR` replace the
-two paths in tests. `remove.sh` leaves handlers alone: the previous one was
-never recorded, the same reason as the rest of this module.
-
-## This module cannot be undone
-
-`apply.sh` never read the old values, so they exist nowhere. `defaults delete`
-would give you Apple's factory setting, not what you had. Making it reversible
-means recording state at apply time, and this repo derives rather than records.
+**This module cannot be undone.** `apply.sh` never read the old values, so
+they exist nowhere. `defaults delete` would give you Apple's factory setting,
+not what you had. Making it reversible means recording state at apply time, and
+this repo derives rather than records.
 
 So `remove.sh` deletes nothing. It prints the domains that were written to and
 says plainly that they cannot be put back — and only when at least one row of

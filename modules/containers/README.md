@@ -8,11 +8,11 @@ VM running dockerd, driven by the ordinary `docker` CLI. Docker Desktop is not
 installed and is not wanted — it ships a GUI, a licence, and a privileged helper
 for a daemon this replaces in one command.
 
-```sh
-colima start          # first run downloads the VM image; takes a few minutes
-docker ps             # colima registered the docker context for you
-colima stop           # reclaims the RAM
-```
+## What it manages
+
+`colima`, the `docker` CLI, its `docker-buildx` and `docker-compose` plugins,
+and `docker-credential-helper`, all as formulae. `apply.sh` links the two
+plugins into `~/.docker/cli-plugins/`.
 
 ```mermaid
 flowchart LR
@@ -26,7 +26,7 @@ The plugins are linked rather than pointed at with `cliPluginsExtraDirs` in
 `$DOT_ROOT`, which is why this module needs a `remove.sh` at all — the uninstall
 sweep only sees links that point back into the repo.
 
-## Not automatic
+### Not automatic
 
 **Nothing starts the VM at login.** The previous dotfiles registered a launchd
 agent for it: ~80 lines of `launchctl bootout`/`bootstrap` with a transient
@@ -51,7 +51,15 @@ wrong — a stopped VM would be a real failure by then, not the normal state.
 machine that needs more says so once, there. The template below sets what a
 machine's *first* boot gets, and nothing after it.
 
-## The one thing that is configured here
+## Files
+
+| File | In `$HOME` | How |
+| --- | --- | --- |
+| `home/.colima/_templates/default.yaml` | `~/.colima/_templates/default.yaml` | linked |
+| Homebrew's `lib/docker/cli-plugins/docker-compose` | `~/.docker/cli-plugins/docker-compose` | linked by `apply.sh` |
+| Homebrew's `lib/docker/cli-plugins/docker-buildx` | `~/.docker/cli-plugins/docker-buildx` | linked by `apply.sh` |
+
+### The one thing that is configured here
 
 `home/.colima/_templates/default.yaml` is linked into place so that the first
 `colima start` on a machine runs with `sshConfig: false`.
@@ -82,7 +90,15 @@ Three things about that file:
   buildkit step OOM-killed inside the VM, surfacing as a build error that never
   mentions memory. Raise or lower it per machine with the command above.
 
-## The socket JVM tooling needs
+## Using it
+
+```sh
+colima start          # first run downloads the VM image; takes a few minutes
+docker ps             # colima registered the docker context for you
+colima stop           # reclaims the RAM
+```
+
+### The socket JVM tooling needs
 
 `docker ps` works with nothing else set because colima registers a `docker
 context` and the `docker` CLI resolves it automatically. Testcontainers
@@ -107,7 +123,14 @@ invoked from a script needs. `doctor.sh` checks the values a shell actually
 has, and `tests/containers.bats` pins them to the literals in `.zshenv` so the
 two cannot quietly drift apart.
 
-## What `doctor` checks, and what `remove` does
+## What doctor checks
+
+- **colima is installed, and the VM is running.** No VM yet, or a stopped
+  one, is a warning naming `colima start`.
+- **The default profile has `sshConfig` off**, as above.
+- **`DOCKER_HOST` and the Testcontainers override are set** in the shell
+  running `dot doctor`, once a VM exists. While `~/.zshenv` is linked and the
+  values are not there yet, it says they arrive with your next shell.
 
 `doctor.sh` asks `colima status` only once `~/.colima/default` proves a VM
 exists. That is not fussiness: **`colima status` creates `~/.colima/_lima` on a
@@ -116,8 +139,11 @@ it is checking is a contract violation `tests/contract.bats` snapshots for. It
 tests the profile directory rather than `~/.colima`, which this module's own
 template link makes exist regardless.
 
+## Removing it
+
 `dot remove containers` (and `uninstall.sh`) unlinks the two plugins, stops the
-VM — and **never deletes it**. The VM holds your images and volumes, so it says
+VM if it is running — and **never deletes it**. The template link is taken back
+by the orphan sweep, like any linked file. The VM holds your images and volumes, so it says
 what is left instead:
 
 ```sh

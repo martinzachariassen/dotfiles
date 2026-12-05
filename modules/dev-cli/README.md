@@ -5,6 +5,8 @@ Repo: [dotfiles](../../README.md) · The module contract:
 
 Development CLI tools, plus the language runtimes they assume.
 
+## What it manages
+
 Two package managers, and the split is deliberate: **Homebrew owns CLIs, mise
 owns runtimes.** A `brew`-installed runtime moves when Homebrew decides it
 does; a mise-installed one moves when you edit a file.
@@ -15,12 +17,15 @@ flowchart TD
   M["mise"] --> RT["mise install<br/>runtimes pinned in home/.config/mise/config.toml"]
 ```
 
-## Why `apply.sh` exists
+The Brewfile: `gh`, `gitleaks`, `jq`, `just-lsp`, `ktlint`, `lazydocker`,
+`lazygit`, `mise`, `zoxide`, and the `gcloud-cli` cask.
+
+### Why `apply.sh` exists
 
 `mise activate` never installs anything. Linking `config.toml` alone leaves it
 unread until someone runs `mise install` by hand, so this hook runs it.
 
-## Versions are locked
+### Versions are locked
 
 `config.toml` says what to track (`latest`, `temurin-25`); `mise.lock` beside it
 says which build that resolved to, with checksums. `apply.sh` runs
@@ -44,7 +49,21 @@ next to the real file rather than into `~/.config/mise`. Adding a runtime to
 `config.toml` means re-running `mise lock --global` there too; a test fails
 until every tool is in the lock.
 
-## `doctor.sh` never invokes mise
+## Files
+
+| File | Linked to | Holds |
+| --- | --- | --- |
+| `home/.config/mise/config.toml` | `~/.config/mise/config.toml` | the runtimes to track |
+| `home/.config/mise/mise.lock` | `~/.config/mise/mise.lock` | the build each one resolved to, with checksums |
+| `data/signin.tsv` | not linked; read by `doctor.sh` | one row per CLI that needs a login; see below |
+
+## What doctor checks
+
+- **Every tool in `config.toml` has an install directory** under
+  `~/.local/share/mise/installs`, and mise itself is installed.
+- **`gh` and `gcloud` are signed in**, from `data/signin.tsv`.
+
+### `doctor.sh` never invokes mise
 
 `mise ls` **creates** `~/.local/share/mise` and `~/.local/state/mise` on a
 machine that has neither — a check that writes to the `$HOME` it is checking.
@@ -60,7 +79,7 @@ enforces this with a `mise` stub on `PATH` that records any invocation — the
 generic `$HOME` snapshot only fires on a machine that *has* mise, and CI has
 none.
 
-## The sign-ins a fresh machine still owes you
+### The sign-ins a fresh machine still owes you
 
 Installing `gh` and `gcloud` is one `dot apply`. Being able to
 *use* them is two more commands, and nothing says so — the run finishes
@@ -94,25 +113,19 @@ A file is weaker evidence than a question, so the warning names the path it
 looked at: a tool that moves its store — or renames what it writes into it —
 would otherwise warn forever with nothing on screen to say why.
 
-A row only speaks when `command -v` finds the tool, which is what keeps a
-machine that wants no `gcloud` from staying yellow forever — drop the package
-from the `Brewfile` and the row goes quiet. That is also why column 2 exists:
-`contract.bats` holds it against the `Brewfile`, so a row here is a claim this
-module installs the tool, and a CLI another module owns belongs in *that*
-module's `doctor.sh`.
+A row only speaks when `command -v` finds the tool. That, and not the
+`Brewfile`, is what turns a row off: dropping a package from the `Brewfile`
+leaves the tool installed, and the row keeps speaking. To decline a tool for
+good, drop its row and its package together, then `brew uninstall` it. Column
+2 exists for that pairing: `contract.bats` fails while a row names a package
+the `Brewfile` does not, so a row here is a claim this module installs the
+tool, and a CLI another module owns belongs in *that* module's `doctor.sh`.
 
-## Where mise's data directory comes from
+## Removing it
 
-Both `doctor.sh` and `remove.sh` rebuild mise's default data directory by hand
-(`MISE_DATA_DIR`, else `XDG_DATA_HOME`, else `~/.local/share/mise`), because
-mise does not expose it for scripting and it has to keep resolving once mise
-itself is gone. A test holds the two lines identical.
-
-## Removal deletes nothing
-
-There is nothing safe to delete, and that is the point. `apply.sh` downloads
-into a directory full of other projects' toolchains, so `remove.sh` reports
-what is left rather than guessing which of it was ours:
+It deletes nothing. There is nothing safe to delete, and that is the point.
+`apply.sh` downloads into a directory full of other projects' toolchains, so
+`remove.sh` reports what is left rather than guessing which of it was ours:
 
 | Left alone | Yours to run |
 |---|---|
@@ -122,3 +135,11 @@ Same trade as `macos-defaults`: no state file, so the warning *is* the
 deliverable. It stays silent when the directory does not exist, because
 `uninstall.sh` runs every module's `remove.sh` and a machine that never
 enabled this one must hear nothing.
+
+## Gotchas
+
+- **mise's data directory is rebuilt by hand.** All three hooks compute it
+  (`MISE_DATA_DIR`, else `XDG_DATA_HOME`, else `~/.local/share/mise`), because
+  mise does not expose it for scripting and it has to keep resolving once mise
+  itself is gone. A test holds the lines in `doctor.sh` and `remove.sh`
+  identical.

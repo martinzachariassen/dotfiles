@@ -58,13 +58,14 @@ Each is a thing the driver reads, so widening one changes what the repo *is*,
 and each means editing `contract.bats` to do it. That friction is the point.
 
 `contract.bats` also holds the cross-file invariants — the rules whose whole
-content is "these files must agree", which nothing else can catch. Four are
+content is "these files must agree", which nothing else can catch. Five are
 about the documentation: it fails if a module goes unmentioned in the README,
 if a verb is missing from `usage()` or from the command list there, if prose
-anywhere in `docs/` names a verb count that `bin/dot` no longer has, or if a
+anywhere in `docs/` names a verb count that `bin/dot` no longer has, if a
 setting a hook reads is named in neither that module's `README.md` nor
-`docs/configuration.md`. Everything else is a hand check, so a doc claim worth
-keeping is worth a test here.
+`docs/configuration.md`, or if a relative link or `#anchor` in the README,
+`docs/` or a module `README.md` leads to no file or no heading. Everything
+else is a hand check, so a doc claim worth keeping is worth a test here.
 
 ## Writing tests
 
@@ -100,10 +101,13 @@ A crash prints one line — file, line, command, status — whether it happened 
   ✗ modules/macos-defaults/apply.sh:35: defaults write com.apple.dock autohide -bool true (exit 1)
 ```
 
-When one line is not enough, hooks are ordinary scripts:
+When one line is not enough, hooks are ordinary scripts. Every hook sources the
+library through `DOT_ROOT`, and an `apply.sh` writes for real unless
+`DOT_DRY_RUN=1`:
 
 ```sh
-bash -x modules/git/apply.sh
+DOT_ROOT=$PWD bash -x modules/git/doctor.sh
+DOT_ROOT=$PWD DOT_DRY_RUN=1 bash -x modules/git/apply.sh
 ```
 
 Every run of `apply`, `add` and `remove` also leaves a transcript under

@@ -130,3 +130,44 @@ source "${DOT_ROOT:?}/lib/dot.sh"
 
 The rest, in one line each, are under "Module hooks" in the root
 [`CLAUDE.md`](../CLAUDE.md#module-hooks).
+
+### Its README
+
+Every module's `README.md` has the same shape, so what a module manages, what
+doctor checks and how to undo it are in the same place in each. A section that
+does not apply is left out; the order stays.
+
+```markdown
+# <name>
+
+The header line every module README carries: the repo, then this page.
+
+One or two paragraphs, no heading: what the module is for.
+
+## What it manages
+The packages, what apply.sh does, and why it is built this way.
+
+## Files
+A table of each home/ file and where it lands in $HOME, plus anything a hook
+writes or links, and each data/ file with the hooks that read it.
+
+## Settings
+The [settings.<name>] table, then one row per key: key, default, notes.
+The notes say what a bad value does.
+
+## Using it
+Steps only this module has: first run on a machine, a workflow it supports.
+
+## What doctor checks
+One bullet per check, then why it is checked that way.
+
+## Removing it
+What remove.sh takes back, what it leaves, and the command for each.
+
+## Gotchas
+What bites: behaviour the next reader would get wrong.
+```
+
+The why stays next to the fact it explains, as a `###` under the section it
+belongs to. A heading another page links to keeps its wording; rename it only
+with every link to it.

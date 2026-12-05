@@ -4,9 +4,15 @@ Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
 GUI apps and fonts, as Homebrew casks. No `home/`, no `apply.sh`: a cask is
-the whole installation, and `brew bundle` does it.
+the whole installation, and `brew bundle` does it. One read-only hook reports
+the menu bar apps that were installed and never opened.
 
-## What belongs here
+## What it manages
+
+The casks in `Brewfile`: Raycast, Claude, Bruno, ZenNotes, Spotify, Discord,
+Visual Studio Code, Stats, and the JetBrains Mono font.
+
+### What belongs here
 
 Things with a window or a menu bar item. CLIs go in `dev-cli`.
 
@@ -17,7 +23,17 @@ makes a different module work, and `module.toml` has no field to say so. A cask
 another module merely *prefers* stays here: `git` and `zsh` both fall back in
 the open when VS Code is absent.
 
-## The one check
+## Files
+
+| `data/` file | Read by | Holds |
+| --- | --- | --- |
+| `launch.tsv` | `doctor.sh` | one row per app that is useless until opened: the app's name, its cask, its preferences domain, and what is lost until it is opened |
+
+## What doctor checks
+
+- **Every app in `data/launch.tsv` that is installed has been opened once.**
+
+### The one check
 
 `brew bundle` is satisfied the moment a cask lands in `/Applications`, and for
 a menu bar app that is half an installation. Raycast that was never opened has
@@ -37,9 +53,13 @@ Four rules keep it from becoming a permanently yellow line:
 
 - **Only apps that do nothing until running.** VS Code is opened when you
   want it; it is not listed.
-- **A row is silent when the app is not installed.** Dropping the cask from
-  `Brewfile` is the escape hatch for an app you decided against. Column 2 names
-  that cask, and `tests/contract.bats` holds the two files together.
+- **A row is silent when the app is not in `/Applications`.** That, and not
+  the `Brewfile`, is what turns a row off: dropping a cask from the `Brewfile`
+  leaves the app installed, and the row keeps speaking. To decline an app for
+  good, drop its row and its cask together, then
+  `brew uninstall --cask <name>`. Column 2 names that cask, and
+  `tests/contract.bats` fails while a row names a cask the `Brewfile` does
+  not.
 - **Column 4 finishes the sentence, and carries no article.** `doctor.sh` owns
   the words around it; two files owning half a sentence each is how you get
   "no the launcher". `tests/apps.bats` holds every row to it.
@@ -52,3 +72,9 @@ Four rules keep it from becoming a permanently yellow line:
 The default browser is **not** checked here. It is macOS system state rather
 than anything this module installs, so it lives with FileVault and the firewall
 in [`macos-defaults`](../macos-defaults/README.md).
+
+## Removing it
+
+`dot remove apps` disables the module, and the casks stay installed.
+Removing one is `brew uninstall --cask <name>`, see
+[configuration](../../docs/configuration.md#enabling-and-disabling).

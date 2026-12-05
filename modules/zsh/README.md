@@ -3,10 +3,34 @@
 Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
-The shell: XDG layout, aliases, PATH, prompt. This page covers the one part that
-is not obvious from the files, how API keys reach a command.
+The shell: XDG layout, aliases, PATH, prompt. Most of it is plain from the
+files; the part that is not is how API keys reach a command.
 
-## API keys
+## What it manages
+
+The prompt (`starship`), `zsh-autosuggestions` and `zsh-syntax-highlighting`,
+the tools the aliases call (`eza`, `bat`, `ripgrep`), and the Nerd Font the
+prompt's icons need. `apply.sh` does one thing: it sets `~/.config/op` to mode
+`700` (see [prerequisites](#prerequisites)).
+
+## Files
+
+| `home/` file | Linked to | Holds |
+| --- | --- | --- |
+| `.zshenv` | `~/.zshenv` | `ZDOTDIR`, `EDITOR`, and the Docker socket for the `containers` module |
+| `.config/zsh/.zshrc` | `~/.config/zsh/.zshrc` | history, options, completion, key bindings, and the tools' init lines |
+| `.config/zsh/path.zsh` | `~/.config/zsh/path.zsh` | Homebrew's environment and `~/.local/bin` |
+| `.config/zsh/aliases.zsh` | `~/.config/zsh/aliases.zsh` | the aliases |
+| `.config/starship.toml` | `~/.config/starship.toml` | the prompt |
+| `.config/op/env` | `~/.config/op/env` | `op://` references to API keys; see below |
+
+`.zshenv` points `ZDOTDIR` at `~/.config/zsh`, so zsh never reads a
+`~/.zshrc`. `~/.config/zsh/local.zsh` is the machine-local file: not tracked,
+and sourced near the end of `.zshrc` when it exists.
+
+## Using it
+
+### API keys
 
 Keys live in 1Password, never in this repo and never in a shell startup file.
 `home/.config/op/env` lists **references** to them, and `op run` swaps each
@@ -66,3 +90,21 @@ the link.
 creates that folder under your umask when it links `env` -- `755` on a new
 Mac, and then every `op run` aborts with "permissions are too broad".
 `apply.sh` sets `700`, and `doctor.sh` warns while it is anything else.
+
+## What doctor checks
+
+- **The login shell is zsh.** Read from the account's directory record with
+  `dscl`, not from `$SHELL`, which describes the running shell rather than the
+  account. Any other login shell reads none of this module.
+- **`ZDOTDIR`**, when it is set, is `~/.config/zsh`.
+- **No dead config in `~`.** A `~/.zshrc`, `.zprofile`, `.zlogin` or
+  `.zlogout` has no effect, since zsh reads `~/.config/zsh`; the warning says
+  to move what you want into `local.zsh`.
+- **`~/.config/op` is mode `700`**, when it exists.
+
+## Removing it
+
+`dot remove zsh` disables the module and unlinks its files, and the packages
+stay installed. Removing one is `brew uninstall <name>`, see
+[configuration](../../docs/configuration.md#enabling-and-disabling). Your
+login shell stays zsh, now reading an empty `~/.config/zsh`.
