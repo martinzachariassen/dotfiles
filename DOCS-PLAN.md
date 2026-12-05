@@ -122,19 +122,20 @@ rather than repeating it.
 
 ### Phase 2: New-Mac runbook (`docs/new-mac.md`)
 
-- [ ] **Before wiping the old Mac:** `dot doctor` (the unmanaged list is what
+- [x] **Before wiping the old Mac:** `dot doctor` (the unmanaged list is what
       the next machine would not get), `git status` in the checkout, anything
       in `~/.config/zsh/local.zsh`, the backup tree.
-- [ ] **Install:** link to the README quick start rather than copying it.
-- [ ] **The manual steps, in order:** 1Password sign-in and SSH agent, the
+- [x] **Install:** link to the README quick start rather than copying it.
+- [x] **The manual steps, in order:** 1Password sign-in and SSH agent, the
       second `dot apply` that turns on commit signing, `gh auth login`,
       `gcloud auth login`, Claude Code login, opening the menu bar apps once,
       Xcode for `ios`. Generate the list from the "Installed is not set up"
       table so the two cannot drift, or link to it.
-- [ ] **Verify:** `dot doctor` ends on *Everything looks right*.
-- [ ] **Hand test** for steps 1-2 of `install.sh`, which CI cannot cover (see
+- [x] **Verify:** `dot doctor` ends on *Everything looks right*.
+- [x] **Hand test** for steps 1-2 of `install.sh`, which CI cannot cover (see
       `development.md`).
 - [ ] Date the page ("last walked through on a real Mac: ...").
+      Note: the line is there, saying "not yet"; the date waits for a real walk-through.
 
 ### Phase 3: How-to recipes (`docs/how-to.md`)
 
