@@ -192,9 +192,11 @@ how to check it worked, and links to the explanation instead of repeating it.
       `$HOME`) / **Settings** (key, default, bad value) / **What doctor
       checks** / **Removing it** / **Gotchas**. Sections that don't apply are
       left out.
-- [ ] Apply it to all 12 READMEs. Start with the short ones (`work-apps`,
+      Note: done with one addition, an optional **Using it** after Settings,
+      for workflows that fit none of the six (`ios`, `zsh`, `containers`, `dotfiles-dev`).
+- [x] Apply it to all 12 READMEs. Start with the short ones (`work-apps`,
       `ssh`, `cmux`) to test the template.
-- [ ] Put the template in `modules.md#writing-one`.
+- [x] Put the template in `modules.md#writing-one`.
 
 ### Phase 7: README as front door
 

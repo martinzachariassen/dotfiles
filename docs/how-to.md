@@ -211,7 +211,7 @@ After a real apply, `defaults read <domain> <key>` shows it. Apply restarts
 Dock, Finder, SystemUIServer or WindowManager when it wrote a key one of them
 reads; an `NSGlobalDomain` key needs a log out and back in. A value that needs a
 setting or a check goes in `apply.sh` instead
-([what is not in the table](../modules/macos-defaults/README.md#what-is-not-in-the-table)).
+([settings](../modules/macos-defaults/README.md#settings)).
 Nothing in this module can be undone.
 
 **A file handler** is one row in `modules/macos-defaults/data/handlers.tsv`:

@@ -11,60 +11,13 @@ and skills, and they are symlinked like any other config. The interesting part
 is `~/.claude/settings.json`, which is **not** linked — Claude Code writes to it
 itself.
 
-The skills follow a change from the working tree to a release:
+## What it manages
 
-| Skill | Does |
-|---|---|
-| `ci-fix` | a red CI run back to green, fixing the cause rather than the check |
-| `review-fix` | a pull request's review threads, each changed, answered or pushed back on |
-| `tidy` | back on the default branch after a merge, merged branches deleted |
-| `release` | commits since the last tag to a version, changelog and GitHub release |
-| `readme` | a root README shaped to a private, public or work audience |
+The `claude-code@latest` cask and `jq`, which the status line and all three
+hooks need. `apply.sh` merges the keys in `data/settings.json` into
+`~/.claude/settings.json`.
 
-Each stops for approval before anything leaves the machine. A skill with more
-detail than one page keeps it in a `references/` folder next to its
-`SKILL.md`, read only when a step needs it.
-
-Next to the skills, linked the same way:
-
-| File | Does |
-|---|---|
-| `CLAUDE.md` | the global instructions every session reads: language, code style, verification, git; a project's own `CLAUDE.md` overrides it |
-| `agents/check-runner.md` | runs a project's checks in its own context on a small model and returns only the failures; `ci-fix`, `review-fix` and `release` hand their check step to it |
-| `hooks/git-guard.sh` | a `PreToolUse` hook that denies force-push, `--no-verify`, a push to `main` or `master`, `reset --hard` and `clean -f` |
-
-The skills only *say* they never force-push; the guard is what makes it true
-for every session, skill or not. It reads the command with quoted strings and
-heredoc bodies stripped, so a commit message that names `--force` is not a
-force-push. It binds Claude, not you: a push the guard refuses is one you can
-still run yourself. `tests/claude-code-git-guard.bats` pins both directions --
-what it must deny, and the ordinary work it must let through.
-
-## The status line
-
-`statusline.sh` draws two lines from the JSON Claude Code pipes to it. A
-segment whose field is absent is left out, so an ordinary session shows none of
-the optional ones.
-
-| Line | Shows |
-|---|---|
-| 1 | model and effort, fast mode, worktree, agent, directory, session name, git, session diff, PR |
-| 2 | context bar, tokens, 5h and 7d quota, prompt cache |
-
-- **Git** shows the branch, or `@<sha>` on a detached `HEAD`, followed by an
-  operation in progress (`REBASE 2/5`, `MERGE`, `CHERRY-PICK`, `REVERT`,
-  `BISECT`). Without the SHA, the conflict count vanished mid-rebase, which is
-  exactly when it matters.
-- **Quota** is measured against the window's pace: `▲6` means six points more
-  used than the elapsed share of the window, and `▼45` means well under. Within
-  five points of pace there is no mark.
-- **Prompt cache** shows the time left on a warm cache (`29m`), or `cold`.
-  A countdown goes stale between renders, so `data/settings.json` sets
-  `statusLine.refreshInterval` to 60 seconds.
-- **Icons** are `\u` escapes. Editors drop private-use glyphs silently, and
-  `tests/claude-code-statusline.bats` fails on an empty one.
-
-## Merging into a file you own
+### Merging into a file you own
 
 ```mermaid
 flowchart LR
@@ -92,7 +45,15 @@ Two rules keep that honest:
 `statusLine.command` has to be absolute, so `data/settings.json` carries `~/`
 and each hook expands it against `$HOME`.
 
-## Three hooks, one data file
+### Managed keys
+
+The current set lives in [`data/settings.json`](data/settings.json): the status
+line, theme, output style, cleanup period, spinner tips, notification toggles,
+`permissions.defaultMode` and the `git-guard` hook. Add one there and all three
+hooks pick it up — there is no second list to update, and no count here to go
+stale.
+
+### Three hooks, one data file
 
 ```mermaid
 flowchart TD
@@ -106,34 +67,100 @@ the same line, and that `doctor.sh` and `remove.sh` share one definition of
 "leaf". A drifted definition would let `doctor` call a machine clean that
 `remove` would then not clean up.
 
-Drift here is invisible — a broken `statusLine` renders nothing, a changed theme
-says nothing at all — so `doctor.sh` compares **every** managed leaf rather than
-sampling. That is only fair because `apply.sh` manages no key Claude Code writes
-back.
-
 All three hooks also ask `jq -r type` rather than `jq -e .` before touching the
 file. `-e` reports a valid `null` or `false` as unparseable, and "is it an
 object" is the real requirement anyway: apply must not merge into an array that
 remove then cannot take its keys back out of.
 
-## Things that bite
+## Files
 
-- **`remove.sh` guards before it runs `jq`.** `uninstall.sh` calls every
-  module's `remove.sh`, enabled or not, and `jq` comes from this module's own
-  Brewfile. Computing `$want` first made the whole uninstall unrunnable on a
-  machine that never enabled this module.
-- **`chmod` before `mv`.** `mktemp` is `0600` and `mv` carries that onto the
-  destination, so a `settings.json` you kept at `0644` came back private after
-  every apply.
-- **`.hooks.PreToolUse` is one leaf.** A leaf stops at the first non-object,
-  and `jq '. * $want'` replaces an array rather than joining it, so apply owns
-  the whole `PreToolUse` list. A hook of your own on that event goes in a
-  project's `.claude/settings.json`; in this file `doctor` reports it as drift
-  and the next apply overwrites it.
-- **`if`, never `jq … && mv`.** `set -e` ignores a non-final member of an `&&`
-  list, so a `jq` that died mid-merge printed the success line and exited `0`.
+Everything under `home/.claude/` is linked into `~/.claude/`.
 
-## The one thing no key can settle
+The skills follow a change from the working tree to a release:
+
+| Skill | Does |
+|---|---|
+| `ci-fix` | a red CI run back to green, fixing the cause rather than the check |
+| `review-fix` | a pull request's review threads, each changed, answered or pushed back on |
+| `tidy` | back on the default branch after a merge, merged branches deleted |
+| `release` | commits since the last tag to a version, changelog and GitHub release |
+| `readme` | a root README shaped to a private, public or work audience |
+
+Each stops for approval before anything leaves the machine. A skill with more
+detail than one page keeps it in a `references/` folder next to its
+`SKILL.md`, read only when a step needs it.
+
+Next to the skills, linked the same way:
+
+| File | Does |
+|---|---|
+| `CLAUDE.md` | the global instructions every session reads: language, code style, verification, git; a project's own `CLAUDE.md` overrides it |
+| `agents/check-runner.md` | runs a project's checks in its own context on a small model and returns only the failures; `ci-fix`, `review-fix` and `release` hand their check step to it |
+| `hooks/git-guard.sh` | a `PreToolUse` hook that denies force-push, `--no-verify`, a push to `main` or `master`, `reset --hard` and `clean -f` |
+| `statusline.sh` | the status line; see below |
+| `themes/catppuccin-latte.json` | the theme `data/settings.json` selects |
+
+`data/settings.json` is not linked: it is the list of keys the hooks merge in.
+
+The skills only *say* they never force-push; the guard is what makes it true
+for every session, skill or not. It reads the command with quoted strings and
+heredoc bodies stripped, so a commit message that names `--force` is not a
+force-push. It binds Claude, not you: a push the guard refuses is one you can
+still run yourself. `tests/claude-code-git-guard.bats` pins both directions --
+what it must deny, and the ordinary work it must let through.
+
+### The status line
+
+`statusline.sh` draws two lines from the JSON Claude Code pipes to it. A
+segment whose field is absent is left out, so an ordinary session shows none of
+the optional ones.
+
+| Line | Shows |
+|---|---|
+| 1 | model and effort, fast mode, worktree, agent, directory, session name, git, session diff, PR |
+| 2 | context bar, tokens, 5h and 7d quota, prompt cache |
+
+- **Git** shows the branch, or `@<sha>` on a detached `HEAD`, followed by an
+  operation in progress (`REBASE 2/5`, `MERGE`, `CHERRY-PICK`, `REVERT`,
+  `BISECT`). Without the SHA, the conflict count vanished mid-rebase, which is
+  exactly when it matters.
+- **Quota** is measured against the window's pace: `▲6` means six points more
+  used than the elapsed share of the window, and `▼45` means well under. Within
+  five points of pace there is no mark.
+- **Prompt cache** shows the time left on a warm cache (`29m`), or `cold`.
+  A countdown goes stale between renders, so `data/settings.json` sets
+  `statusLine.refreshInterval` to 60 seconds.
+- **Icons** are `\u` escapes. Editors drop private-use glyphs silently, and
+  `tests/claude-code-statusline.bats` fails on an empty one.
+
+## Settings
+
+```toml
+[settings.claude-code]
+auth_check = true
+```
+
+| Key | Default | Notes |
+|---|---|---|
+| `auth_check` | `true` | anything but `true` turns the check off, silently |
+
+The last resort behind the sign-in check: a route nobody here thought of, or
+the day Anthropic renames the keychain item. Everything this repo reports and
+cannot fix has one — `browser` is the same shape — because a permanently
+yellow line is a line nobody reads. Nothing is written for it; it only decides
+whether the sign-in check speaks.
+
+## What doctor checks
+
+- **`jq` is installed.**
+- **Every managed leaf matches `data/settings.json`.** Drift here is
+  invisible — a broken `statusLine` renders nothing, a changed theme says
+  nothing at all — so `doctor.sh` compares **every** managed leaf rather than
+  sampling. That is only fair because `apply.sh` manages no key Claude Code
+  writes back.
+- **Claude Code can authenticate**, unless `auth_check = false`.
+
+### The one thing no key can settle
 
 Every managed key is merged whether or not Claude Code can reach Anthropic, so
 a machine this module reports as perfect is still one `claude` run away from a
@@ -165,25 +192,26 @@ input that follows it: a machine where the name changed keeps its check instead
 of waiting for this repo, and `tests/claude-code.bats` holds the override to
 reaching `security` itself and not only the message.
 
-## Settings
+## Removing it
 
-| Key | Default | Notes |
-|---|---|---|
-| `auth_check` | `true` | not written at all — only whether the check above speaks |
+`remove.sh` takes back the managed leaves still holding what apply wrote, as
+[merging into a file you own](#merging-into-a-file-you-own) describes. A
+`settings.json` that is not a JSON object, or a machine without `jq`, is left
+alone with a warning. The linked files are unlinked like any module's.
 
-```toml
-[settings.claude-code]
-auth_check = true
-```
+## Gotchas
 
-The last resort behind the table above: a route nobody here thought of, or the
-day Anthropic renames the keychain item. Everything this repo reports and
-cannot fix has one — `browser` is the same shape — because
-a permanently yellow line is a line nobody reads.
-
-## Managed keys
-
-The current set lives in [`data/settings.json`](data/settings.json): the status
-line, theme, output style, cleanup period, notification toggles,
-`permissions.defaultMode` and the `git-guard` hook. Add one there and all three hooks
-pick it up — there is no second list to update, and no count here to go stale.
+- **`remove.sh` guards before it runs `jq`.** `uninstall.sh` calls every
+  module's `remove.sh`, enabled or not, and `jq` comes from this module's own
+  Brewfile. Computing `$want` first made the whole uninstall unrunnable on a
+  machine that never enabled this module.
+- **`chmod` before `mv`.** `mktemp` is `0600` and `mv` carries that onto the
+  destination, so a `settings.json` you kept at `0644` came back private after
+  every apply.
+- **`.hooks.PreToolUse` is one leaf.** A leaf stops at the first non-object,
+  and `jq '. * $want'` replaces an array rather than joining it, so apply owns
+  the whole `PreToolUse` list. A hook of your own on that event goes in a
+  project's `.claude/settings.json`; in this file `doctor` reports it as drift
+  and the next apply overwrites it.
+- **`if`, never `jq … && mv`.** `set -e` ignores a non-final member of an `&&`
+  list, so a `jq` that died mid-merge printed the success line and exited `0`.

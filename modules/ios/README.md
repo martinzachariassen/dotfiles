@@ -7,6 +7,8 @@ iPhone and Apple Watch apps, written in VS Code. Xcode is installed because its
 SDKs, simulators, `xcodebuild` and `lldb-dap` exist nowhere else, but it is
 not the editor: nothing in the daily loop below opens it.
 
+## What it manages
+
 | Job | Tool |
 |---|---|
 | Build, run, simulators, devices, tests | [SweetPad](https://sweetpad.hyzyla.dev) extension (`sweetpad.sweetpad`) |
@@ -29,16 +31,11 @@ flowchart LR
   S -- "sweetpad bsp" --> L["SourceKit-LSP<br/>autocomplete"]
 ```
 
-## First time on a machine
+`apply.sh` installs the two VS Code extensions and the Claude Code plugin
+when they are missing, and, once Xcode is selected, the iOS and watchOS
+simulator runtimes.
 
-```sh
-dot add ios                                          # packages, extensions, swift-lsp, ~/.swift-format
-xcodes install --latest --select --experimental-unxip  # Apple ID + sudo; 10+ GB
-dot apply                                            # now fetches the iOS and watchOS simulators
-dot doctor
-```
-
-## Not automatic
+### Not automatic
 
 **Xcode itself.** `xcodes` needs an Apple ID with two-factor sign-in, and
 selecting the result needs `sudo`; neither belongs in a run that should finish
@@ -71,10 +68,43 @@ marketplace registers itself on the first interactive `claude` session, so on
 a fresh machine run `claude` once before `dot apply`. Disabling the plugin
 with `/plugin` is left alone; only an uninstalled one is put back.
 
-## A new project
+## Files
 
-These four files are the whole setup. Nothing about them is global, and the
-next section says why.
+| File | In `$HOME` | Holds |
+| --- | --- | --- |
+| `home/.swift-format` | `~/.swift-format` | the fallback swift-format config, linked |
+| `data/vscode-extensions` | not linked | the extension ids `apply.sh` installs and `doctor.sh` checks |
+| `data/claude-plugins` | not linked | the Claude Code plugin ids, likewise |
+
+### `~/.swift-format`
+
+swift-format looks for `.swift-format` in the file's directory and every
+directory above it, so this one is the fallback for any project under `$HOME`
+that has none of its own. It sets 4-space indentation and 100-column lines:
+Xcode's indentation and your editor's ruler. swift-format's own default is 2
+spaces, which would reformat every Xcode-generated file on its first save. The
+file is plain JSON and swift-format accepts no comments in it, which is why
+the reason lives here.
+
+A project that commits its own `.swift-format` wins over this one, which is
+what you want for anything shared.
+
+## Using it
+
+### First time on a machine
+
+```sh
+dot add ios                                          # packages, extensions, swift-lsp, ~/.swift-format
+xcodes install --latest --select --experimental-unxip  # Apple ID + sudo; 10+ GB
+dot apply                                            # now fetches the iOS and watchOS simulators
+dot doctor
+```
+
+### A new project
+
+These four files are the whole setup. Nothing about them is global;
+[why the editor settings are per project](#why-the-editor-settings-are-per-project)
+says why.
 
 `project.yml`, one iPhone app with its Watch app inside it:
 
@@ -188,7 +218,7 @@ build and run. Pick `HelloWatch` and a Watch simulator for the Watch app.
 Lint warnings land in the Problems panel with the build. Tests run from
 SweetPad's Tests view.
 
-## Go to definition and autocomplete
+### Go to definition and autocomplete
 
 SourceKit-LSP understands a Swift package on its own, but an `.xcodeproj` only
 through a build server, which it finds as `buildServer.json` in the folder VS
@@ -229,7 +259,7 @@ plutil -insert argv -string "$PWD/build/DerivedData" -append buildServer.json
 The `swift-lsp` plugin runs the same SourceKit-LSP, so Claude Code gets go to
 definition in the app's files from the same file.
 
-## Why the editor settings are per project
+### Why the editor settings are per project
 
 Your VS Code `settings.json` is JSONC you write by hand, comments included. No
 tool here can merge a key into that without rewriting the file, and the repo
@@ -238,20 +268,7 @@ extensions and leaves every setting to the project's `.vscode/settings.json`,
 which is where SweetPad's own documentation puts them, and where a
 collaborator who clones the project gets them too.
 
-## `~/.swift-format`
-
-swift-format looks for `.swift-format` in the file's directory and every
-directory above it, so this one is the fallback for any project under `$HOME`
-that has none of its own. It sets 4-space indentation and 100-column lines:
-Xcode's indentation and your editor's ruler. swift-format's own default is 2
-spaces, which would reformat every Xcode-generated file on its first save. The
-file is plain JSON and swift-format accepts no comments in it, which is why
-the reason lives here.
-
-A project that commits its own `.swift-format` wins over this one, which is
-what you want for anything shared.
-
-## On a real iPhone or Apple Watch
+### On a real iPhone or Apple Watch
 
 SweetPad lists a connected device next to the simulators. A device needs
 Developer Mode turned on (Settings > Privacy & Security), and the build needs
@@ -266,7 +283,7 @@ alternative is an App Store Connect API key (`-authenticationKeyPath`), which
 needs the paid membership. `sweetpad device info` then says whether a device
 is ready to build to.
 
-## What `doctor` checks, and what `remove` does
+## What doctor checks
 
 `doctor.sh` checks the four things that fail without saying so:
 
@@ -286,6 +303,8 @@ is ready to build to.
 It reads all four from disk, never from `code`, `claude`, `xcodebuild` or
 `simctl`: a tool asked a question can create the very state it reports on, and
 a doctor never writes.
+
+## Removing it
 
 `dot remove ios` deletes nothing. Xcode, the runtimes, the extensions and the
 plugin are large or easy to use for something else, and nothing can tell which

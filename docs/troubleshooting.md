@@ -548,7 +548,7 @@ your `settings.json`. `dot apply` writes a differing key back, over whatever
 changed it. To keep a change, make it in `data/settings.json` in the repo
 instead. A hook of your own under `PreToolUse` belongs in a project's
 settings, since the module owns that whole list; see
-[things that bite](../modules/claude-code/README.md#things-that-bite).
+[gotchas](../modules/claude-code/README.md#gotchas).
 
 ```
 ▲ auth         never signed in on this machine -- run: claude auth login
@@ -643,7 +643,7 @@ From `dot remove` and `uninstall.sh`:
 The VM holds your images and volumes, so it is never deleted for you; run
 `colima delete` when you mean it. With no Homebrew left, nothing can prove a
 plugin link is the module's, so it stays; `rm` it if it is. See
-[what remove does](../modules/containers/README.md#what-doctor-checks-and-what-remove-does).
+[removing it](../modules/containers/README.md#removing-it).
 
 ## dev-cli
 
@@ -683,7 +683,7 @@ From `dot remove` and `uninstall.sh`:
 
 Other projects use the same runtimes, so nothing is deleted. `mise implode`
 removes them all. See
-[removal deletes nothing](../modules/dev-cli/README.md#removal-deletes-nothing).
+[removing it](../modules/dev-cli/README.md#removing-it).
 
 ## git
 
@@ -751,7 +751,7 @@ From `dot remove` and `uninstall.sh`:
 ```
 
 The same for `allowed_signers`. Only a file with the repo's header is
-deleted; this one is yours. See [removal](../modules/git/README.md#removal).
+deleted; this one is yours. See [removing it](../modules/git/README.md#removing-it).
 
 ## ios
 
@@ -803,7 +803,7 @@ From `dot remove` and `uninstall.sh`:
 
 Nothing is deleted, because each may serve something else. Each line is
 followed by the command that removes it. See
-[what remove does](../modules/ios/README.md#what-doctor-checks-and-what-remove-does).
+[removing it](../modules/ios/README.md#removing-it).
 
 ## macos-defaults
 
@@ -916,7 +916,7 @@ If it stops instead with
 `cannot read modules/macos-defaults/data/defaults.tsv, which names the domains this warning is about`,
 the table is missing or empty in the checkout;
 `git -C ~/Developer/personal/dotfiles status` shows whether it changed. See
-[this module cannot be undone](../modules/macos-defaults/README.md#this-module-cannot-be-undone).
+[removing it](../modules/macos-defaults/README.md#removing-it).
 
 ## ssh
 

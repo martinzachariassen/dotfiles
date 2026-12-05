@@ -6,6 +6,8 @@ Repo: [dotfiles](../../README.md) · The module contract:
 A package set: the tools `make check` runs, for a machine you develop this repo
 on. A machine that only uses the dotfiles does not need it.
 
+## What it manages
+
 | Formula | Used by |
 | --- | --- |
 | `shellcheck` | `make lint` |
@@ -16,12 +18,21 @@ on. A machine that only uses the dotfiles does not need it.
 The rest of what the tests need (`bash`, `dasel`, `fzf`, `git`, `taplo`) comes
 from `core/Brewfile`, which every machine has.
 
-## Why not core
+### Why not core
 
 `core/Brewfile` is the machinery `dot` itself runs. A linter there would land
 on every machine, including one that never opens this repo.
 
-## Without enabling it
+### CI
+
+`.github/workflows/ci.yml` installs the same set with one `brew install` line.
+`tests/contract.bats` compares that line with the Brewfiles, so a tool added
+here and not there, or the other way round, fails `make check`. See
+[development](../../docs/development.md).
+
+## Using it
+
+### Without enabling it
 
 The Brewfile stands alone, so a fresh clone can run the checks before `dot` has
 ever run:
@@ -30,10 +41,3 @@ ever run:
 brew bundle --file modules/dotfiles-dev/Brewfile
 make check
 ```
-
-## CI
-
-`.github/workflows/ci.yml` installs the same set with one `brew install` line.
-`tests/contract.bats` compares that line with the Brewfiles, so a tool added
-here and not there, or the other way round, fails `make check`. See
-[development](../../docs/development.md).
