@@ -737,3 +737,82 @@ op_env_bad_lines() {
     return 1
   fi
 }
+
+@test "every relative link in the docs reaches a file and a heading" {
+  local fence='^ {0,3}(```|~~~)' code='`[^`]*`' link='(\]\(|href=")([^)"[:space:]]+)'
+
+  md_anchors() {
+    local line slug fenced=0
+    local -A seen=()
+    while IFS= read -r line; do
+      if [[ $line =~ $fence ]]; then
+        fenced=$((1 - fenced))
+        continue
+      fi
+      ((fenced == 0)) || continue
+      [[ $line =~ ^#{1,6}\ +(.*[^#\ ])[#\ ]*$ ]] || continue
+      slug=${BASH_REMATCH[1],,}
+      slug=${slug//[^a-z0-9 _-]/}
+      slug=${slug// /-}
+      [[ -n $slug ]] || continue
+      if [[ -n ${seen[$slug]:-} ]]; then
+        printf '%s-%s\n' "$slug" "${seen[$slug]}"
+        seen[$slug]=$((seen[$slug] + 1))
+      else
+        printf '%s\n' "$slug"
+        seen[$slug]=1
+      fi
+    done <"$1"
+  }
+
+  md_links() {
+    local line fenced=0
+    while IFS= read -r line; do
+      if [[ $line =~ $fence ]]; then
+        fenced=$((1 - fenced))
+        continue
+      fi
+      ((fenced == 0)) || continue
+      while [[ $line =~ $code ]]; do line=${line/"${BASH_REMATCH[0]}"/}; done
+      while [[ $line =~ $link ]]; do
+        printf '%s\n' "${BASH_REMATCH[2]}"
+        line=${line#*"${BASH_REMATCH[0]}"}
+      done
+    done <"$1"
+  }
+
+  local -a files=() broken=()
+  local -A anchors=()
+  local file target path anchor dest seen=0
+  files=("$DOT_ROOT/README.md" "$DOT_ROOT"/docs/*.md "$DOT_ROOT"/modules/*/README.md)
+
+  for file in "${files[@]}"; do
+    while IFS= read -r target; do
+      [[ $target =~ ^(https?:|mailto:) ]] && continue
+      seen=$((seen + 1))
+      path=${target%%#*} anchor=
+      [[ $target == *'#'* ]] && anchor=${target#*#}
+      dest=$file
+      [[ -z $path ]] || dest="${file%/*}/$path"
+
+      if [[ ! -e $dest ]]; then
+        broken+=("${file#"$DOT_ROOT"/}: $target (no such file)")
+        continue
+      fi
+      [[ -n $anchor && $dest == *.md ]] || continue
+      [[ -v anchors[$dest] ]] || anchors[$dest]=$(md_anchors "$dest")
+      grep -qxF -- "$anchor" <<<"${anchors[$dest]}" ||
+        broken+=("${file#"$DOT_ROOT"/}: $target (no such heading)")
+    done < <(md_links "$file")
+  done
+
+  [ "$seen" -gt 0 ] || {
+    echo 'no relative link was found at all'
+    return 1
+  }
+  [ ${#broken[@]} -eq 0 ] || {
+    printf 'a link in the docs leads nowhere:\n'
+    printf '  %s\n' "${broken[@]}"
+    return 1
+  }
+}
