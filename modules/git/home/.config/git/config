@@ -21,6 +21,12 @@
 [merge]
 	conflictstyle = zdiff3
 
+[rerere]
+	enabled = true
+
+[commit]
+	verbose = true
+
 [core]
 	excludesfile = ~/.config/git/ignore
 
