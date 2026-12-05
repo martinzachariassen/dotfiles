@@ -213,7 +213,7 @@ is never half-enabled.
 | `git` | [config, aliases, and a generated machine-local include](modules/git/README.md) |
 | `ssh` | [client config; keys stay in 1Password's agent](modules/ssh/README.md) |
 | `zsh` | [XDG layout, aliases, PATH, `$EDITOR`, starship](modules/zsh/README.md), and API keys as 1Password references |
-| `cmux` | the terminal, plus the Ghostty config it reads: Option stays native for Æ/Ø/Å |
+| `cmux` | [the terminal, plus the Ghostty config it reads](modules/cmux/README.md): Option stays native for Æ/Ø/Å |
 | `claude-code` | [the CLI, and keys merged into `~/.claude/settings.json`](modules/claude-code/README.md) |
 | `containers` | [Docker via colima](modules/containers/README.md), no Docker Desktop |
 | `dev-cli` | [CLI tools and mise-managed language runtimes](modules/dev-cli/README.md) |
@@ -227,8 +227,8 @@ A Brewfile and nothing else: tools this repo installs but does not configure.
 
 | Module | What it installs |
 | --- | --- |
-| `work-apps` | what an employer's machine needs: Intune, Office, Teams, Slack |
-| `dotfiles-dev` | the toolchain `make check` runs, for a machine you develop *this repo* on |
+| `work-apps` | [what an employer's machine needs](modules/work-apps/README.md): Intune, Office, Teams, Slack |
+| `dotfiles-dev` | [the toolchain `make check` runs](modules/dotfiles-dev/README.md), for a machine you develop *this repo* on |
 
 > [!WARNING]
 > [`macos-defaults`](modules/macos-defaults/README.md) is the one

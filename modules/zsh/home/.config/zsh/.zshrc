@@ -30,6 +30,7 @@ source "$ZDOTDIR/aliases.zsh"
 
 command -v starship >/dev/null && eval "$(starship init zsh)"
 command -v zoxide   >/dev/null && eval "$(zoxide init zsh)"
+command -v fzf      >/dev/null && eval "$(fzf --zsh)"
 command -v mise     >/dev/null && eval "$(mise activate zsh)"
 
 if [[ -r $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
