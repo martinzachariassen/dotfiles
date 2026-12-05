@@ -240,6 +240,7 @@ A Brewfile and nothing else: tools this repo installs but does not configure.
 
 | Document | What is in it |
 | --- | --- |
+| [Design](docs/design.md) | Why it is built this way, as questions: why not chezmoi or Nix, why no state file, why five verbs |
 | [Architecture](docs/architecture.md) | The three phases, the link engine, the orphan scan, and why there is no state file |
 | [Configuration](docs/configuration.md) | `config.toml`, enabling and disabling modules, profiles, logs and exit status |
 | [Modules](docs/modules.md) | The module contract, writing one, and SSH and commit signing |

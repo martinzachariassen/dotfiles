@@ -101,23 +101,23 @@ Highest value for future me, and mostly a matter of collecting what is
 already written. Each answer is 2-6 sentences and links to the long version
 rather than repeating it.
 
-- [ ] Why my own bash instead of chezmoi, Stow, yadm, dotbot, Nix/home-manager
+- [x] Why my own bash instead of chezmoi, Stow, yadm, dotbot, Nix/home-manager
       or Ansible? (what each would cost; what would make me switch)
-- [ ] Why bash at all, and why bash 5 specifically?
-- [ ] Why symlinks rather than copies, and why only leaf files?
-- [ ] Why is there no state file?
-- [ ] Why no templating?
-- [ ] Why exactly five verbs, and why is uninstall a script rather than a verb?
-- [ ] Why do modules run alphabetically and never depend on each other?
-- [ ] Why is `config.toml` generated once and then edited one line at a time?
-- [ ] Why does `doctor` never write, even through the tool it asks?
-- [ ] Why does every check this repo cannot fix get an off switch?
-- [ ] Why does `apply` never upgrade packages?
-- [ ] Why does `install.sh` share no code with the rest?
-- [ ] Why is `CLAUDE.md` the rulebook?
-- [ ] A short "Considered and rejected" list: one line per idea that came up
+- [x] Why bash at all, and why bash 5 specifically?
+- [x] Why symlinks rather than copies, and why only leaf files?
+- [x] Why is there no state file?
+- [x] Why no templating?
+- [x] Why exactly five verbs, and why is uninstall a script rather than a verb?
+- [x] Why do modules run alphabetically and never depend on each other?
+- [x] Why is `config.toml` generated once and then edited one line at a time?
+- [x] Why does `doctor` never write, even through the tool it asks?
+- [x] Why does every check this repo cannot fix get an off switch?
+- [x] Why does `apply` never upgrade packages?
+- [x] Why does `install.sh` share no code with the rest?
+- [x] Why is `CLAUDE.md` the rulebook?
+- [x] A short "Considered and rejected" list: one line per idea that came up
       and was dropped, with the reason. Seed it from `git log`.
-- [ ] A convention for later decisions: a new decision lands as a dated
+- [x] A convention for later decisions: a new decision lands as a dated
       entry, in the same PR as the change.
 
 ### Phase 2: New-Mac runbook (`docs/new-mac.md`)
