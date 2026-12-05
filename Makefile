@@ -1,5 +1,6 @@
 CLAUDE_SCRIPTS := modules/claude-code/home/.claude/statusline.sh \
-	modules/claude-code/home/.claude/hooks/git-guard.sh
+	modules/claude-code/home/.claude/hooks/git-guard.sh \
+	modules/claude-code/home/.claude/hooks/doc-guard.sh
 SHIPPED := install.sh uninstall.sh bin/dot lib/*.sh core/*.sh \
 	modules/*/apply.sh modules/*/doctor.sh modules/*/remove.sh $(CLAUDE_SCRIPTS)
 FORMATTED := install.sh uninstall.sh bin/dot lib/*.sh core/*.sh modules/*/*.sh \

@@ -23,6 +23,23 @@
             "type": "command",
             "command": "\"$HOME\"/.claude/hooks/git-guard.sh",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "if": "Bash(git commit *)",
+            "command": "\"$HOME\"/.claude/hooks/doc-guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME\"/.claude/hooks/doc-guard.sh",
+            "timeout": 10
           }
         ]
       }

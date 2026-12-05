@@ -98,6 +98,7 @@ Next to the skills, linked the same way:
 | `CLAUDE.md` | the global instructions every session reads: language, code style, verification, git; a project's own `CLAUDE.md` overrides it |
 | `agents/check-runner.md` | runs a project's checks in its own context on a small model and returns only the failures; `ci-fix`, `review-fix` and `release` hand their check step to it |
 | `hooks/git-guard.sh` | a `PreToolUse` hook that denies force-push, `--no-verify`, a push to `main` or `master`, `reset --hard` and `clean -f` |
+| `hooks/doc-guard.sh` | a `Stop` and `git commit` hook that asks for the docs a change usually needs, in any repo with a `.claude/doc-map.tsv` |
 | `statusline.sh` | the status line; see below |
 | `themes/catppuccin-latte.json` | the theme `data/settings.json` selects |
 
@@ -109,6 +110,24 @@ heredoc bodies stripped, so a commit message that names `--force` is not a
 force-push. It binds Claude, not you: a push the guard refuses is one you can
 still run yourself. `tests/claude-code-git-guard.bats` pins both directions --
 what it must deny, and the ordinary work it must let through.
+
+`doc-guard` is the same idea for documentation, and it does nothing in a repo
+that has no `.claude/doc-map.tsv`. Each row of that file names globs, an
+optional pattern a changed line must match, and the docs that must change
+too:
+
+```
+lib/*.sh bin/dot	(^|[^a-z_])(fail|warn|die) 	docs/troubleshooting.md
+```
+
+At the end of a turn it compares the branch with the default branch; before
+`git commit` it compares what is staged (everything tracked, for `-a`). When a
+row fires and its docs are untouched, it stops Claude once with the list.
+Claude then updates the docs or says why none applies. The same state never
+stops it twice, so a row that does not apply cannot trap a session. It binds
+Claude only, and only says *which* files, never whether their words are right.
+That stays with the repo's own tests. `tests/claude-code-doc-guard.bats` pins
+it.
 
 ### The status line
 
