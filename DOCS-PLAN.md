@@ -142,20 +142,20 @@ rather than repeating it.
 One heading per task, verb first. Each is the commands, the file to touch, and
 how to check it worked, and links to the explanation instead of repeating it.
 
-- [ ] Update this machine after months away
-- [ ] See what a change would do before making it
-- [ ] Upgrade packages (`brew upgrade`, and why `apply` doesn't)
-- [ ] Add a package to an existing module
-- [ ] Keep a package I installed by hand (from the unmanaged list)
-- [ ] Add a config file to an existing module
-- [ ] Add a new module (tool module or package set), with a minimal skeleton
-- [ ] Add a module setting (code, README, `configuration.md`, test)
-- [ ] Add a macOS default / a file handler (`data/*.tsv`)
-- [ ] Add an API key (`op://` reference, 1Password item first)
-- [ ] Turn a module on or off on one machine
-- [ ] Get back a file that `apply` moved to backups
-- [ ] Keep a machine-local override (`config.local`, `local.zsh`)
-- [ ] Make a change to the repo: branch, `make check`, PR, release
+- [x] Update this machine after months away
+- [x] See what a change would do before making it
+- [x] Upgrade packages (`brew upgrade`, and why `apply` doesn't)
+- [x] Add a package to an existing module
+- [x] Keep a package I installed by hand (from the unmanaged list)
+- [x] Add a config file to an existing module
+- [x] Add a new module (tool module or package set), with a minimal skeleton
+- [x] Add a module setting (code, README, `configuration.md`, test)
+- [x] Add a macOS default / a file handler (`data/*.tsv`)
+- [x] Add an API key (`op://` reference, 1Password item first)
+- [x] Turn a module on or off on one machine
+- [x] Get back a file that `apply` moved to backups
+- [x] Keep a machine-local override (`config.local`, `local.zsh`)
+- [x] Make a change to the repo: branch, `make check`, PR, release
 
 ### Phase 4: Troubleshooting (`docs/troubleshooting.md`)
 
