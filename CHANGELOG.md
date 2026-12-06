@@ -5,6 +5,24 @@ All notable changes to this repo. The format follows
 [Semantic Versioning](https://semver.org/). Below 1.0.0 a minor bump may change
 behaviour.
 
+## [0.3.1] - 2026-12-06
+
+### Added
+
+- `git`: `rerere` resolves a repeated conflict the way it was resolved last
+  time, and `commit.verbose` shows the staged diff in the commit editor.
+- `zsh`: fzf key bindings and completion load, so Ctrl-R, Ctrl-T and Alt-C use
+  fzf instead of the zsh defaults.
+- `apps`: Chrome is installed again, alongside Safari.
+- READMEs for the `cmux`, `work-apps` and `dotfiles-dev` modules.
+
+### Changed
+
+- The documentation is reorganised for a returning reader: new `design`,
+  `how-to`, `troubleshooting`, `glossary`, `modules` and `new-mac` pages, and
+  every module README rewritten. `tests/contract.bats` checks that relative
+  links and anchors in the docs resolve.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added
@@ -136,6 +154,7 @@ behaviour.
 - The first tagged release of the Mac setup: the `install.sh` bootstrap, the
   `dot` verbs, eleven modules and the test suite that holds their contract.
 
+[0.3.1]: https://github.com/martinzachariassen/dotfiles/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/martinzachariassen/dotfiles/compare/v0.1.1...v0.1.2
