@@ -85,11 +85,31 @@ teardown() { teardown_sandbox; }
 
 without_taplo() { export DOT_TAPLO_BIN="$DOT_TMP/no-such-taplo"; }
 
-@test "parse: dasel really does truncate silently -- rc 0, half a document" {
-  printf 'schema = 1\n[modules]\nenabled = [ "git" "zsh" ]\n' >"$DOT_CONFIG"
-  run dasel -i toml -o yaml 'schema' <"$DOT_CONFIG"
+# Older dasel read up to the first bad line, kept that and exited 0; this
+# stands in for it with the first $1 lines of the document.
+truncating_dasel() {
+  mkdir -p "$DOT_TMP/old-dasel"
+  printf '#!/usr/bin/env bash\nhead -n %s | %q "$@"\n' "$1" "$(command -v dasel)" >"$DOT_TMP/old-dasel/dasel"
+  chmod +x "$DOT_TMP/old-dasel/dasel"
+  export PATH="$DOT_TMP/old-dasel:$PATH"
+}
+
+# dasel 3.12 refuses the whole document instead, naming the line.
+strict_dasel() {
+  mkdir -p "$DOT_TMP/strict-dasel"
+  printf '#!/usr/bin/env bash\necho "dasel: error: error reading input: line 3, column 19: expected %s or %s after array value" >&2\nexit 1\n' "','" "']'" >"$DOT_TMP/strict-dasel/dasel"
+  chmod +x "$DOT_TMP/strict-dasel/dasel"
+  export PATH="$DOT_TMP/strict-dasel:$PATH"
+}
+
+@test "parse: without taplo, dasel's own error is reported once, with its line" {
+  printf 'schema = 1\n[modules]\nenabled = [ "git" "zsh" ]\n\n[settings.git]\nk = "v"\n' >"$DOT_CONFIG"
+  without_taplo
+  strict_dasel
+  run cfg_parse_problems
   [ "$status" -eq 0 ]
-  [ "$output" = "1" ]
+  [ "${#lines[@]}" -eq 1 ]
+  [[ $output == "is not valid TOML -- line 3"* ]]
 }
 
 @test "parse: a clean config reports no problems" {
@@ -103,6 +123,7 @@ without_taplo() { export DOT_TAPLO_BIN="$DOT_TMP/no-such-taplo"; }
     >"$DOT_CONFIG"
 
   without_taplo
+  truncating_dasel 2
 
   run modules_require_known
   [ "$status" -eq 0 ]
@@ -125,6 +146,7 @@ without_taplo() { export DOT_TAPLO_BIN="$DOT_TMP/no-such-taplo"; }
 @test "parse: a [modules] table whose enabled key was eaten is caught" {
   printf 'schema = 1\n[modules]\nenabled = [ "git"\n' >"$DOT_CONFIG"
   without_taplo
+  truncating_dasel 2
   run cfg_parse_problems
   [ "$status" -eq 0 ]
   [[ $output == *"no readable"* ]]
@@ -134,6 +156,7 @@ without_taplo() { export DOT_TAPLO_BIN="$DOT_TMP/no-such-taplo"; }
   printf 'schema = 1\n[modules]\nenabled = ["git"]\nstray line\n\n[settings.git]\nk = "v"\n' \
     >"$DOT_CONFIG"
   without_taplo
+  truncating_dasel 3
   run cfg_parse_problems
   [ "${#lines[@]}" -eq 1 ]
   [[ $output == *"[settings]"* ]]
@@ -154,9 +177,10 @@ without_taplo() { export DOT_TAPLO_BIN="$DOT_TMP/no-such-taplo"; }
     >"$DOT_CONFIG"
 
   without_taplo
+  strict_dasel
   run bash "$DOT_ROOT/core/doctor.sh"
   [ "$status" -ne 0 ]
-  [[ $output == *"cannot see it"* ]]
+  [[ $output == *"not valid TOML -- line 3"* ]]
 }
 
 @test "parse: taplo catches the typo the heuristics structurally cannot" {
@@ -164,6 +188,7 @@ without_taplo() { export DOT_TAPLO_BIN="$DOT_TMP/no-such-taplo"; }
     >"$DOT_CONFIG"
 
   without_taplo
+  truncating_dasel 5
   run cfg_parse_problems
   [ -z "$output" ]
   run module_setting git signingkey ''

@@ -119,8 +119,9 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - **`config.toml` is written once** (`config_generate`). The only other writers
   are `cfg_module_add` and `cfg_module_remove`. They splice one line, validate
   before the `mv`, and refuse an array not in the generated shape.
-- **dasel does not validate** and exits 0 on a truncated file.
-  `cfg_parse_problems` guards it, with taplo first.
+- **Older dasel does not validate** and exits 0 on a truncated file; 3.12
+  refuses it with the line. `cfg_parse_problems` asks taplo first, then
+  reports dasel's own error, then runs the heuristics for an older dasel.
 - **dasel reads `-` as subtraction.** Use bracket syntax via `module_setting`,
   and never build a selector from a name.
 - **Directories are never symlinked**, only traversed.
