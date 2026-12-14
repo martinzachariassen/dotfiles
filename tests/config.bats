@@ -94,16 +94,18 @@ truncating_dasel() {
   export PATH="$DOT_TMP/old-dasel:$PATH"
 }
 
-@test "parse: dasel refuses a malformed document, and names the line" {
-  printf 'schema = 1\n[modules]\nenabled = [ "git" "zsh" ]\n' >"$DOT_CONFIG"
-  run dasel -i toml -o yaml 'schema' <"$DOT_CONFIG"
-  [ "$status" -ne 0 ]
-  [[ $output == *"line 3"* ]]
+# dasel 3.12 refuses the whole document instead, naming the line.
+strict_dasel() {
+  mkdir -p "$DOT_TMP/strict-dasel"
+  printf '#!/usr/bin/env bash\necho "dasel: error: error reading input: line 3, column 19: expected %s or %s after array value" >&2\nexit 1\n' "','" "']'" >"$DOT_TMP/strict-dasel/dasel"
+  chmod +x "$DOT_TMP/strict-dasel/dasel"
+  export PATH="$DOT_TMP/strict-dasel:$PATH"
 }
 
 @test "parse: without taplo, dasel's own error is reported once, with its line" {
   printf 'schema = 1\n[modules]\nenabled = [ "git" "zsh" ]\n\n[settings.git]\nk = "v"\n' >"$DOT_CONFIG"
   without_taplo
+  strict_dasel
   run cfg_parse_problems
   [ "$status" -eq 0 ]
   [ "${#lines[@]}" -eq 1 ]
@@ -175,6 +177,7 @@ truncating_dasel() {
     >"$DOT_CONFIG"
 
   without_taplo
+  strict_dasel
   run bash "$DOT_ROOT/core/doctor.sh"
   [ "$status" -ne 0 ]
   [[ $output == *"not valid TOML -- line 3"* ]]
