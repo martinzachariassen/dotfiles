@@ -77,7 +77,8 @@ in this order, since the later ones lean on the earlier ones.
    is in place, and the CLI still has no credentials. See
    [the one thing no key can settle](../modules/claude-code/README.md#the-one-thing-no-key-can-settle).
    Then run `claude` once, so the official plugin marketplace registers, and
-   `dot apply` again for the Context7 plugin. See
+   `dot apply` again for the Context7 plugin, and sign its server in through
+   `/mcp` inside `claude`. See
    [plugins](../modules/claude-code/README.md#plugins).
 4. **Open Raycast and Stats once**, for the `apps` module, and turn on each
    one's own "launch at login". Until then Raycast has no hotkey and Stats

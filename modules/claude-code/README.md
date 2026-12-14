@@ -29,7 +29,10 @@ a plugin, it never installs one. Disabling a plugin with `/plugin` is left
 alone; only an uninstalled one is put back.
 
 The official marketplace registers itself the first time `claude` runs
-interactively, so on a new Mac run `claude` once before `dot apply`. The `ios`
+interactively, so on a new Mac run `claude` once before `dot apply`. The
+plugin's server then shows as `plugin:context7:context7 ... Needs
+authentication` in `claude mcp list`: sign in once through `/mcp` inside
+`claude`. No key is involved, so nothing goes into `op/env`. The `ios`
 module keeps its own list in the same shape for `swift-lsp`, and
 `tests/contract.bats` pins that both modules read their lists the same way.
 
