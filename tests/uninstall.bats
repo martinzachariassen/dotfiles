@@ -125,23 +125,28 @@ link_one() {
 }
 
 @test "uninstall: finds Homebrew even when the invoking shell cannot" {
-  command -v brew >/dev/null 2>&1 || skip 'no Homebrew on this machine'
-  local n_casks
-  n_casks=$(brew list --cask 2>/dev/null | wc -l | tr -d ' ')
-  ((n_casks > 0)) || skip 'no casks installed, so nothing would be stranded'
+  mkdir -p "$DOT_TMP/hb/bin"
+  cat >"$DOT_TMP/hb/bin/brew" <<EOF
+#!/usr/bin/env bash
+case "\$1 \${2:-}" in
+  'shellenv ') printf 'export PATH="%s:\$PATH"\n' "$DOT_TMP/hb/bin" ;;
+  'list --cask') printf '%s\n' firefox 1password ;;
+  'list --formula') printf '%s\n' bash ;;
+esac
+exit 0
+EOF
+  chmod +x "$DOT_TMP/hb/bin/brew"
 
   DOT_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 
   run env -u HOMEBREW_PREFIX PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+    DOT_BREW_BIN="$DOT_TMP/hb/bin/brew" \
     DOT_ROOT="$DOT_ROOT" HOME="$HOME" DOT_STATE="$DOT_STATE" \
     DOT_CONFIG="$DOT_CONFIG" "$BASH" "$DOT_ROOT/uninstall.sh" --dry-run
 
   [ "$status" -eq 0 ]
-
-  local listed
-  listed=$(printf '%s\n' "$output" | grep -c 'uninstall  ' || true)
-  [ "$listed" -eq "$n_casks" ]
-
+  says uninstall firefox
+  says uninstall 1password
   [[ $output == *"formulae it manages"* ]]
 }
 
