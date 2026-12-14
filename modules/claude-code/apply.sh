@@ -4,7 +4,39 @@ source "${DOT_ROOT:?}/lib/dot.sh"
 
 dest="$HOME/.claude/settings.json"
 data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/settings.json"
+plugins="${DOT_MODULE_DIR:-$(dirname "$0")}/data/claude-plugins"
+installed_plugins() { jq -r '.plugins // {} | to_entries[] | select(any(.value[]?; .scope == "user")) | .key' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; }
 want=$(jq --arg home "$HOME" '.statusLine.command = $home + "/.claude/statusline.sh"' "$data")
+
+claude=${DOT_CLAUDE_BIN:-claude}
+have=$(installed_plugins) || have=''
+wanted=0 missing=()
+while IFS= read -r id; do
+  if [[ -z $id || $id == '#'* ]]; then continue; fi
+  wanted=$((wanted + 1))
+  grep -qxF "$id" <<<"$have" || missing+=("$id")
+done <"$plugins"
+
+if ((${#missing[@]} == 0)); then
+  ok plugins "$(ui_count "$wanted" 'Claude Code plugin') installed"
+else
+  for id in "${missing[@]}"; do
+    info plugin "$id"
+    if [[ $DOT_DRY_RUN == 1 ]]; then continue; fi
+    if ! command -v "$claude" >/dev/null 2>&1; then
+      fail plugin "$id waits for the claude CLI -- the claude-code cask did not install. Run: dot apply"
+      continue
+    fi
+    began=$(ui_now)
+    if "$claude" plugin install "$id" --scope user 2>&1 |
+      awk '/[Ii]nstall(ed|ing) plugin/ { next } { print; fflush() }' |
+      ui_quote; then
+      ok installed "plugin $id"$'\t'"$(ui_duration $(($(ui_now) - began)))"
+    else
+      fail plugin "$id did not install -- try: claude plugin install $id"
+    fi
+  done
+fi
 
 # `jq -r type`, not `jq -e .`: -e reports `null` and `false` as unparseable.
 kind=object

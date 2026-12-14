@@ -81,6 +81,7 @@ run_hook() {
 
 @test "claude-code apply.sh is a no-op on a second run" {
   mkdir -p "$HOME/.claude"
+  with_plugins context7@claude-plugins-official
   printf '{}\n' >"$HOME/.claude/settings.json"
 
   run_hook "$DOT_ROOT/modules/claude-code" apply.sh
@@ -96,6 +97,7 @@ run_hook() {
 @test "claude-code: apply, then doctor, then remove returns the file it found" {
   with_signed_in
   mkdir -p "$HOME/.claude"
+  with_plugins context7@claude-plugins-official
   printf '%s\n' '{"permissions":{"allow":["Bash(ls*)"]},"theirs":42}' \
     >"$HOME/.claude/settings.json"
   local before
@@ -155,6 +157,7 @@ no_jq() {
 
 @test "claude-code: the mode of the user's settings.json survives both hooks" {
   mkdir -p "$HOME/.claude"
+  with_plugins context7@claude-plugins-official
   printf '{"theirs":1}\n' >"$HOME/.claude/settings.json"
   chmod 644 "$HOME/.claude/settings.json"
 

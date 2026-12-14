@@ -9,6 +9,8 @@ command -v jq >/dev/null 2>&1 || {
 
 dest="$HOME/.claude/settings.json"
 data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/settings.json"
+plugins="${DOT_MODULE_DIR:-$(dirname "$0")}/data/claude-plugins"
+installed_plugins() { jq -r '.plugins // {} | to_entries[] | select(any(.value[]?; .scope == "user")) | .key' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; }
 want=$(jq --arg home "$HOME" '.statusLine.command = $home + "/.claude/statusline.sh"' "$data")
 
 if [[ ! -f $dest ]]; then
@@ -50,4 +52,21 @@ if module_setting_bool claude-code auth_check true; then
     dim "no \"$keychain\" item in the login keychain"
     dim 'a machine that authenticates another way sets auth_check = false'
   fi
+fi
+
+claude=${DOT_CLAUDE_BIN:-claude}
+have=$(installed_plugins) || have=''
+names=() missing=()
+while IFS= read -r id; do
+  if [[ -z $id || $id == '#'* ]]; then continue; fi
+  names+=("${id%@*}")
+  grep -qxF "$id" <<<"$have" || missing+=("$id")
+done <"$plugins"
+
+if ((${#missing[@]} == 0)); then
+  ok plugins "${names[*]} installed in Claude Code"
+elif ! command -v "$claude" >/dev/null 2>&1; then
+  dim plugins 'checked once the claude CLI is installed'
+else
+  fail plugins "not in Claude Code: ${missing[*]} -- run: dot apply"
 fi

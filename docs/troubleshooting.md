@@ -580,7 +580,24 @@ authenticates some other way sets `auth_check = false` under
 `[settings.claude-code]`. See
 [the one thing no key can settle](../modules/claude-code/README.md#the-one-thing-no-key-can-settle).
 
+```
+✗ plugins      not in Claude Code: <ids> -- run: dot apply
+```
+
+A plugin in `modules/claude-code/data/claude-plugins` is not installed at
+user scope. `dot apply` installs it.
+
 From `dot apply`:
+
+```
+✗ plugin       <id> did not install -- try: claude plugin install <id>
+✗ plugin       <id> waits for the claude CLI -- the claude-code cask did not install. Run: dot apply
+```
+
+The output of `claude` is printed above the line. A plugin needs the official
+marketplace, which registers itself the first time `claude` runs
+interactively, so on a new Mac run `claude` once first. See
+[plugins](../modules/claude-code/README.md#plugins).
 
 ```
 ✗ settings     ~/.claude/settings.json is <type>, not a JSON object -- fix it or move it aside, then: dot apply
@@ -597,6 +614,7 @@ From `dot remove` and `uninstall.sh`:
 ▲ left alone   ~/.claude/settings.json -- jq is not installed
 ▲ left alone   ~/.claude/settings.json is <type>, not a JSON object
 ▲ left alone   ~/.claude/settings.json -- jq could not rewrite it
+▲ left alone   Claude Code plugins: <ids>
 ```
 
 The module's keys were not taken out of the file, and nothing else in it was
