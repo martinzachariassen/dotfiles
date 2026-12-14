@@ -256,16 +256,18 @@ The checkout has no `.git`. Clone it again, or install from the
 
 ```
 ✗ config       is not valid TOML -- see:  taplo check <path to config.toml>
+✗ config       is not valid TOML -- line <n>, column <m>: <what dasel expected>
 ```
 
-Run the `taplo check` command it names; it points at the line.
+Run the `taplo check` command it names; it points at the line. The second
+form is dasel's own error, shown where `taplo` could not run.
 
 ```
 ✗ config       declares [<table>] but the parser cannot see it -- syntax error above that line
 ✗ config       has a [modules] table with no readable `enabled` list
 ```
 
-The TOML reader stops at a broken line, and everything below it would be
+An older `dasel` stops at a broken line, and everything below it would be
 lost without a word. These two checks run even where `taplo` cannot. Fix the
 line above the table named.
 
@@ -283,7 +285,8 @@ file aside (`dot config --init` refuses to write over it), run
 ▲ config       taplo could not check it -- only the fallback heuristics ran
 ```
 
-`taplo` crashed instead of answering, so only the two checks above ran. Run
+`taplo` crashed instead of answering, so only dasel's own error and the two
+checks above ran. Run
 `taplo check ~/.config/dotfiles/config.toml` by hand to see its error. Why two
 parsers:
 [when it does not parse](configuration.md#when-it-does-not-parse).
