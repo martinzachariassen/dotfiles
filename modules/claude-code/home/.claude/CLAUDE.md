@@ -16,6 +16,10 @@ A project's own `CLAUDE.md` wins wherever it says something different.
 - No new dependency, tool or framework without asking first.
 - Fix the cause, not the symptom. Never make a check pass by weakening it:
   no skipped test, no `|| true`, no blanket lint disable, no `any`.
+- When new code breaks an existing test, find out why before touching either.
+  A real regression means fixing the code; an intended change in behaviour
+  means updating the test and saying so in the PR. Never delete or loosen old
+  code or tests just to make new code pass.
 - Stay inside what I asked. Something else worth fixing is a note to me, not
   part of the change.
 
