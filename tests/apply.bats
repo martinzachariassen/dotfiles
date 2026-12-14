@@ -114,9 +114,15 @@ run_hook() {
   [ "$before" = "$(jq -S . "$HOME/.claude/settings.json")" ]
 }
 
+linked_statusline() {
+  mkdir -p "$HOME/.claude"
+  ln -sf "$DOT_ROOT/modules/claude-code/home/.claude/statusline.sh" "$HOME/.claude/statusline.sh"
+}
+
 no_jq() {
-  mkdir -p "$DOT_TMP/empty"
-  run env -i PATH="$DOT_TMP/empty" HOME="$HOME" DOT_ROOT="$DOT_ROOT" \
+  mkdir -p "$DOT_TMP/nojq"
+  ln -sf /usr/bin/readlink "$DOT_TMP/nojq/readlink"
+  run env -i PATH="$DOT_TMP/nojq" HOME="$HOME" DOT_ROOT="$DOT_ROOT" \
     DOT_RUN_ID="$DOT_RUN_ID" DOT_DRY_RUN=0 DOT_MODULE=claude-code \
     DOT_MODULE_DIR="$DOT_ROOT/modules/claude-code" \
     "$BASH" "$DOT_ROOT/modules/claude-code/remove.sh"
@@ -130,7 +136,7 @@ no_jq() {
 }
 
 @test "claude-code: remove.sh without jq leaves settings.json alone and says why" {
-  mkdir -p "$HOME/.claude"
+  linked_statusline
   printf '{"model":"mine"}\n' >"$HOME/.claude/settings.json"
 
   no_jq
@@ -140,7 +146,7 @@ no_jq() {
 }
 
 @test "claude-code: settings.json that is valid JSON but not an object" {
-  mkdir -p "$HOME/.claude"
+  linked_statusline
   printf '[]\n' >"$HOME/.claude/settings.json"
 
   run_hook "$DOT_ROOT/modules/claude-code" apply.sh
@@ -152,7 +158,7 @@ no_jq() {
   [ "$status" -eq "$DOT_STATUS_WARN" ]
   [ "$(cat "$HOME/.claude/settings.json")" = "[]" ]
 
-  [ "$(ls -A "$HOME/.claude")" = "settings.json" ]
+  [ "$(ls -A "$HOME/.claude")" = "$(printf 'settings.json\nstatusline.sh')" ]
 }
 
 @test "claude-code: the mode of the user's settings.json survives both hooks" {
@@ -171,7 +177,7 @@ no_jq() {
 }
 
 @test "claude-code: valid JSON of the wrong shape is never called invalid" {
-  mkdir -p "$HOME/.claude"
+  linked_statusline
   local pair shape kind hook
   for pair in 'null:null' 'false:boolean' '42:number'; do
     shape=${pair%:*} kind=${pair#*:}
@@ -280,4 +286,43 @@ null" ]
   run_hook "$DOT_ROOT/core" apply.sh
   says dot 'shim current'
   [[ $output != *write* ]]
+}
+
+@test "claude-code: remove.sh leaves a settings.json it never wrote alone, silently" {
+  mkdir -p "$HOME/.claude"
+  printf '{"model":"mine","theme":"dark"}\n' >"$HOME/.claude/settings.json"
+  local before
+  before=$(home_snapshot)
+
+  run_hook "$DOT_ROOT/modules/claude-code" remove.sh
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ "$before" = "$(home_snapshot)" ]
+  [ "$(cat "$HOME/.claude/settings.json")" = '{"model":"mine","theme":"dark"}' ]
+}
+
+@test "claude-code: remove.sh is silent on a foreign settings.json it cannot read" {
+  mkdir -p "$HOME/.claude"
+  printf '[]\n' >"$HOME/.claude/settings.json"
+  run_hook "$DOT_ROOT/modules/claude-code" remove.sh
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+
+  printf '{"model":"mine"}\n' >"$HOME/.claude/settings.json"
+  no_jq
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "claude-code: remove.sh takes back its keys even after the links are gone" {
+  mkdir -p "$HOME/.claude"
+  with_plugins context7@claude-plugins-official
+  printf '{"theirs":1}\n' >"$HOME/.claude/settings.json"
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  [ "$status" -eq 0 ]
+
+  run_hook "$DOT_ROOT/modules/claude-code" remove.sh
+  [ "$status" -eq 0 ]
+  says removed "this module's keys"
+  [ "$(jq -c . "$HOME/.claude/settings.json")" = '{"theirs":1}' ]
 }
