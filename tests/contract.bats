@@ -434,6 +434,16 @@ EOF
   done
 }
 
+@test "claude-code: all three hooks find plugins alike, and as ios does" {
+  local dir="$DOT_ROOT/modules/claude-code" key
+  for key in '^plugins=' '^installed_plugins()'; do
+    [ -n "$(grep "$key" "$dir/apply.sh")" ]
+    [ "$(grep "$key" "$dir/apply.sh")" = "$(grep "$key" "$dir/doctor.sh")" ]
+    [ "$(grep "$key" "$dir/apply.sh")" = "$(grep "$key" "$dir/remove.sh")" ]
+    [ "$(grep "$key" "$dir/apply.sh")" = "$(grep "$key" "$DOT_ROOT/modules/ios/apply.sh")" ]
+  done
+}
+
 @test "containers: apply.sh and remove.sh agree on the docker plugins" {
   local dir="$DOT_ROOT/modules/containers" list
   list() { sed -n 's/.*for plugin in \(.*\); do.*/\1/p' "$1"; }

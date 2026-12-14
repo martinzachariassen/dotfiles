@@ -15,7 +15,26 @@ itself.
 
 The `claude-code@latest` cask and `jq`, which the status line and all three
 hooks need. `apply.sh` merges the keys in `data/settings.json` into
-`~/.claude/settings.json`.
+`~/.claude/settings.json`, and installs the plugins in `data/claude-plugins`.
+
+### Plugins
+
+`data/claude-plugins` lists one plugin id per line, today only
+`context7@claude-plugins-official`: the Context7 MCP server, which fetches
+current library documentation, and the skill that tells Claude when to use it.
+`apply.sh` runs `claude plugin install <id> --scope user` for each one
+`~/.claude/plugins/installed_plugins.json` does not list at user scope.
+Writing `enabledPlugins` into `settings.json` would not do: that only declares
+a plugin, it never installs one. Disabling a plugin with `/plugin` is left
+alone; only an uninstalled one is put back.
+
+The official marketplace registers itself the first time `claude` runs
+interactively, so on a new Mac run `claude` once before `dot apply`. The
+plugin's server then shows as `plugin:context7:context7 ... Needs
+authentication` in `claude mcp list`: sign in once through `/mcp` inside
+`claude`. No key is involved, so nothing goes into `op/env`. The `ios`
+module keeps its own list in the same shape for `swift-lsp`, and
+`tests/contract.bats` pins that both modules read their lists the same way.
 
 ### Merging into a file you own
 
@@ -102,6 +121,8 @@ Next to the skills, linked the same way:
 | `themes/catppuccin-latte.json` | the theme `data/settings.json` selects |
 
 `data/settings.json` is not linked: it is the list of keys the hooks merge in.
+`data/claude-plugins` is not linked either: it is the list of plugin ids
+`apply.sh` installs and `doctor.sh` checks.
 
 The skills only *say* they never force-push; the guard is what makes it true
 for every session, skill or not. It reads the command with quoted strings and
@@ -162,6 +183,8 @@ whether the sign-in check speaks.
   sampling. That is only fair because `apply.sh` manages no key Claude Code
   writes back.
 - **Claude Code can authenticate**, unless `auth_check = false`.
+- **Every plugin in `data/claude-plugins` is installed at user scope.** Without
+  the `claude` CLI it is not checked, and not called green either.
 
 ### The one thing no key can settle
 
@@ -201,6 +224,12 @@ reaching `security` itself and not only the message.
 [merging into a file you own](#merging-into-a-file-you-own) describes. A
 `settings.json` that is not a JSON object, or a machine without `jq`, is left
 alone with a warning. The linked files are unlinked like any module's.
+
+The plugins are left installed, and named with the `claude plugin uninstall`
+command that removes each. That line appears only while `statusline.sh` is
+still linked from this module, because `uninstall.sh` runs this hook on every
+Mac, and a Mac that never enabled the module may have installed the same
+plugin itself.
 
 ## Gotchas
 

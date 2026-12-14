@@ -269,6 +269,7 @@ EOF
 
 @test "apply: five real modules, then the checks accept what they produced" {
   config_generate "A" "a@b.c" "$(printf 'claude-code\ncmux\ngit\nssh\nzsh\n')"
+  with_plugins context7@claude-plugins-official
   mkdir -p "$DOT_TMP/stub"
   printf '#!/usr/bin/env bash\nexit 0\n' >"$DOT_TMP/stub/brew"
   chmod +x "$DOT_TMP/stub/brew"
@@ -293,6 +294,7 @@ EOF
 
 @test "apply: a second run of the same five changes nothing and says so" {
   config_generate "A" "a@b.c" "$(printf 'claude-code\ncmux\ngit\nssh\nzsh\n')"
+  with_plugins context7@claude-plugins-official
   mkdir -p "$DOT_TMP/stub"
   printf '#!/usr/bin/env bash\nexit 0\n' >"$DOT_TMP/stub/brew"
   chmod +x "$DOT_TMP/stub/brew"

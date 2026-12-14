@@ -46,6 +46,15 @@ teardown_sandbox() {
   return 0
 }
 
+with_plugins() {
+  mkdir -p "$HOME/.claude/plugins"
+  local id json='{"version": 2, "plugins": {}}'
+  for id in "$@"; do
+    json=$(jq --arg id "$id" '.plugins[$id] = [{scope: "user", version: "1.0.0"}]' <<<"$json")
+  done
+  printf '%s\n' "$json" >"$HOME/.claude/plugins/installed_plugins.json"
+}
+
 says() {
   local squeezed
   squeezed=$(tr -s ' ' <<<"$output")

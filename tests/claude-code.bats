@@ -4,6 +4,7 @@ load helper
 
 setup() {
   setup_sandbox
+  with_plugins context7@claude-plugins-official
 
   DOT_DRY_RUN=0 env DOT_ROOT="$DOT_ROOT" HOME="$HOME" \
     DOT_CONFIG="$DOT_CONFIG" DOT_STATE="$DOT_STATE" DOT_DRY_RUN=0 \
@@ -11,7 +12,12 @@ setup() {
     "$BASH" "$DOT_ROOT/modules/claude-code/apply.sh" >/dev/null 2>&1
 
   BIN="$DOT_TMP/bin"
+  CALLS="$DOT_TMP/calls"
+  CLAUDE="$BIN/claude"
   mkdir -p "$BIN"
+  : >"$CALLS"
+  printf '#!/usr/bin/env bash\necho "claude $*" >>"%s"\n' "$CALLS" >"$CLAUDE"
+  chmod +x "$CLAUDE"
 }
 
 teardown() { teardown_sandbox; }
@@ -26,6 +32,20 @@ doctor() {
     DOT_CLAUDE_KEYCHAIN="${KEYCHAIN:-}" \
     DOT_MODULE=claude-code DOT_MODULE_DIR="$DOT_ROOT/modules/claude-code" \
     "$BASH" "$DOT_ROOT/modules/claude-code/doctor.sh"
+}
+
+hook() {
+  local name=$1 dry=${2:-0}
+  run env PATH="$BIN:$PATH" DOT_ROOT="$DOT_ROOT" HOME="$HOME" \
+    DOT_CONFIG="$DOT_CONFIG" DOT_STATE="$DOT_STATE" DOT_DRY_RUN="$dry" \
+    DOT_CLAUDE_BIN="$CLAUDE" DOT_CLAUDE_KEYCHAIN="${KEYCHAIN:-}" DOT_COLUMNS=400 \
+    DOT_MODULE=claude-code DOT_MODULE_DIR="$DOT_ROOT/modules/claude-code" \
+    "$BASH" "$DOT_ROOT/modules/claude-code/$name.sh"
+}
+
+linked_statusline() {
+  mkdir -p "$HOME/.claude"
+  ln -sf "$DOT_ROOT/modules/claude-code/home/.claude/statusline.sh" "$HOME/.claude/statusline.sh"
 }
 
 with_settings() {
@@ -138,4 +158,99 @@ with_keychain() {
   before=$(home_snapshot)
   doctor
   [ "$(home_snapshot)" = "$before" ]
+}
+
+@test "plugins: apply installs Context7 at user scope, only when it is missing" {
+  with_plugins
+
+  hook apply
+  [ "$status" -eq 0 ]
+  grep -qx 'claude plugin install context7@claude-plugins-official --scope user' "$CALLS"
+  [[ $output =~ installed\ +plugin\ context7@claude-plugins-official ]]
+
+  : >"$CALLS"
+  with_plugins context7@claude-plugins-official
+  hook apply
+  [ "$status" -eq 0 ]
+  [ ! -s "$CALLS" ]
+  says plugins '1 Claude Code plugin installed'
+}
+
+@test "plugins: one installed only for a project is installed for the user" {
+  mkdir -p "$HOME/.claude/plugins"
+  printf '{"version":2,"plugins":{"context7@claude-plugins-official":[{"scope":"project"}]}}\n' \
+    >"$HOME/.claude/plugins/installed_plugins.json"
+
+  hook apply
+  grep -qx 'claude plugin install context7@claude-plugins-official --scope user' "$CALLS"
+}
+
+@test "plugins: a failed install keeps what claude said, and is a failure" {
+  with_plugins
+  printf '#!/usr/bin/env bash\necho "Failed to install plugin: marketplace not found"\nexit 1\n' >"$CLAUDE"
+
+  hook apply
+  [ "$status" -ne 0 ]
+  [[ $output == *'marketplace not found'* ]]
+  says plugin 'context7@claude-plugins-official did not install'
+}
+
+@test "plugins: without the claude CLI apply fails, and a dry run only announces" {
+  with_plugins
+  CLAUDE="$DOT_TMP/no-claude"
+
+  hook apply 1
+  [ "$status" -eq 0 ]
+  says plugin context7@claude-plugins-official
+
+  hook apply
+  [ "$status" -ne 0 ]
+  says plugin 'context7@claude-plugins-official waits for the claude CLI'
+}
+
+@test "plugins: doctor is green once Context7 is installed" {
+  with_keychain 0
+  hook doctor
+  [ "$status" -eq 0 ]
+  says plugins 'context7 installed in Claude Code'
+}
+
+@test "plugins: doctor fails on a missing plugin when claude is there to install it" {
+  with_keychain 0
+  with_plugins
+
+  hook doctor
+  [ "$status" -ne 0 ]
+  says plugins 'not in Claude Code: context7@claude-plugins-official -- run: dot apply'
+}
+
+@test "plugins: without the claude CLI doctor does not check, and does not call it green" {
+  with_keychain 0
+  with_plugins
+  CLAUDE="$DOT_TMP/no-claude"
+
+  hook doctor
+  [ "$status" -eq 0 ]
+  ! says plugins 'context7 installed in Claude Code'
+}
+
+@test "plugins: doctor never invokes claude" {
+  with_keychain 0
+  with_plugins
+  hook doctor
+  [ ! -s "$CALLS" ]
+}
+
+@test "plugins: remove names the plugin it leaves, and uninstalls nothing" {
+  linked_statusline
+
+  hook remove
+  says 'left alone' 'Claude Code plugins: context7@claude-plugins-official'
+  [[ $output == *'claude plugin uninstall context7@claude-plugins-official'* ]]
+  [ ! -s "$CALLS" ]
+}
+
+@test "plugins: remove is silent about them on a Mac that never enabled claude-code" {
+  hook remove
+  [[ $output != *'Claude Code plugins'* ]]
 }

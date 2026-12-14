@@ -210,6 +210,14 @@ new arguments.
 - **A "custom" profile in the wizard.** Putting a module list together by hand
   is what `config.toml` is for
   ([configuration.md](configuration.md#profiles)).
+- **`claude mcp add` for Context7.** It writes `~/.claude.json`, which Claude
+  Code owns, and a second install mechanism beside the plugin one would do the
+  same job. The Context7 plugin brings the server and its skill
+  ([claude-code](../modules/claude-code/README.md#plugins)).
+- **One Claude plugin list for every module.** `swift-lsp` would follow
+  `claude-code` onto Macs that never enabled `ios`. Each module keeps its own
+  `data/claude-plugins`, and `contract.bats` pins that the hooks read them
+  alike.
 - **Asking for name, email and signing key in the wizard.** None of them
   varies by machine, so they come from `profiles.toml` without a prompt.
 

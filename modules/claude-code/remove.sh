@@ -4,6 +4,23 @@ source "${DOT_ROOT:?}/lib/dot.sh"
 
 dest="$HOME/.claude/settings.json"
 data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/settings.json"
+plugins="${DOT_MODULE_DIR:-$(dirname "$0")}/data/claude-plugins"
+installed_plugins() { jq -r '.plugins // {} | to_entries[] | select(any(.value[]?; .scope == "user")) | .key' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; }
+
+# uninstall.sh runs this on every Mac, and Claude Code is on many that never enabled claude-code; the still-linked file is the proof it ran.
+if [[ $(readlink "$HOME/.claude/statusline.sh" 2>/dev/null) == "${DOT_MODULE_DIR:-$(dirname "$0")}/home/.claude/statusline.sh" ]]; then
+  have=$(installed_plugins) || have=''
+  kept=()
+  while IFS= read -r id; do
+    if [[ -z $id || $id == '#'* ]]; then continue; fi
+    if grep -qxF "$id" <<<"$have"; then kept+=("$id"); fi
+  done <"$plugins"
+
+  if ((${#kept[@]} > 0)); then
+    warn 'left alone' "Claude Code plugins: ${kept[*]}"
+    for id in "${kept[@]}"; do dim "  claude plugin uninstall $id"; done
+  fi
+fi
 
 [[ -f $dest ]] || exit 0
 # Before the first jq: uninstall.sh runs every remove.sh, enabled or not, and

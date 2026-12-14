@@ -47,15 +47,6 @@ with_extensions() {
   printf '%s\n' "$json" >"$HOME/.vscode/extensions/extensions.json"
 }
 
-with_plugins() {
-  mkdir -p "$HOME/.claude/plugins"
-  local id json='{"version": 2, "plugins": {}}'
-  for id in "$@"; do
-    json=$(jq --arg id "$id" '.plugins[$id] = [{scope: "user", version: "1.0.0"}]' <<<"$json")
-  done
-  printf '%s\n' "$json" >"$HOME/.claude/plugins/installed_plugins.json"
-}
-
 with_runtime() {
   mkdir -p "$CORESIM/Volumes/${1}_23B80/Library/Developer/CoreSimulator/Profiles/Runtimes/$1 26.1.simruntime"
 }
