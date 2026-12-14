@@ -63,10 +63,10 @@ __cfg_taplo() {
   esac
 }
 
-# dasel stops at a malformed line and exits 0, so taplo is asked first.
+# Older dasel stops at a malformed line and exits 0, so taplo is asked first.
 cfg_parse_problems() {
   local -A seen=()
-  local name status=0
+  local name keys status=0
 
   DOT_CFG_UNCHECKED=0
   __cfg_taplo || status=$?
@@ -78,6 +78,12 @@ cfg_parse_problems() {
       ;;
     2) DOT_CFG_UNCHECKED=1 ;;
   esac
+
+  if ! keys=$(dasel -i toml -o yaml 'keys()' <"$DOT_CONFIG" 2>&1) &&
+    [[ $keys == *'error reading input: '* ]]; then
+    printf 'is not valid TOML -- %s\n' "${keys##*error reading input: }"
+    return 0
+  fi
 
   # Names are only compared, never built into a selector: dasel reads `-` as
   # subtraction.

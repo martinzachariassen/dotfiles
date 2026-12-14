@@ -41,10 +41,12 @@ Editing the file by hand is supported, so a mistake has to be an error rather
 than a run reporting success having installed three modules of four:
 
 - **A name with no matching module** stops the run and prints the real ones.
-- **A file that does not parse whole** stops it too. `dasel` reads TOML but
-  does not validate it — on a malformed line it stops, keeps what it read and
-  exits `0`, silently dropping the rest of the file. So `taplo` is asked first,
-  with two heuristics behind it for the machine where phase 1 has not run yet.
+- **A file that does not parse whole** stops it too. `taplo` is asked first.
+  Without it, dasel 3.12 refuses a malformed file and names the line, and
+  that error is reported. An older `dasel` does not validate: on a malformed
+  line it stops, keeps what it read and exits `0`, silently dropping the rest
+  of the file. Two heuristics catch that on a machine where `dot apply` has
+  never upgraded it.
 - **`schema` must be one this checkout speaks.** Checked, not merely written: a
   version marker that guarantees nothing is worse than none, because it looks
   like a check.
