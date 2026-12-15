@@ -545,3 +545,11 @@ link_mise_config() {
   says 'left alone' '~/.npmrc -- could not be read'
   [ "$(cat "$HOME/.npmrc")" = "min-release-age=7" ]
 }
+
+@test "release age: npm, pip, uv and bun all wait the same seven days" {
+  local dir="$DOT_ROOT/modules/dev-cli"
+  grep -qx 'min-release-age=7' "$dir/data/npmrc"
+  [ "$(toml_list "$dir/home/.config/mise/config.toml" 'env.PIP_UPLOADED_PRIOR_TO')" = P7D ]
+  grep -qx 'exclude-newer = "7 days"' "$dir/home/.config/uv/uv.toml"
+  [ "$(toml_list "$dir/home/.bunfig.toml" 'install.minimumReleaseAge')" = $((7 * 24 * 3600)) ]
+}

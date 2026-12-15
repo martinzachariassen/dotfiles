@@ -86,12 +86,13 @@ the repo, and moving to newer ones is a commit; see
 
 ## Install a package released this week
 
-npm, uv and bun take only releases at least seven days old
+npm, pip, uv and bun take only releases at least seven days old
 ([why](design.md#why-does-a-new-package-release-wait-a-week)). An install
 that needs a newer one fails with `ETARGET` or "no version". For one install:
 
 ```sh
 npm install --min-release-age=0 <package>
+pip install --uploaded-prior-to P0D <package>
 uv add --exclude-newer-package '<package>=false' <package>
 bun add --minimum-release-age 0 <package>
 ```

@@ -104,7 +104,7 @@ driver turns a module's records into its [group](#group). See
 
 ## Release age
 
-How old a package version must be before npm, uv or bun will install it:
+How old a package version must be before npm, pip, uv or bun will install it:
 seven days here. See
 [why](design.md#why-does-a-new-package-release-wait-a-week).
 
