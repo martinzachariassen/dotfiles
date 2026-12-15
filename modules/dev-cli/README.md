@@ -57,8 +57,10 @@ compromised version is usually pulled before it can reach this machine
 uv and bun read linked files. npm reads `~/.npmrc`, which `npm login` writes
 its token into, so that file stays yours: `apply.sh` appends each line of
 `data/npmrc` that is missing, leaves a key you set to another value alone, and
-says so. Never put a token in it by hand either; use
-`//registry.npmjs.org/:_authToken=${NPM_TOKEN}` and `op run`.
+says so. If `~/.npmrc` is a link of your own, the line goes into the file it
+points to. Never put a token in it by hand either; use
+`//registry.npmjs.org/:_authToken=${NPM_TOKEN}` and `op run`. This module does
+not install uv; `uv.toml` waits for the day you do.
 
 ## Files
 

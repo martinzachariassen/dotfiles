@@ -8,15 +8,22 @@ short=${npmrc/#$HOME/\~}
 
 # uninstall.sh runs this on every Mac; the still-linked config is the proof this module ran, and wrote those lines.
 if [[ -f $npmrc && $(readlink "$HOME/.config/mise/config.toml" 2>/dev/null) == "${DOT_MODULE_DIR:-$(dirname "$0")}/home/.config/mise/config.toml" ]]; then
-  rest=$(awk 'NR == FNR { if (!/^#/ && NF) ours[$0]; next }
-    { line = $0; gsub(/^[ \t]+|[ \t]+$/, "", line); sub(/[ \t]*=[ \t]*/, "=", line) } !(line in ours)' \
-    "${DOT_MODULE_DIR:-$(dirname "$0")}/data/npmrc" "$npmrc")
-  if [[ $rest != "$(cat "$npmrc")" ]]; then
+  file=$npmrc
+  if [[ -L $npmrc ]]; then file=$(readlink -f "$npmrc"); fi
+  ours=$(grep -v '^#' "${DOT_MODULE_DIR:-$(dirname "$0")}/data/npmrc" | grep .)
+  found=0
+  grep -qxF "$ours" "$file" 2>/dev/null || found=$?
+  if ((found == 2)); then
+    warn 'left alone' "$short -- could not be read"
+  elif ((found == 0)); then
     info write "$short (this module's lines out)"
     if [[ $DOT_DRY_RUN != 1 ]]; then
-      tmp=$(mktemp "$npmrc.XXXXXX")
-      if ! { chmod "$(stat -f '%Lp' "$npmrc")" "$tmp" && printf '%s' "${rest:+$rest$'\n'}" >"$tmp" && mv "$tmp" "$npmrc"; }; then
-        rm -f "$tmp"
+      tmp=''
+      # The trailing `.` keeps the file's last newlines, which $(...) would strip.
+      if ! { rest=$(awk 'NR == FNR { ours[$0]; next } !($0 in ours)' - "$file" <<<"$ours" && printf .) &&
+        tmp=$(mktemp "$file.XXXXXX") && chmod "$(stat -f '%Lp' "$file")" "$tmp" &&
+        printf '%s' "${rest%.}" >"$tmp" && mv "$tmp" "$file"; } 2>/dev/null; then
+        if [[ -n $tmp ]]; then rm -f "$tmp"; fi
         warn 'left alone' "$short -- could not be written"
       fi
     fi

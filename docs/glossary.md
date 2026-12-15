@@ -8,9 +8,10 @@ is mapped in [reading the code](architecture.md#reading-the-code).
 [Driver](#driver) · [Dry run](#dry-run) · [Frame](#frame) · [Group](#group) ·
 [Hook](#hook) · [Module](#module) · [Orphan](#orphan) ·
 [Package set](#package-set) · [Phase](#phase) · [Profile](#profile) ·
-[Record](#record) · [Release age](#release-age) · [Setting](#setting) · [Shim](#shim) · [Tally](#tally) ·
-[Tool module](#tool-module) · [Transcript](#transcript) ·
-[Unmanaged](#unmanaged) · [`DOT_*` variables](#dot_-variables)
+[Record](#record) · [Release age](#release-age) · [Setting](#setting) ·
+[Shim](#shim) · [Tally](#tally) · [Tool module](#tool-module) ·
+[Transcript](#transcript) · [Unmanaged](#unmanaged) ·
+[`DOT_*` variables](#dot_-variables)
 
 ## Backup tree
 

@@ -9,7 +9,7 @@ fi
 
 npmrc="$HOME/.npmrc"
 short=${npmrc/#$HOME/\~}
-npmrc_get() { awk -v k="$1" '{ key = $0; sub(/[ \t]*=.*/, "", key); sub(/^[ \t]+/, "", key) } key == k { v = substr($0, index($0, "=") + 1); gsub(/^[ \t]+|[ \t]+$/, "", v); found = 1 } END { if (found) print v; exit !found }' "$npmrc" 2>/dev/null; }
+npmrc_get() { awk -v k="$1" '{ key = $0; sub(/[ \t]*=.*/, "", key); sub(/^[ \t]+/, "", key) } key == k { v = substr($0, index($0, "=") + 1); gsub(/^[ \t]+|[ \t\r]+$/, "", v); found = 1 } END { if (found) print v; exit !found }' "$npmrc" 2>/dev/null; }
 
 wanted=0 add=()
 while IFS='=' read -r key value; do
@@ -29,15 +29,18 @@ else
   info write "$short ($keys)"
   if [[ $DOT_DRY_RUN != 1 ]]; then
     # ~/.npmrc is the user's own file and may hold registry tokens: never a link, and edited a line at a time.
-    tmp=$(mktemp "$npmrc.XXXXXX")
+    # A link the user made is written through, so mv lands on the file it points to.
+    file=$npmrc tmp=''
     if ! {
-      if [[ -f $npmrc ]]; then
-        chmod "$(stat -f '%Lp' "$npmrc")" "$tmp" && cat "$npmrc" >"$tmp" &&
-          if [[ -s $npmrc && -n $(tail -c1 "$npmrc") ]]; then printf '\n' >>"$tmp"; fi
-      fi &&
-        printf '%s\n' "${add[@]}" >>"$tmp" && mv "$tmp" "$npmrc"
-    }; then
-      rm -f "$tmp"
+      if [[ -L $npmrc ]]; then file=$(readlink -f "$npmrc"); fi &&
+        tmp=$(mktemp "$file.XXXXXX") &&
+        if [[ -f $file ]]; then
+          chmod "$(stat -f '%Lp' "$file")" "$tmp" && cat "$file" >"$tmp" &&
+            if [[ -s $file && -n $(tail -c1 "$file") ]]; then printf '\n' >>"$tmp"; fi
+        fi &&
+        printf '%s\n' "${add[@]}" >>"$tmp" && mv "$tmp" "$file"
+    } 2>/dev/null; then
+      if [[ -n $tmp ]]; then rm -f "$tmp"; fi
       fail npmrc "could not write $short -- it was left as it was"
     fi
   fi
