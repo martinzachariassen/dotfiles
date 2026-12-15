@@ -180,3 +180,11 @@ as_hook() {
   [[ $output != *"unbound variable"* ]]
   [[ $output == *"false (exit 1)"* ]]
 }
+
+@test "two runs in the same second get different run ids" {
+  local a b
+  a=$(env -u DOT_RUN_ID bash -c "source '$DOT_ROOT/lib/dot.sh'; printf '%s' \"\$DOT_RUN_ID\"")
+  b=$(env -u DOT_RUN_ID bash -c "source '$DOT_ROOT/lib/dot.sh'; printf '%s' \"\$DOT_RUN_ID\"")
+  [ -n "$a" ]
+  [ "$a" != "$b" ]
+}

@@ -392,10 +392,12 @@ __module_gate() {
     available=$(modules_all | tr '\n' ' ')
     die "$verb: there is no module '$name'" available "${available% }"
   fi
+  modules_require_known
   cfg_enabled_editable ||
     die "$verb: the \`enabled\` list is not in a shape this can edit safely" \
       expected 'one "name", per line' \
       next 'edit it by hand, then run: dot apply'
+  modules_preflight "$(modules_dir "$name")"
 }
 
 cmd_add() {
@@ -406,22 +408,19 @@ cmd_add() {
     return 0
   fi
   name=$__MODULE_NAME
-  __transcript_start add
   __module_gate add "$name"
+  __transcript_start add
 
   __run_start "dot add $name"
   __core_packages
-  modules_preflight "$(modules_dir "$name")"
 
   if grep -qxF -- "$name" < <(modules_enabled); then
     say enabled "'$name' is already in the list -- applying it anyway"
-  elif [[ $DOT_DRY_RUN == 1 ]]; then
-    info enable "'$name' in ${DOT_CONFIG/#$HOME/\~}"
-  elif cfg_module_add "$name"; then
-    ok enabled "'$name' in ${DOT_CONFIG/#$HOME/\~}"
   else
-    die 'add: could not write the config -- it was left as it was' \
-      config "${DOT_CONFIG/#$HOME/\~}"
+    info enable "'$name' in ${DOT_CONFIG/#$HOME/\~}"
+    [[ $DOT_DRY_RUN == 1 ]] || cfg_module_add "$name" ||
+      die 'add: could not write the config -- it was left as it was' \
+        config "${DOT_CONFIG/#$HOME/\~}"
   fi
 
   heading 'Applying' '1 module'
@@ -439,8 +438,8 @@ cmd_remove() {
     return 0
   fi
   name=$__MODULE_NAME
-  __transcript_start remove
   __module_gate remove "$name"
+  __transcript_start remove
 
   __run_start "dot remove $name"
 
@@ -454,14 +453,12 @@ cmd_remove() {
   __apply_group "$name" "$(module_desc "$name")" __remove_module "$name"
 
   if ((enabled_now)); then
-    if [[ $DOT_DRY_RUN == 1 ]]; then
-      info remove "'$name' from ${DOT_CONFIG/#$HOME/\~}"
-    elif ((DOT_FAILURES > 0)); then
+    if ((DOT_FAILURES > 0)); then
       fail config "left '$name' listed -- fix what failed above, then re-run"
-    elif cfg_module_remove "$name"; then
-      ok removed "'$name' from ${DOT_CONFIG/#$HOME/\~}"
     else
-      fail config "could not be written -- '$name' is still listed"
+      info remove "'$name' from ${DOT_CONFIG/#$HOME/\~}"
+      [[ $DOT_DRY_RUN == 1 ]] || cfg_module_remove "$name" ||
+        fail config "could not be written -- '$name' is still listed"
     fi
   fi
 
@@ -561,6 +558,11 @@ __orphan_report() {
   local mod path found=0 unowned=''
   local -A bymod=()
   local -a order=()
+  # What is claimed is read from the config; without it every link looks unclaimed.
+  if [[ -n $(cfg_parse_problems) ]]; then
+    __ui_render dim orphans 'could not be checked -- the config does not parse' "$__UI_GROUP_W"
+    return 0
+  fi
   while IFS=$'\t' read -r path mod; do
     found=1
     path=${path/#$HOME/\~}

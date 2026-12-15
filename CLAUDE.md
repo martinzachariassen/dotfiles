@@ -103,7 +103,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   commit point.
 - **The transcript:**
   - only `apply`, `add` and `remove` write one, and never on a dry run;
-  - it opens after the argument parse;
+  - it opens after the argument parse and, for `add` and `remove`, after the
+    gate, so a refusal never rotates out a real log;
   - one file per run, twenty kept.
 - **No `read -p`**, since the transcript's `sed` holds back a partial line. Ask
   with `say`, then a bare `read`.

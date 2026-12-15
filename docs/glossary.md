@@ -158,7 +158,7 @@ Inputs a run reads from the environment, and the state it hands to hooks.
 | `DOT_CONFIG` | `config.toml`, by default `dotfiles/config.toml` under `$XDG_CONFIG_HOME`, or `~/.config` |
 | `DOT_STATE` | logs and backups, by default `dotfiles` under `$XDG_STATE_HOME`, or `~/.local/state` |
 | `DOT_DRY_RUN` | `1` for a [dry run](#dry-run) |
-| `DOT_RUN_ID` | the run's time, `20261205-142301`; names its transcript and backup folder, and is exported so hooks share it |
+| `DOT_RUN_ID` | the run's time and process id, `20261205-142301-4821`; names its transcript and backup folder, and is exported so hooks share it |
 | `DOT_MODULE`, `DOT_MODULE_DIR` | the module a hook is running for, and its directory |
 | `DOT_VERBOSE` | set by `dot doctor --verbose` |
 | `DOT_ASCII`, `DOT_COLUMNS`, `DOT_PROGRESS`, `DOT_UI_HEARTBEAT` | output knobs, listed by `dot --help` |

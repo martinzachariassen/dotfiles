@@ -306,7 +306,7 @@ dot apply      # rewrites ~/.config/git/config.local
 When a real file is in the way of a link, `dot apply` prints
 `backup <path>  (real file in the way)`, moves it, and names the folder at the
 end of the run. The folder is `~/.local/state/dotfiles/backups/<run>/`, where
-`<run>` is the time of the run (`20261205-142301`), and the file keeps its path
+`<run>` is the time of the run and its process id (`20261205-142301-4821`), and the file keeps its path
 relative to `$HOME` below it.
 
 ```sh
