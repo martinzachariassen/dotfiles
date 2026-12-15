@@ -6,6 +6,7 @@ that moment on.
 
 [The file](#the-file) · [When it does not parse](#when-it-does-not-parse) ·
 [Enabling and disabling](#enabling-and-disabling) · [Profiles](#profiles) ·
+[Identity](#identity) ·
 [Per-module settings](#per-module-settings)
 
 ## The file
@@ -91,15 +92,27 @@ and writes an empty list. There is no "custom" profile — hand-assembling a
 module list is what the config file is for. Profiles are a first-run
 convenience only; `dot apply` never reads `profiles.toml`.
 
-`profiles.toml` also carries a `[user]` table — name, email, and the public
-half of the SSH key that signs commits. **The wizard copies these into
-`config.toml` and never asks for them**, because none of the three varies by
-machine, and a prompt whose answer is always the same is ceremony. The signing
-key is safe in a public repo by construction: it is a *public* key, the kind
-GitHub already serves at `github.com/<user>.keys`.
+## Identity
 
-Forking this repo means editing those three values first. Left alone, they make
-your commits Martin's.
+The repo holds no identity. The wizard asks for a **GitHub username** and reads
+the rest from GitHub's public API, without signing in:
+
+| `config.toml` | From |
+|---|---|
+| `[user] name` | the profile's name, or the username when the profile has none |
+| `[user] email` | `<id>+<username>@users.noreply.github.com` |
+| `[settings.git] signingkey` | the account's SSH *signing* keys; with several, you pick one |
+
+The review step shows all three before anything is written, and says
+`signing none` when there is no key, including after Esc in the key picker. A
+blank answer writes no identity, and an unknown username is asked again. If
+GitHub gives no usable answer, the wizard warns and leaves the identity empty,
+to be filled in by hand with `dot config`. A key registered on GitHub only as
+an *authentication* key is not found: add it as a signing key there too, or
+leave signing off. Control characters in a name become spaces.
+
+The wizard runs only while there is no `config.toml`, so an existing machine
+keeps the identity it has.
 
 ## Per-module settings
 

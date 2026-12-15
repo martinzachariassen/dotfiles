@@ -17,7 +17,7 @@ behind each rule lives in `docs/`. Link to it rather than repeat it here.
 | `modules/<name>/` | phase 2, one directory per module | [modules](docs/modules.md), its own `README.md` |
 | `tests/` | bats, one file per unit; `contract.bats` holds the structure | [development](docs/development.md) |
 | `install.sh`, `uninstall.sh` | bootstrap and full removal | [uninstall](docs/uninstall.md) |
-| `profiles.toml` | wizard presets and the `[user]` identity | [configuration](docs/configuration.md#profiles) |
+| `profiles.toml` | wizard presets | [configuration](docs/configuration.md#profiles) |
 | `docs/` | the why (`design.md`), tasks (`how-to.md`), errors (`troubleshooting.md`), terms (`glossary.md`), a new Mac (`new-mac.md`) | [README](README.md#documentation) |
 
 ## Commands

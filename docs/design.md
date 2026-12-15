@@ -16,7 +16,8 @@ is the reasoning behind them.
 [Why symlinks?](#why-symlinks-and-why-only-files) ·
 [Why no state file?](#why-is-there-no-state-file) ·
 [Why no templating?](#why-no-templating) ·
-[Why is config.toml written once?](#why-is-configtoml-generated-once-and-then-edited-one-line-at-a-time)
+[Why is config.toml written once?](#why-is-configtoml-generated-once-and-then-edited-one-line-at-a-time) ·
+[Why does the wizard ask for a GitHub username?](#why-does-the-wizard-ask-for-a-github-username)
 
 **Modules**
 [Why no dependencies?](#why-can-modules-not-depend-on-each-other) ·
@@ -137,6 +138,16 @@ The same rule covers `~/.claude/settings.json`: keys go in one by one and are
 taken back only if they still hold exactly what was written. More in
 [architecture.md](architecture.md#your-files-stay-yours).
 
+## Why does the wizard ask for a GitHub username?
+
+*(2026-12-15)* The repo is public, so any identity it carries is the identity a
+fork commits under. The wizard asks one question instead: a GitHub username.
+Name, noreply email and signing key come from GitHub's public API, which needs
+no sign-in, so a forker gets their own identity and the owner types one word
+per Mac. When GitHub cannot be reached the identity stays empty and the
+wizard says so; it never guesses. More in
+[configuration.md](configuration.md#identity).
+
 ## Why can modules not depend on each other?
 
 So that any module can be enabled alone, and the result does not depend on
@@ -218,8 +229,15 @@ new arguments.
   `claude-code` onto Macs that never enabled `ios`. Each module keeps its own
   `data/claude-plugins`, and `contract.bats` pins that the hooks read them
   alike.
-- **Asking for name, email and signing key in the wizard.** None of them
-  varies by machine, so they come from `profiles.toml` without a prompt.
+- **The owner's name, email and signing key in `profiles.toml`.** A fork run
+  as-is committed as the owner. Replaced by the username question
+  ([above](#why-does-the-wizard-ask-for-a-github-username)).
+- **A `profiles.example.toml` copied by hand.** Safe for forks, but a manual
+  step on every new Mac, for values GitHub already knows.
+- **The identity from `gh api user`.** `gh` arrives with `dev-cli`, after the
+  wizard has run.
+- **Trusting the identity when `origin` is the owner's repo.** A plain clone
+  of the owner's repo has the owner's remote too.
 
 ## Adding a decision
 

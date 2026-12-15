@@ -255,6 +255,14 @@ gitcfg() { git config --file "$DEST" --get "$1"; }
   [[ $output != *"verif"* ]]
 }
 
+@test "doctor: no signingkey says signing is off, without a warning" {
+  with_config 'Ada' 'ada@example.com'
+  apply
+  doctor
+  [ "$status" -eq 0 ]
+  says git 'commit signing off -- no signingkey in config.toml'
+}
+
 @test "doctor: writes nothing" {
   with_config 'Ada' 'ada@example.com' "$KEY"
   apply

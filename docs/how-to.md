@@ -10,6 +10,7 @@ it. Paths like `modules/<name>/Brewfile` are relative to the checkout,
 [Preview a change](#see-what-a-change-would-do-before-making-it) ·
 [Upgrade packages](#upgrade-packages) ·
 [Turn a module on or off](#turn-a-module-on-or-off-on-one-machine) ·
+[Change the git identity](#change-the-git-identity-on-one-machine) ·
 [Get back a backed-up file](#get-back-a-file-that-apply-moved-to-backups) ·
 [Keep a local override](#keep-a-machine-local-override)
 
@@ -255,6 +256,21 @@ works too, but skips `remove.sh`, so `dot doctor` then reports what was left
 and prints the commands to finish it. `macos-defaults` is the exception that
 nothing undoes. See
 [enabling and disabling](configuration.md#enabling-and-disabling).
+
+## Change the git identity on one machine
+
+The wizard reads the identity from GitHub once, when it writes `config.toml`,
+and never runs again on that machine. To change it afterwards, edit `[user]`
+and `[settings.git] signingkey` by hand:
+
+```sh
+dot config     # opens config.toml in $EDITOR
+dot apply      # rewrites ~/.config/git/config.local
+```
+
+`dot doctor` then says `commit signing configured`, or, with no key,
+`commit signing off -- no signingkey in config.toml`. See
+[identity](configuration.md#identity).
 
 ## Get back a file that apply moved to backups
 
