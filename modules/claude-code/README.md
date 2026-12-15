@@ -69,9 +69,9 @@ the data file changes nothing.
 
 The current set lives in [`data/settings.json`](data/settings.json): the status
 line, theme, output style, cleanup period, spinner tips, notification toggles,
-`permissions.defaultMode` and the `git-guard` hook. Add one there and all three
-hooks pick it up — there is no second list to update, and no count here to go
-stale.
+`permissions.defaultMode`, Remote Control at startup and the `git-guard` hook.
+Add one there and all three hooks pick it up — there is no second list to
+update, and no count here to go stale.
 
 ### Three hooks, one data file
 
