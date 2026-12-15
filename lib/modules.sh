@@ -103,17 +103,20 @@ module_run_hook() {
 }
 
 module_apply() {
-  local name=$1 dir packaged=1
+  local name=$1 dir packaged=1 failures
   dir=$(modules_dir "$name")
 
   brew_bundle "$dir/Brewfile" "$name" || packaged=0
 
+  failures=$DOT_FAILURES
   fs_link_tree "$dir"
 
-  if ((packaged)); then
-    fold_status "$name: apply.sh failed" module_run_hook "$name" apply.sh
-  else
+  if ((! packaged)); then
     dim skipped "$name/apply.sh -- its packages are not installed"
+  elif ((DOT_FAILURES > failures)); then
+    dim skipped "$name/apply.sh -- its files did not link"
+  else
+    fold_status "$name: apply.sh failed" module_run_hook "$name" apply.sh
   fi
 }
 
@@ -121,9 +124,7 @@ module_doctor() {
   local name=$1 dir tracked=''
   dir=$(modules_dir "$name")
 
-  if [[ -d $dir/home ]]; then
-    tracked=$(find "$dir/home" -type f -print -quit)
-  fi
+  tracked=$(fs_pairs "$dir")
 
   brew_check "$dir/Brewfile" "$name"
 

@@ -377,3 +377,13 @@ enable() {
     }
   done
 }
+
+@test "doctor: a home/ holding only Finder metadata links nothing, so says nothing linked" {
+  local m
+  m=$(make_module demo)
+  printf 'finder\n' >"$m/home/.DS_Store"
+
+  run module_doctor demo
+  [ "$status" -eq 0 ]
+  [[ $output != *"all linked"* ]]
+}

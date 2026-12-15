@@ -211,7 +211,7 @@ when that is missing too. A hook run by hand under the system bash prints
 dotfiles: the repo path contains a character that cannot be quoted safely:
 ```
 
-The checkout's path holds `"`, a backtick, `$`, `\` or a newline, which some
+The checkout's path holds `"`, a backtick, `$`, `\`, a tab or a newline, which some
 scripts bake into generated files. Move the checkout to a plain path.
 
 ## dot apply --pull refuses
@@ -415,6 +415,7 @@ linked as it should be, then one summary line:
 ▲ broken link  ~/<path>
 ▲ real file    ~/<path>
 ▲ real directory ~/<path>
+▲ inside the repo ~/<path>
 ✗ files        not linked -- run: dot apply
 ```
 
@@ -424,12 +425,41 @@ linked as it should be, then one summary line:
 | `wrong target` | a link pointing somewhere other than this checkout | relinks it |
 | `broken link` | a link whose target is gone | relinks it |
 | `real file`, `real directory` | something of yours is in the way | moves it to the backups, then links |
+| `inside the repo` | a parent directory is a link into this checkout, as Stow makes | refuses; see below |
 
 `dot apply` prints `backup ~/<path>  (real file in the way)` for the last
 kind, and [get back a file](how-to.md#get-back-a-file-that-apply-moved-to-backups)
 is how to recover what was in it. In `core` the summary line is
 `core files are not linked -- run: dot apply`. How the states are told
 apart: [the link engine](architecture.md#the-link-engine).
+
+From `dot apply`, when a link could not be made:
+
+```
+✗ inside the repo ~/<path> -- a parent directory links into the checkout
+✗ not moved    ~/<path> -- ~/.local/state/dotfiles/backups/<run>/<path> already holds an earlier copy
+✗ not linked   ~/<path> -- the write failed
+```
+
+`inside the repo`: replace the directory link with a real directory
+(`rm ~/.config/<dir>; mkdir ~/.config/<dir>`), then `dot apply` links each
+file. The module's `apply.sh` is skipped until then, so it cannot write into
+the checkout either. `not moved`: an earlier copy from the same run is in the
+backups; move one of the two aside by hand, then re-run. `not linked`: the
+error printed above it says why, most often a permission; nothing was counted
+as changed.
+
+From `dot remove` and `uninstall.sh`:
+
+```
+✗ not unlinked ~/<path> -- the removal failed
+✗ not removed  ~/<path> -- the removal failed
+```
+
+The link or generated file is still there, and `dot remove` keeps the module
+listed. Fix what the error above it names, then re-run. A link at a module's
+path that points anywhere but that module's file is not this repo's, and
+`dot remove` leaves it alone without a word.
 
 ## Orphans
 
