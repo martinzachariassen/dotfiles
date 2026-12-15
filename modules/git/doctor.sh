@@ -24,7 +24,9 @@ if [[ ! -f $dest ]]; then
   exit 0
 fi
 
-if [[ -n $signingkey ]]; then
+if [[ -z $signingkey ]]; then
+  dim git 'commit signing off -- no signingkey in config.toml'
+else
   if grep -q '^\[commit\]' "$dest"; then
     ok git 'commit signing configured'
   else

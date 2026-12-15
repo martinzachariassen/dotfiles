@@ -354,10 +354,19 @@ EOF
 
 @test "config: --init refuses to overwrite a config that already exists" {
   config_generate "A" "a@b.c" ""
+  local before
+  before=$(cat "$DOT_CONFIG")
+  printf '#!/bin/sh
+touch "%s"
+' "$DOT_TMP/curl-called" >"$DOT_TMP/curl"
+  chmod +x "$DOT_TMP/curl"
 
-  dot config --init
+  DOT_CURL_BIN="$DOT_TMP/curl" dot config --init </dev/null
   [ "$status" -ne 0 ]
   [[ $output == *"already exists"* ]]
+  [[ $output != *"GitHub username"* ]]
+  [ ! -e "$DOT_TMP/curl-called" ]
+  [ "$(cat "$DOT_CONFIG")" = "$before" ]
 }
 
 @test "config: with no config yet, points at --init instead of opening an editor" {
@@ -381,10 +390,16 @@ EOF
   printf '#!/usr/bin/env bash\necho WIZARD-RAN\n' >"$DOT_TMP/stub/fzf"
   chmod +x "$DOT_TMP/stub/fzf"
 
-  run env PATH="$DOT_TMP/stub:$PATH" "$DOT_ROOT/bin/dot" apply --dry-run
+  printf '#!/bin/sh
+touch "%s"
+' "$DOT_TMP/curl-called" >"$DOT_TMP/curl"
+  chmod +x "$DOT_TMP/curl"
+
+  run env PATH="$DOT_TMP/stub:$PATH" DOT_CURL_BIN="$DOT_TMP/curl" "$DOT_ROOT/bin/dot" apply --dry-run
 
   [ "$status" -ne 0 ]
   [[ $output != *"WIZARD-RAN"* ]]
+  [ ! -e "$DOT_TMP/curl-called" ]
   [[ $output == *"dot config --init"* ]]
   [[ $output != *"brew output above"* ]]
   [ ! -f "$DOT_CONFIG" ]

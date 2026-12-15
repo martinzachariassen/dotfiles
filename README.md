@@ -66,12 +66,10 @@ From then on, `dot apply` applies it.
 
 **3. Check the result.** `dot doctor` should end with *Everything looks right.*
 
-> [!IMPORTANT]
-> **Forking it?** Edit the `[user]` table in [`profiles.toml`](profiles.toml)
-> first. The wizard copies that name, noreply email and public signing key into
-> your config without asking, so a fork run as-is authors commits as Martin and
-> turns on signing with a key whose private half lives only in his 1Password
-> vault.
+> [!NOTE]
+> **Forking it?** The repo carries no identity. The wizard asks for your GitHub
+> username and reads your name, noreply email and signing key from your public
+> profile; see [identity](docs/configuration.md#identity).
 
 ## What it does
 
@@ -297,7 +295,7 @@ tests/           bats suites, plus contract.bats for the repo's structural rules
 docs/            The longer explanations linked above
 install.sh       The bootstrap, run before the repo exists
 uninstall.sh     Takes everything back
-profiles.toml    Wizard presets: your identity and the module profiles
+profiles.toml    Wizard presets: the module profiles
 ```
 
 </details>

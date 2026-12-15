@@ -33,6 +33,10 @@ EOF
   chmod +x "$DOT_TMP/sandbox-brew/brew"
   export DOT_BREW_BIN="$DOT_TMP/sandbox-brew/brew"
 
+  printf '#!/bin/sh\nexit 7\n' >"$DOT_TMP/sandbox-curl"
+  chmod +x "$DOT_TMP/sandbox-curl"
+  export DOT_CURL_BIN="$DOT_TMP/sandbox-curl"
+
   local kept=("$DOT_TMP/sandbox-brew") dir
   while IFS= read -r dir; do
     if [[ $dir != */mise/shims ]]; then kept+=("$dir"); fi

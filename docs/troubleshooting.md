@@ -727,6 +727,30 @@ removes them all. See
 
 ## git
 
+From the wizard:
+
+```
+▲ wizard       no usable answer from GitHub -- identity left empty
+  fill in [user] by hand afterwards: dot config
+```
+
+The username lookup timed out, was refused (GitHub's API refuses when its
+rate limit is spent), or got an answer that was not a user record or a list of
+signing keys. The
+config is written without an identity; fill in `[user]` and
+`[settings.git] signingkey` with `dot config`, then `dot apply`. See
+[identity](configuration.md#identity).
+
+```
+No GitHub user named 'ada'. Try again.
+GitHub username (blank = no identity):
+```
+
+GitHub has no such account. Type it again, or leave it blank for no
+identity. An answer GitHub could never accept, with a space or a `/`, gets
+`'<answer>' is not a GitHub username. Try again.` and is never sent. A leading
+`@` is dropped.
+
 From `dot apply`:
 
 ```

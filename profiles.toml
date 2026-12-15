@@ -1,10 +1,3 @@
-# Forked this repo? Edit these first: the wizard writes them as-is, so an
-# unedited fork commits as Martin, signed with Martin's key.
-[user]
-name = "Martin Zachariassen"
-email = "10747123+martinzachariassen@users.noreply.github.com"
-signingkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDFG+XYhuxIpAr2LB8Y1AkOocZ+N/YpeDqNYUn/F68OR"
-
 [profiles]
 personal = ["git", "ssh", "zsh", "dev-cli", "apps", "cmux", "containers", "macos-defaults", "claude-code", "ios", "dotfiles-dev"]
 work = ["git", "ssh", "zsh", "dev-cli", "apps", "cmux", "containers", "macos-defaults", "work-apps", "dotfiles-dev"]

@@ -159,6 +159,7 @@ start a comment in git's config language and a bare `"` is stripped, silently.
   With either one empty it warns that no identity means no `config.local`.
 - **Signing is on** when `signingkey` is set. While it is off it says so,
   because 1Password's signer was missing when `config.local` was written.
+  With no `signingkey` at all it prints a dim line, not a warning.
 - **Signatures can be verified:** `allowedSignersFile` is set, the file exists,
   and it names the key you sign with.
 
