@@ -232,6 +232,26 @@ wrote() { grep -qF "$1" "$CALLS"; }
   [ ! -e "$HOME/~" ]
 }
 
+@test "screenshots: a missing folder is announced, made, and a dry run only announces" {
+  with_settings 'screenshot_dir = "Pictures/Shots"'
+  apply 1
+  [ "$status" -eq 0 ]
+  says mkdir '~/Pictures/Shots'
+  [ ! -e "$HOME/Pictures/Shots" ]
+
+  apply
+  says mkdir '~/Pictures/Shots'
+  [ -d "$HOME/Pictures/Shots" ]
+}
+
+@test "screenshots: a folder that is already there is not announced" {
+  with_settings 'screenshot_dir = "Pictures/Shots"'
+  mkdir -p "$HOME/Pictures/Shots"
+  apply
+  [ "$status" -eq 0 ]
+  [[ $output != *mkdir* ]]
+}
+
 @test "screenshots: the default lands in Pictures/Screenshots" {
   with_settings '# nothing set'
   apply

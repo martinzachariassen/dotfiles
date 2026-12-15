@@ -440,7 +440,7 @@ EOF
   run "$DOT_ROOT/bin/dot" doctor
 
   [[ $output == *"git is not enabled"* ]]
-  [[ $output == *"modules/git/remove.sh"* ]]
+  [[ $output == *"dot remove git -- unlinks them and runs its remove.sh"* ]]
   [ "$status" -eq 0 ]
 }
 
@@ -459,6 +459,60 @@ EOF
   [[ $output == *"cmux is not enabled"* ]]
   [[ $output == *"nothing else behind"* ]]
   [[ $output != *"remove.sh"* ]]
+}
+
+@test "doctor: an orphan from a disabled module is counted as a warning, and status stays 0" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+
+  mkdir -p "$HOME/.config/git"
+  ln -s "$DOT_ROOT/modules/git/home/.config/git/ignore" "$HOME/.config/git/ignore"
+
+  run "$DOT_ROOT/bin/dot" doctor
+
+  [ "$status" -eq 0 ]
+  [[ $output == *"1 warning"* ]]
+  [[ $output != *"Everything looks right"* ]]
+}
+
+@test "doctor: an orphan names the verb that finishes the job" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+
+  mkdir -p "$HOME/.config/git"
+  ln -s "$DOT_ROOT/modules/git/home/.config/git/ignore" "$HOME/.config/git/ignore"
+
+  run "$DOT_ROOT/bin/dot" doctor
+
+  [[ $output == *"dot remove git"* ]]
+  [[ $output != *"no verb"* ]]
+}
+
+@test "config: --init followed by anything else is refused, and no wizard runs" {
+  mkdir -p "$DOT_TMP/stub"
+  printf '#!/bin/sh\nexit 130\n' >"$DOT_TMP/stub/fzf"
+  chmod +x "$DOT_TMP/stub/fzf"
+
+  run env PATH="$DOT_TMP/stub:$PATH" "$DOT_ROOT/bin/dot" config --init --bogus </dev/null
+  [ "$status" -ne 0 ]
+  [[ $output == *"unknown option '--bogus'"* ]]
+  [ ! -e "$DOT_CONFIG" ]
+}
+
+@test "add: a module whose hook will not parse is refused before the config is touched" {
+  listing zsh
+  pass_core_checks
+  local before
+  before=$(cat "$DOT_CONFIG")
+
+  mkdir -p "$DOT_TMP/repo"
+  cp -R "$DOT_ROOT/." "$DOT_TMP/repo/"
+  printf 'if then\n' >"$DOT_TMP/repo/modules/git/apply.sh"
+
+  run env DOT_ROOT="$DOT_TMP/repo" "$DOT_TMP/repo/bin/dot" add git
+  [ "$status" -ne 0 ]
+  [[ $output == *"will not parse"* ]]
+  [ "$(cat "$DOT_CONFIG")" = "$before" ]
 }
 
 listing() {
