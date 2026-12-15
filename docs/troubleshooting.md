@@ -567,9 +567,9 @@ The module merges the keys in `modules/claude-code/data/settings.json` into
 your `settings.json`. `dot apply` writes a differing key back, over whatever
 changed it. To keep a change, make it in `data/settings.json` in the repo
 instead. For `.permissions.ask` and `.permissions.deny` it means one of the
-module's rules is missing; rules you added are kept and never count as a
-difference. A hook of your own under `PreToolUse` belongs in a project's
-settings, since the module owns that whole list; see
+module's rules is missing, or the value is not a list; rules you added are
+kept and never count as a difference. A hook of your own under `PreToolUse`
+belongs in a project's settings, since the module owns that whole list; see
 [gotchas](../modules/claude-code/README.md#gotchas).
 
 ```

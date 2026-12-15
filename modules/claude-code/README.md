@@ -91,8 +91,9 @@ install commands and the aliases they hide behind (`npm install`, `npx`,
 `pip install`, `python -m pip install`, `uv tool install`, `uvx`,
 `brew install`, `cargo install`, `code --install-extension`,
 `claude mcp add` and the rest): Claude Code stops and asks before each one,
-in auto mode too. A rule matches the command as written, so
-`npm -g install` or a full path to `brew` gets past it. `permissions.disableBypassPermissionsMode` takes away
+in auto mode too, and on a bare `npm install`, which runs install scripts as
+well. A rule matches the command as written, so `npm -g install` or a full
+path to `brew` gets past it. `permissions.disableBypassPermissionsMode` takes away
 `--dangerously-skip-permissions`, which is how the 2025 nx worm turned
 installed AI CLIs against their owners. `permissions.deny` keeps Claude's
 `Read` tool out of `~/.npmrc`, and out of the shell commands Claude Code can

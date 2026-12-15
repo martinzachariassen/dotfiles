@@ -303,7 +303,7 @@ null" ]
 
 @test "claude-code: remove.sh leaves a settings.json with lists of its own alone, silently" {
   mkdir -p "$HOME/.claude"
-  printf '{"permissions":{"allow":["Bash(ls *)"]},"a":[1]}\n' >"$HOME/.claude/settings.json"
+  printf '{"permissions":{"allow":["Bash(ls *)"],"ask":[]},"a":[1]}\n' >"$HOME/.claude/settings.json"
   local before
   before=$(home_snapshot)
 
@@ -311,7 +311,7 @@ null" ]
   [ "$status" -eq 0 ]
   [ -z "$output" ]
   [ "$before" = "$(home_snapshot)" ]
-  [ "$(cat "$HOME/.claude/settings.json")" = '{"permissions":{"allow":["Bash(ls *)"]},"a":[1]}' ]
+  [ "$(cat "$HOME/.claude/settings.json")" = '{"permissions":{"allow":["Bash(ls *)"],"ask":[]},"a":[1]}' ]
 }
 
 @test "claude-code: remove.sh is silent on a foreign settings.json it cannot read" {

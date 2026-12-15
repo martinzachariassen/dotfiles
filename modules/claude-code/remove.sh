@@ -50,7 +50,7 @@ if ! stripped=$(jq --argjson want "$want" '
   def objs($p):   to_entries[] | ($p + [.key]) as $q | if (.value|type) == "object" then $q, (.value|objs($q)) else empty end;
   def set: type == "array" and all(type == "string");
   reduce ($want | leaves([])) as $p (.; ($want|getpath($p)) as $w
-    | if ($w|set) and (getpath($p)|type) == "array" then (getpath($p) - $w) as $rest | if $rest == [] then delpaths([$p]) else setpath($p; $rest) end
+    | if ($w|set) and (getpath($p)|type) == "array" then (getpath($p) - $w) as $rest | if $rest == getpath($p) then . elif $rest == [] then delpaths([$p]) else setpath($p; $rest) end
       elif getpath($p) == $w then delpaths([$p]) else . end)
   | reduce ([$want | objs([])] | sort_by(length) | reverse | .[]) as $p (.; if getpath($p) == {} then delpaths([$p]) else . end)
 ' "$dest"); then

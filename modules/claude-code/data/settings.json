@@ -7,6 +7,8 @@
       "Bash(npm i *)",
       "Bash(npm add *)",
       "Bash(npx *)",
+      "Bash(npm exec *)",
+      "Bash(npm x *)",
       "Bash(pnpm add *)",
       "Bash(pnpm dlx *)",
       "Bash(pnpx *)",
@@ -25,6 +27,7 @@
       "Bash(uvx *)",
       "Bash(uv tool run *)",
       "Bash(pipx install *)",
+      "Bash(pipx run *)",
       "Bash(brew install *)",
       "Bash(brew tap *)",
       "Bash(cargo install *)",
@@ -35,7 +38,8 @@
       "Bash(gh extension install *)",
       "Bash(claude mcp add *)",
       "Bash(claude mcp add-json *)",
-      "Bash(claude plugin install *)"
+      "Bash(claude plugin install *)",
+      "Bash(claude plugin marketplace add *)"
     ],
     "deny": [
       "Read(~/.npmrc)"
