@@ -707,11 +707,23 @@ The same for `gcloud`, with `gcloud auth login`. Run the command shown. A
 row is silent when its tool is not installed; see
 [the sign-ins](../modules/dev-cli/README.md#the-sign-ins-a-fresh-machine-still-owes-you).
 
+```
+✗ npmrc        ~/.npmrc does not set min-release-age -- run: dot apply
+```
+
+`dot apply` adds the line. A value you set yourself is kept, and named in dim
+text instead of failing; see
+[new releases wait a week](../modules/dev-cli/README.md#new-releases-wait-a-week).
+
 From `dot apply`:
 
 ```
 ✗ mise         not installed -- its Brewfile line did not apply. Run: dot apply
+✗ npmrc        could not write ~/.npmrc -- it was left as it was
 ```
+
+The second means the file or its directory is not writable; check
+`ls -l ~/.npmrc`. Nothing was changed.
 
 See [packages](#packages) for why brew did not install it.
 
@@ -722,7 +734,13 @@ From `dot remove` and `uninstall.sh`:
 ```
 
 Other projects use the same runtimes, so nothing is deleted. `mise implode`
-removes them all. See
+removes them all.
+
+```
+▲ left alone   ~/.npmrc -- could not be written
+```
+
+The module's `min-release-age` line is still in it. Delete that line by hand. See
 [removing it](../modules/dev-cli/README.md#removing-it).
 
 ## git

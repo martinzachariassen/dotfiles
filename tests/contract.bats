@@ -381,6 +381,11 @@ EOF
   [ "$(grep '^mise_data=' "$dir/doctor.sh")" = "$(grep '^mise_data=' "$dir/remove.sh")" ]
 }
 
+@test "dev-cli: every hook reads ~/.npmrc alike" {
+  local dir="$DOT_ROOT/modules/dev-cli"
+  [ "$(grep '^npmrc_get()' "$dir/apply.sh")" = "$(grep '^npmrc_get()' "$dir/doctor.sh")" ]
+}
+
 @test "dev-cli: every sign-in row names a package this module installs" {
   local dir="$DOT_ROOT/modules/dev-cli"
   local cmd pkg rest missing=() rows=0

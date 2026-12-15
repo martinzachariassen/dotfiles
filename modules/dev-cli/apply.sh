@@ -7,6 +7,42 @@ if [[ $DOT_DRY_RUN != 1 ]] && ! command -v mise >/dev/null 2>&1; then
   exit 1
 fi
 
+npmrc="$HOME/.npmrc"
+short=${npmrc/#$HOME/\~}
+npmrc_get() { awk -v k="$1" '{ key = $0; sub(/[ \t]*=.*/, "", key); sub(/^[ \t]+/, "", key) } key == k { v = substr($0, index($0, "=") + 1); gsub(/^[ \t]+|[ \t]+$/, "", v); found = 1 } END { if (found) print v; exit !found }' "$npmrc" 2>/dev/null; }
+
+wanted=0 add=()
+while IFS='=' read -r key value; do
+  if [[ -z $key || $key == '#'* ]]; then continue; fi
+  wanted=$((wanted + 1))
+  if ! have=$(npmrc_get "$key"); then
+    add+=("$key=$value")
+  elif [[ $have != "$value" ]]; then
+    dim "$short sets $key=$have, not $value -- yours, so left as it is"
+  fi
+done <"${DOT_MODULE_DIR:-$(dirname "$0")}/data/npmrc"
+
+if ((${#add[@]} == 0)); then
+  ok npmrc "$short holds $(ui_count "$wanted" setting)"
+else
+  keys=$(printf '%s\n' "${add[@]%%=*}" | paste -sd, - | sed 's/,/, /g')
+  info write "$short ($keys)"
+  if [[ $DOT_DRY_RUN != 1 ]]; then
+    # ~/.npmrc is the user's own file and may hold registry tokens: never a link, and edited a line at a time.
+    tmp=$(mktemp "$npmrc.XXXXXX")
+    if ! {
+      if [[ -f $npmrc ]]; then
+        chmod "$(stat -f '%Lp' "$npmrc")" "$tmp" && cat "$npmrc" >"$tmp" &&
+          if [[ -s $npmrc && -n $(tail -c1 "$npmrc") ]]; then printf '\n' >>"$tmp"; fi
+      fi &&
+        printf '%s\n' "${add[@]}" >>"$tmp" && mv "$tmp" "$npmrc"
+    }; then
+      rm -f "$tmp"
+      fail npmrc "could not write $short -- it was left as it was"
+    fi
+  fi
+fi
+
 lock="${DOT_MODULE_DIR:-$(dirname "$0")}/home/.config/mise/mise.lock"
 mise_data=${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}
 

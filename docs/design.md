@@ -22,7 +22,8 @@ is the reasoning behind them.
 **Modules**
 [Why no dependencies?](#why-can-modules-not-depend-on-each-other) ·
 [Why does remove keep packages?](#why-does-dot-remove-keep-the-packages) ·
-[Why does apply not upgrade?](#why-does-dot-apply-never-upgrade-anything)
+[Why does apply not upgrade?](#why-does-dot-apply-never-upgrade-anything) ·
+[Why wait a week for new releases?](#why-does-a-new-package-release-wait-a-week)
 
 **Checks**
 [Why does doctor never write?](#why-does-doctor-never-write) ·
@@ -172,6 +173,22 @@ Homebrew upgrade of everything, with whatever breakage that brings, at a
 moment you did not choose. So `apply` runs `brew bundle --no-upgrade`.
 `brew upgrade` stays separate, on your schedule.
 
+## Why does a new package release wait a week?
+
+*(2026-12-15)* Every npm and PyPI worm of 2025 and 2026 ran from an install
+script or on import, in a version that was pulled from the registry within
+hours or days. A package manager that only takes releases older than seven
+days would have installed none of them. So `dev-cli` sets the release age for
+npm (`min-release-age=7` in `~/.npmrc`), uv (`exclude-newer = "7 days"`) and
+bun (`minimumReleaseAge`). It covers installs Claude Code runs on your behalf
+too, which is where most new packages arrive from. The cost is a week's wait
+for a fix; [how-to.md](how-to.md#install-a-package-released-this-week) is the
+way past it for one install.
+
+`~/.npmrc` is edited a line at a time and never linked: `npm login` writes its
+token into that file, and through a link the token would land in the repo.
+More in [dev-cli](../modules/dev-cli/README.md#new-releases-wait-a-week).
+
 ## Why does doctor never write?
 
 A check that changes what it checks cannot be trusted, and it is also run at
@@ -238,6 +255,14 @@ new arguments.
   wizard has run.
 - **Trusting the identity when `origin` is the owner's repo.** A plain clone
   of the owner's repo has the owner's remote too.
+
+- **`ignore-scripts=true` in `~/.npmrc`.** It also skips a project's own
+  `pre`, `post` and `prepare` scripts, and `prepublishOnly` with them, so a
+  publish ships an unbuilt package. npm 12 turns dependency scripts off and
+  keeps the project's own.
+- **A linked `~/.npmrc` or `pip.conf`.** `npm login` and `pip config set` write
+  through the link into the repo, tokens included. pip has no release age here
+  until it can be set without a file pip writes to.
 
 ## Adding a decision
 
