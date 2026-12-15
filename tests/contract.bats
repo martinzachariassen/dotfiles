@@ -5,6 +5,21 @@ load helper
 setup() { setup_sandbox; }
 teardown() { teardown_sandbox; }
 
+shadow_machine() {
+  local shadow="$DOT_TMP/shadow" tool
+  mkdir -p "$shadow"
+  for tool in defaults killall duti fdesetup security colima mise op ssh-add code claude dscl socketfilterfw; do
+    printf '#!/bin/sh\nexit 1\n' >"$shadow/$tool"
+    chmod +x "$shadow/$tool"
+  done
+  export PATH="$shadow:$PATH"
+  export DOT_APPS_DIR="$DOT_TMP/Applications" DOT_CODE_BIN="$shadow/code" \
+    DOT_CLAUDE_BIN="$shadow/claude" DOT_DUTI_BIN="$shadow/duti" DOT_SSH_ADD="$shadow/ssh-add" \
+    DOT_DSCL_BIN="$shadow/dscl" DOT_SOCKETFILTERFW="$shadow/socketfilterfw" \
+    DOT_OP_SSH_SIGN="$DOT_TMP/no-op-ssh-sign" \
+    DOT_SOFTWAREUPDATE_PREFS="$DOT_TMP/SoftwareUpdate" DOT_COMMERCE_PREFS="$DOT_TMP/commerce"
+}
+
 @test "there is at least one module" {
   run modules_all
   [ "${#lines[@]}" -gt 0 ]
@@ -75,6 +90,7 @@ teardown() { teardown_sandbox; }
 }
 
 @test "no doctor.sh changes anything in \$HOME" {
+  shadow_machine
   local name before after
   before=$(home_snapshot)
   while IFS= read -r name; do
@@ -182,6 +198,7 @@ teardown() { teardown_sandbox; }
 }
 
 @test "no remove.sh changes anything in \$HOME under --dry-run" {
+  shadow_machine
   local name before after
   before=$(home_snapshot)
   while IFS= read -r name; do
@@ -613,6 +630,7 @@ op_env_bad_lines() {
 }
 
 @test "no apply.sh changes anything in \$HOME under --dry-run" {
+  shadow_machine
   local name before after
   before=$(home_snapshot)
   while IFS= read -r name; do

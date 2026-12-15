@@ -20,7 +20,20 @@ setup_sandbox() {
   export DOT_CORESIM_ROOT="$DOT_TMP/no-coresimulator"
   export DOT_CLAUDE_BIN="$DOT_TMP/no-claude"
 
-  local kept=() dir
+  mkdir -p "$DOT_TMP/sandbox-brew"
+  cat >"$DOT_TMP/sandbox-brew/brew" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >>"$DOT_TMP/brew-calls"
+case \$1 in
+  --prefix) printf '%s\n' "$DOT_TMP/homebrew" ;;
+  shellenv) printf 'export PATH="%s:\$PATH"\n' "$DOT_TMP/sandbox-brew" ;;
+esac
+exit 0
+EOF
+  chmod +x "$DOT_TMP/sandbox-brew/brew"
+  export DOT_BREW_BIN="$DOT_TMP/sandbox-brew/brew"
+
+  local kept=("$DOT_TMP/sandbox-brew") dir
   while IFS= read -r dir; do
     if [[ $dir != */mise/shims ]]; then kept+=("$dir"); fi
   done < <(tr ':' '\n' <<<"$PATH")

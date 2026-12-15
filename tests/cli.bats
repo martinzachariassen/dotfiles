@@ -603,6 +603,7 @@ staged_git() {
 
   run "$DOT_ROOT/bin/dot" add git
   [ "$status" -eq 0 ]
+  grep -q "^bundle .*modules/git/Brewfile" "$DOT_TMP/brew-calls"
 
   run cfg_list 'modules.enabled'
   [[ $output == *git* ]]
