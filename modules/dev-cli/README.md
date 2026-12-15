@@ -49,18 +49,38 @@ next to the real file rather than into `~/.config/mise`. Adding a runtime to
 `config.toml` means re-running `mise lock --global` there too; a test fails
 until every tool is in the lock.
 
+### New releases wait a week
+
+npm, pip, uv and bun install only releases at least seven days old, so a
+compromised version is usually pulled before it can reach this machine
+([why](../../docs/design.md#why-does-a-new-package-release-wait-a-week)).
+uv and bun read linked files. pip reads `PIP_UPLOADED_PRIOR_TO`, which
+`config.toml` sets for every tool mise runs, so the pip of mise's Python waits
+and macOS's own `/usr/bin/pip3` does not. npm reads `~/.npmrc`, which `npm login` writes
+its token into, so that file stays yours: `apply.sh` appends each line of
+`data/npmrc` that is missing, leaves a key you set to another value alone, and
+says so. If `~/.npmrc` is a link of your own, the line goes into the file it
+points to. Never put a token in it by hand either; use
+`//registry.npmjs.org/:_authToken=${NPM_TOKEN}` and `op run`. This module does
+not install uv; `uv.toml` waits for the day you do.
+
 ## Files
 
 | File | Linked to | Holds |
 | --- | --- | --- |
-| `home/.config/mise/config.toml` | `~/.config/mise/config.toml` | the runtimes to track |
+| `home/.config/mise/config.toml` | `~/.config/mise/config.toml` | the runtimes to track, and pip's release age |
 | `home/.config/mise/mise.lock` | `~/.config/mise/mise.lock` | the build each one resolved to, with checksums |
+| `home/.config/uv/uv.toml` | `~/.config/uv/uv.toml` | uv's release age |
+| `home/.bunfig.toml` | `~/.bunfig.toml` | bun's release age, in seconds |
+| `data/npmrc` | not linked; its lines are added to `~/.npmrc` | npm's release age |
 | `data/signin.tsv` | not linked; read by `doctor.sh` | one row per CLI that needs a login; see below |
 
 ## What doctor checks
 
 - **Every tool in `config.toml` has an install directory** under
   `~/.local/share/mise/installs`, and mise itself is installed.
+- **`~/.npmrc` holds every line of `data/npmrc`.** A key you set to another
+  value is named in dim text, not failed.
 - **`gh` and `gcloud` are signed in**, from `data/signin.tsv`.
 
 ### `doctor.sh` never invokes mise
@@ -130,6 +150,9 @@ It deletes nothing. There is nothing safe to delete, and that is the point.
 | Left alone | Yours to run |
 |---|---|
 | `~/.local/share/mise` — language runtimes | `mise implode` |
+
+The lines it added to `~/.npmrc` go, when they still hold exactly what was
+written; the rest of the file stays.
 
 Same trade as `macos-defaults`: no state file, so the warning *is* the
 deliverable. It stays silent when the directory does not exist, because

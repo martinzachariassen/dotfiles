@@ -84,6 +84,22 @@ Language runtimes are not Homebrew's. mise installs them from a lock file in
 the repo, and moving to newer ones is a commit; see
 [versions are locked](../modules/dev-cli/README.md#versions-are-locked).
 
+## Install a package released this week
+
+npm, pip, uv and bun take only releases at least seven days old
+([why](design.md#why-does-a-new-package-release-wait-a-week)). An install
+that needs a newer one fails with `ETARGET` or "no version". For one install:
+
+```sh
+npm install --min-release-age=0 <package>
+pip install --uploaded-prior-to P0D <package>
+uv add --exclude-newer-package '<package>=false' <package>
+bun add --minimum-release-age 0 <package>
+```
+
+To lift it for good, set your own value in `~/.npmrc`; `dot apply` keeps it
+and says so.
+
 ## Add a package to an existing module
 
 1. Add one line to `modules/<name>/Brewfile`: `brew "<formula>"` or
