@@ -8,9 +8,10 @@ is mapped in [reading the code](architecture.md#reading-the-code).
 [Driver](#driver) · [Dry run](#dry-run) · [Frame](#frame) · [Group](#group) ·
 [Hook](#hook) · [Module](#module) · [Orphan](#orphan) ·
 [Package set](#package-set) · [Phase](#phase) · [Profile](#profile) ·
-[Record](#record) · [Setting](#setting) · [Shim](#shim) · [Tally](#tally) ·
-[Tool module](#tool-module) · [Transcript](#transcript) ·
-[Unmanaged](#unmanaged) · [`DOT_*` variables](#dot_-variables)
+[Record](#record) · [Release age](#release-age) · [Setting](#setting) ·
+[Shim](#shim) · [Tally](#tally) · [Tool module](#tool-module) ·
+[Transcript](#transcript) · [Unmanaged](#unmanaged) ·
+[`DOT_*` variables](#dot_-variables)
 
 ## Backup tree
 
@@ -100,6 +101,12 @@ What a printer such as `ok` or `fail` emits instead of a rendered line while
 `DOT_UI_RECORDS` is set: severity, label and message behind a marker. The
 driver turns a module's records into its [group](#group). See
 [records](architecture.md#records).
+
+## Release age
+
+How old a package version must be before npm, pip, uv or bun will install it:
+seven days here. See
+[why](design.md#why-does-a-new-package-release-wait-a-week).
 
 ## Setting
 

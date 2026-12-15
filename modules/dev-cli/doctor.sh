@@ -20,6 +20,24 @@ else
   fail mise 'not installed (run: dot apply)'
 fi
 
+npmrc="$HOME/.npmrc"
+short=${npmrc/#$HOME/\~}
+npmrc_get() { awk -v k="$1" '{ key = $0; sub(/[ \t]*=.*/, "", key); sub(/^[ \t]+/, "", key) } key == k { v = substr($0, index($0, "=") + 1); gsub(/^[ \t]+|[ \t\r]+$/, "", v); found = 1 } END { if (found) print v; exit !found }' "$npmrc" 2>/dev/null; }
+
+while IFS='=' read -r key value; do
+  if [[ -z $key || $key == '#'* ]]; then continue; fi
+  if [[ -e $npmrc && ! -r $npmrc ]]; then
+    warn npmrc "could not read $short -- check: ls -l ~/.npmrc"
+    break
+  elif ! have=$(npmrc_get "$key"); then
+    fail npmrc "$short does not set $key -- run: dot apply"
+  elif [[ $have != "$value" ]]; then
+    dim "$short sets $key=$have, not $value -- yours, so left as it is"
+  else
+    ok npmrc "$key=$value"
+  fi
+done <"${DOT_MODULE_DIR:-$(dirname "$0")}/data/npmrc"
+
 signin="${DOT_MODULE_DIR:-$(dirname "$0")}/data/signin.tsv"
 while IFS=$'\t' read -r cmd _ rel pattern login costs; do
   if [[ -z $cmd || $cmd == '#'* ]]; then continue; fi

@@ -290,7 +290,7 @@ it reads the same:
   ✓ claude-code    2 packages · 16 links · settings.json holds all 9 …  0.4s
   ✓ cmux           2 packages · 2 links                                 0.2s
   ✓ containers     5 packages · 1 link                                  0.2s
-  ✓ dev-cli        10 packages · 2 links · 10 runtimes match mise.lock  0.3s
+  ✓ dev-cli        10 packages · 4 links · ~/.npmrc holds 1 setting ·…  0.4s
   ✓ dotfiles-dev   4 packages                                           0.2s
   ✓ git            1 package · 2 links · identity: Martin Zachariasse…  0.3s
   ✓ macos-defaults 45 keys already set                                  0.2s
@@ -334,7 +334,7 @@ to scroll:
   ✓ claude-code    packages · files · settings · auth
   ✓ cmux           packages · files
   ✓ containers     packages · files · colima · DOCKER_HOST
-  ✓ dev-cli        packages · files · runtimes · gh · gcloud
+  ✓ dev-cli        packages · files · runtimes · npmrc · gh · gcloud
   ✓ dotfiles-dev   packages
   ✓ git            packages · files
   ✓ macos-defaults defaults · handlers · filevault · firewall · updates · browser

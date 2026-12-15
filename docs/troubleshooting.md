@@ -709,6 +709,17 @@ The same for `gcloud`, with `gcloud auth login`. Run the command shown. A
 row is silent when its tool is not installed; see
 [the sign-ins](../modules/dev-cli/README.md#the-sign-ins-a-fresh-machine-still-owes-you).
 
+```
+✗ npmrc        ~/.npmrc does not set min-release-age -- run: dot apply
+▲ npmrc        could not read ~/.npmrc -- check: ls -l ~/.npmrc
+```
+
+`dot apply` adds the line. A value you set yourself is kept, and named in dim
+text instead of failing; see
+[new releases wait a week](../modules/dev-cli/README.md#new-releases-wait-a-week).
+The second means the file's permissions keep you out of it, so doctor cannot
+tell whether the line is there.
+
 From `dot apply`:
 
 ```
@@ -716,6 +727,13 @@ From `dot apply`:
 ```
 
 See [packages](#packages) for why brew did not install it.
+
+```
+✗ npmrc        could not write ~/.npmrc -- it was left as it was
+```
+
+The file or its directory is not writable; check `ls -l ~/.npmrc`. Nothing
+was changed.
 
 From `dot remove` and `uninstall.sh`:
 
@@ -726,6 +744,14 @@ From `dot remove` and `uninstall.sh`:
 Other projects use the same runtimes, so nothing is deleted. `mise implode`
 removes them all. See
 [removing it](../modules/dev-cli/README.md#removing-it).
+
+```
+▲ left alone   ~/.npmrc -- could not be read
+▲ left alone   ~/.npmrc -- could not be written
+```
+
+The module's `min-release-age` line is still in it. Fix the permissions
+(`ls -l ~/.npmrc`), or delete that line by hand.
 
 ## git
 

@@ -40,8 +40,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - **Nothing deletes a real file.** Only symlinks and files the repo provably
   generated are removed. The backup tree is never removed.
 - **A file the user owns is edited key by key, and given back the same way.**
-  This covers `~/.claude/settings.json`, and the `enabled` array in
-  `config.toml`. Take back only what still holds exactly what was written.
+  This covers `~/.claude/settings.json`, `~/.npmrc`, and the `enabled` array
+  in `config.toml`. Take back only what still holds exactly what was written.
   A list of strings in such a file is a set: ours join the user's, and only
   ours are taken back. Never rewrite such a file wholesale.
 - **Derive, never record.** There is no state file. Uninstall is the orphan
