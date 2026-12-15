@@ -22,7 +22,8 @@ is the reasoning behind them.
 **Modules**
 [Why no dependencies?](#why-can-modules-not-depend-on-each-other) ·
 [Why does remove keep packages?](#why-does-dot-remove-keep-the-packages) ·
-[Why does apply not upgrade?](#why-does-dot-apply-never-upgrade-anything)
+[Why does apply not upgrade?](#why-does-dot-apply-never-upgrade-anything) ·
+[Why do installs ask?](#why-do-installs-ask-instead-of-being-denied)
 
 **Checks**
 [Why does doctor never write?](#why-does-doctor-never-write) ·
@@ -171,6 +172,20 @@ not versions. Upgrading would turn every `dot apply` into an unplanned
 Homebrew upgrade of everything, with whatever breakage that brings, at a
 moment you did not choose. So `apply` runs `brew bundle --no-upgrade`.
 `brew upgrade` stays separate, on your schedule.
+
+## Why do installs ask instead of being denied?
+
+*(2026-12-15)* Claude Code installs packages in passing, and each one stays on
+the machine long after the task that needed it. A `deny` rule would make every
+install a dead end, so Claude would route round it with `python -m pip` or a
+`curl`, which no rule names. Claude Code's own docs say that permission rules
+are not a security boundary. An `ask` rule stops at the moment that matters and
+leaves the decision with you, and in auto mode it still prompts. Bypass mode
+is turned off outright, because it is the one switch that silences all of
+this. The sandbox is left off for now: it blocks writes outside the working
+directory, which `dot apply` and `brew` both need, and it wants a trial on
+real work before it is turned on for every session. More in
+[claude-code](../modules/claude-code/README.md#installs-ask-first).
 
 ## Why does doctor never write?
 

@@ -38,6 +38,9 @@ else
   done
 fi
 
+# A list of strings is a set the user adds to (permission rules): ours go in beside theirs, never over them.
+merge='def merge($b): if type == "object" and ($b|type) == "object" then reduce ($b|keys_unsorted[]) as $k (.; .[$k] |= merge($b[$k])) elif type == "array" and ($b|type) == "array" and ($b|all(type == "string")) then . + ($b - .) else $b end;'
+
 # `jq -r type`, not `jq -e .`: -e reports `null` and `false` as unparseable.
 kind=object
 if [[ -f $dest ]]; then kind=$(jq -r 'type' "$dest" 2>/dev/null) || kind='unparseable text'; fi
@@ -53,7 +56,7 @@ fi
 
 changed=$(
   if [[ -f $dest ]]; then cat "$dest"; else printf '{}\n'; fi |
-    jq -r --argjson want "$want" '. as $have | ($have * $want) as $next
+    jq -r --argjson want "$want" "$merge"' . as $have | ($have | merge($want)) as $next
       | [$want | keys_unsorted[] | select($have[.] != $next[.])] | join(", ")'
 )
 
@@ -74,7 +77,7 @@ chmod "$(stat -f '%Lp' "$dest")" "$tmp"
 
 # `if`, never `jq ... && mv` alone: set -e ignores a non-final member of an
 # && list, so a jq that dies mid-merge would report success.
-if ! { jq --argjson want "$want" '. * $want' "$dest" >"$tmp" && mv "$tmp" "$dest"; }; then
+if ! { jq --argjson want "$want" "$merge"' merge($want)' "$dest" >"$tmp" && mv "$tmp" "$dest"; }; then
   rm -f "$tmp"
   fail settings "jq could not rewrite ${dest/#$HOME/\~} -- it was left as it was"
   exit 1

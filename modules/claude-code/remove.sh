@@ -48,7 +48,10 @@ fi
 if ! stripped=$(jq --argjson want "$want" '
   def leaves($p): to_entries[] | ($p + [.key]) as $q | if (.value|type) == "object" then (.value|leaves($q)) else $q end;
   def objs($p):   to_entries[] | ($p + [.key]) as $q | if (.value|type) == "object" then $q, (.value|objs($q)) else empty end;
-  reduce ($want | leaves([])) as $p (.; if getpath($p) == ($want|getpath($p)) then delpaths([$p]) else . end)
+  def set: type == "array" and all(type == "string");
+  reduce ($want | leaves([])) as $p (.; ($want|getpath($p)) as $w
+    | if ($w|set) and (getpath($p)|type) == "array" then (getpath($p) - $w) as $rest | if $rest == [] then delpaths([$p]) else setpath($p; $rest) end
+      elif getpath($p) == $w then delpaths([$p]) else . end)
   | reduce ([$want | objs([])] | sort_by(length) | reverse | .[]) as $p (.; if getpath($p) == {} then delpaths([$p]) else . end)
 ' "$dest"); then
   warn 'left alone' "${dest/#$HOME/\~} -- jq could not rewrite it"

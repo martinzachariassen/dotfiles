@@ -40,13 +40,21 @@ module keeps its own list in the same shape for `swift-lsp`, and
 
 ```mermaid
 flowchart LR
-  D["data/settings.json<br/>the keys this module manages"] --> J["jq '. * $want'<br/>recursive merge"]
+  D["data/settings.json<br/>the keys this module manages"] --> J["jq merge<br/>recursive; string lists joined"]
   U["~/.claude/settings.json<br/>yours"] --> J
   J --> R["~/.claude/settings.json<br/>your keys + ours"]
 ```
 
 A recursive merge, so every key this module does not name survives — including
 `.permissions.allow`, where an "Always allow" click lands.
+
+**A list of strings is a set.** `.permissions.ask` and `.permissions.deny` are
+lists you add to as well, so apply adds the rules it is missing beside yours,
+doctor asks only that every one of ours is there, and remove takes out ours
+and leaves yours. A rule you wrote that is identical to one of ours goes with
+them: without a state file the two cannot be told apart. Any other list, such
+as `hooks.PreToolUse`, is one value and is replaced whole, so a changed hook is
+not added twice.
 
 Two rules keep that honest:
 
@@ -69,7 +77,22 @@ the data file changes nothing.
 
 The current set lives in [`data/settings.json`](data/settings.json): the status
 line, theme, output style, cleanup period, spinner tips, notification toggles,
-`permissions.defaultMode`, Remote Control at startup and the `git-guard` hook.
+`permissions.defaultMode`, Remote Control at startup, the `git-guard` hook,
+and the install guard below.
+
+### Installs ask first
+
+Most packages that turn up on a machine were installed in passing, and a
+growing share by Claude Code itself. So `permissions.ask` names every install
+command (`npm install`, `npx`, `pip install`, `uv tool install`,
+`brew install`, `cargo install`, `code --install-extension`,
+`claude mcp add` and the rest): Claude Code stops and asks before each one,
+in auto mode too. `permissions.disableBypassPermissionsMode` takes away
+`--dangerously-skip-permissions`, which is how the 2025 nx worm turned
+installed AI CLIs against their owners. `permissions.deny` keeps Claude's
+`Read` tool out of `~/.npmrc`. A shell command can still read that file;
+these rules are not a sandbox
+([why](../../docs/design.md#why-do-installs-ask-instead-of-being-denied)).
 Add one there and all three hooks pick it up — there is no second list to
 update, and no count here to go stale.
 
@@ -181,7 +204,7 @@ whether the sign-in check speaks.
   invisible — a broken `statusLine` renders nothing, a changed theme says
   nothing at all — so `doctor.sh` compares **every** managed leaf rather than
   sampling. That is only fair because `apply.sh` manages no key Claude Code
-  writes back.
+  writes back, and a permission rule you add yourself is never drift.
 - **Claude Code can authenticate**, unless `auth_check = false`.
 - **Every plugin in `data/claude-plugins` is installed at user scope.** Without
   the `claude` CLI it is not checked, and not called green either.
