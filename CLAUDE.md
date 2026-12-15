@@ -42,8 +42,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - **A file the user owns is edited key by key, and given back the same way.**
   This covers `~/.claude/settings.json`, and the `enabled` array in
   `config.toml`. Take back only what still holds exactly what was written.
-  A list of strings in such a file is a set: ours join the user's, and leave
-  alone. Never rewrite such a file wholesale.
+  A list of strings in such a file is a set: ours join the user's, and only
+  ours are taken back. Never rewrite such a file wholesale.
 - **Derive, never record.** There is no state file. Uninstall is the orphan
   scan with nothing enabled.
 - **Dry run and real run print the same words.** Announce intent before acting.

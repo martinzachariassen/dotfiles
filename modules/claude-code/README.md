@@ -65,8 +65,9 @@ Two rules keep that honest:
   version goes stale on the next release.
 - **Take back only what is still ours.** `remove.sh` walks the managed *leaves*
   — `.permissions.defaultMode` is ours, `.permissions` as a whole is not —
-  deletes each one still holding exactly what apply wrote, then prunes only the
-  objects this module itself emptied, deepest first. Anything you changed since
+  deletes each one still holding exactly what apply wrote, takes our rules out
+  of each list of strings, then prunes only the objects this module itself
+  emptied, deepest first. Anything you changed since
   stands. The file is never rewritten wholesale and never deleted.
 
 `statusLine.command` has to be absolute, so each hook replaces the `~/` value in
@@ -79,22 +80,25 @@ The current set lives in [`data/settings.json`](data/settings.json): the status
 line, theme, output style, cleanup period, spinner tips, notification toggles,
 `permissions.defaultMode`, Remote Control at startup, the `git-guard` hook,
 and the install guard below.
+Add one there and all three hooks pick it up — there is no second list to
+update, and no count here to go stale.
 
 ### Installs ask first
 
 Most packages that turn up on a machine were installed in passing, and a
-growing share by Claude Code itself. So `permissions.ask` names every install
-command (`npm install`, `npx`, `pip install`, `uv tool install`,
+growing share by Claude Code itself. So `permissions.ask` names the common
+install commands and the aliases they hide behind (`npm install`, `npx`,
+`pip install`, `python -m pip install`, `uv tool install`, `uvx`,
 `brew install`, `cargo install`, `code --install-extension`,
 `claude mcp add` and the rest): Claude Code stops and asks before each one,
-in auto mode too. `permissions.disableBypassPermissionsMode` takes away
+in auto mode too. A rule matches the command as written, so
+`npm -g install` or a full path to `brew` gets past it. `permissions.disableBypassPermissionsMode` takes away
 `--dangerously-skip-permissions`, which is how the 2025 nx worm turned
 installed AI CLIs against their owners. `permissions.deny` keeps Claude's
-`Read` tool out of `~/.npmrc`. A shell command can still read that file;
-these rules are not a sandbox
+`Read` tool out of `~/.npmrc`, and out of the shell commands Claude Code can
+read, such as `cat`; a script that opens the file itself still gets in.
+These rules are not a sandbox
 ([why](../../docs/design.md#why-do-installs-ask-instead-of-being-denied)).
-Add one there and all three hooks pick it up — there is no second list to
-update, and no count here to go stale.
 
 ### Three hooks, one data file
 
@@ -102,12 +106,12 @@ update, and no count here to go stale.
 flowchart TD
   DATA["data/settings.json"] --> A["apply.sh — merge in"]
   DATA --> C["doctor.sh — compare every managed leaf"]
-  DATA --> R["remove.sh — delete the leaves still matching"]
+  DATA --> R["remove.sh — delete the leaves still matching, and our rules"]
 ```
 
 `tests/contract.bats` pins that all three derive `$want` from the data file with
-the same line, and that `doctor.sh` and `remove.sh` share one definition of
-"leaf". A drifted definition would let `doctor` call a machine clean that
+the same line, that `doctor.sh` and `remove.sh` share one definition of
+"leaf", and that all three share one of "set". A drifted definition would let `doctor` call a machine clean that
 `remove` would then not clean up.
 
 All three hooks also ask `jq -r type` rather than `jq -e .` before touching the
@@ -267,8 +271,8 @@ plugin itself.
   destination, so a `settings.json` you kept at `0644` came back private after
   every apply.
 - **`.hooks.PreToolUse` is one leaf.** A leaf stops at the first non-object,
-  and `jq '. * $want'` replaces an array rather than joining it, so apply owns
-  the whole `PreToolUse` list. A hook of your own on that event goes in a
+  and a list of objects is not a set, so apply owns the whole `PreToolUse`
+  list. A hook of your own on that event goes in a
   project's `.claude/settings.json`; in this file `doctor` reports it as drift
   and the next apply overwrites it.
 - **`if`, never `jq … && mv`.** `set -e` ignores a non-final member of an `&&`

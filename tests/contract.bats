@@ -328,6 +328,8 @@ EOF
   done
   [ "$(grep 'def leaves' "$dir/doctor.sh" | tr -d ' ')" \
     = "$(grep 'def leaves' "$dir/remove.sh" | tr -d ' ')" ]
+  [ "$(grep -o 'def set:[^;]*;' "$dir/apply.sh")" = "$(grep -o 'def set:[^;]*;' "$dir/doctor.sh")" ]
+  [ "$(grep -o 'def set:[^;]*;' "$dir/doctor.sh")" = "$(grep -o 'def set:[^;]*;' "$dir/remove.sh")" ]
 
   local hook
   for hook in apply.sh doctor.sh remove.sh; do

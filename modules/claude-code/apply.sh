@@ -39,7 +39,8 @@ else
 fi
 
 # A list of strings is a set the user adds to (permission rules): ours go in beside theirs, never over them.
-merge='def merge($b): if type == "object" and ($b|type) == "object" then reduce ($b|keys_unsorted[]) as $k (.; .[$k] |= merge($b[$k])) elif type == "array" and ($b|type) == "array" and ($b|all(type == "string")) then . + ($b - .) else $b end;'
+merge='def set: type == "array" and all(type == "string");
+def merge($b): if type == "object" and ($b|type) == "object" then reduce ($b|keys_unsorted[]) as $k (.; .[$k] |= merge($b[$k])) elif type == "array" and ($b|set) then . + ($b - .) else $b end;'
 
 # `jq -r type`, not `jq -e .`: -e reports `null` and `false` as unparseable.
 kind=object

@@ -57,7 +57,7 @@ if ! stripped=$(jq --argjson want "$want" '
   warn 'left alone' "${dest/#$HOME/\~} -- jq could not rewrite it"
   exit "$DOT_STATUS_WARN"
 fi
-if [[ $(jq -S . <<<"$stripped") == $(jq -S . "$dest") ]]; then exit 0; fi
+if [[ $(jq -S . <<<"$stripped") == "$(jq -S . "$dest")" ]]; then exit 0; fi
 
 if [[ $DOT_DRY_RUN == 1 ]]; then
   info remove "this module's keys from ~/.claude/settings.json"

@@ -228,7 +228,8 @@ only, and the backup tree is never removed.
 
 Where the repo must touch a file you own, it does so key-by-key and gives it
 back the same way. `~/.claude/settings.json` is merged into with `jq`, and only
-the leaves still holding exactly what was written are ever taken back.
+the leaves still holding exactly what was written are ever taken back. A list
+of strings is a set: our rules join yours, and only ours leave.
 `config.toml` is the same trade: `dot add` and `dot remove` splice one line
 into one array and copy every other byte through, comments and spacing
 included.

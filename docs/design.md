@@ -136,7 +136,9 @@ away. So the wizard writes it once, through `dot config --init` or the first
 change a single line in the `enabled` array and copy every other byte through.
 If you have reformatted that array by hand, they refuse rather than guess.
 The same rule covers `~/.claude/settings.json`: keys go in one by one and are
-taken back only if they still hold exactly what was written. More in
+taken back only if they still hold exactly what was written. A list of
+strings, such as the permission rules, is a set: ours join yours, and only
+ours are taken back. More in
 [architecture.md](architecture.md#your-files-stay-yours).
 
 ## Why does the wizard ask for a GitHub username?
