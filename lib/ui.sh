@@ -3,7 +3,7 @@
 # Settled at source time, the last moment stdout is still the terminal.
 if [[ ${DOT_COLOR:-} == 1 ]]; then
   __ui_colour=1
-elif [[ ${DOT_COLOR:-} == 0 || -n ${NO_COLOR:-} || ! -t 1 ]]; then
+elif [[ ${DOT_COLOR:-} == 0 || -n ${NO_COLOR:-} || ! -t 1 || ${TERM:-} == dumb ]]; then
   __ui_colour=0
 else
   __ui_colour=1
@@ -42,7 +42,7 @@ unset __ui_locale
 # driver that owns the terminal ever draws.
 if [[ ${DOT_PROGRESS:-} == 1 ]]; then
   __UI_LIVE=1
-elif [[ ${DOT_PROGRESS:-} == 0 || ! -t 1 ]]; then
+elif [[ ${DOT_PROGRESS:-} == 0 || ! -t 1 || ${TERM:-} == dumb ]]; then
   __UI_LIVE=0
 else
   __UI_LIVE=1
@@ -59,9 +59,14 @@ elif [[ -n ${COLUMNS:-} ]]; then
 else
   __UI_COLS=$(tput cols 2>/dev/null) || __UI_COLS=80
 fi
-[[ $__UI_COLS =~ ^[0-9]+$ ]] || __UI_COLS=80
+[[ $__UI_COLS =~ ^[0-9]{1,4}$ ]] || __UI_COLS=80
+__UI_COLS=$((10#$__UI_COLS))
 ((__UI_COLS >= 40)) || __UI_COLS=40
 ((__UI_COLS <= 100)) || __UI_COLS=100
+
+# `read -t 0` returns at once without reading, so 0 would spin forever.
+__UI_BEAT=${DOT_UI_HEARTBEAT:-15}
+[[ $__UI_BEAT =~ ^[1-9][0-9]{0,3}$ ]] || __UI_BEAT=15
 
 __UI_LABEL_W=12
 __UI_GROUP_W=14
@@ -155,6 +160,8 @@ __ui_render() {
   fi
 }
 
+ui_cell() { printf '%-*s' "$1" "$2"; }
+
 say() { __ui_line say "$@"; }
 dim() { __ui_line dim "$@"; }
 ok() { __ui_line ok "$@"; }
@@ -178,6 +185,14 @@ heading() {
   if [[ $tone == warn ]]; then colour=$__C_YELLOW$__C_BOLD; fi
 
   n=$((__UI_COLS - ${#left} - ${#right}))
+  if ((n < 1)) && [[ -n $right ]]; then
+    right=" $(__ui_fit "${right:1}" $((__UI_COLS - ${#left} - 2)))"
+    n=$((__UI_COLS - ${#left} - ${#right}))
+  fi
+  if ((n < 1)); then
+    left="$__G_RULE$__G_RULE $(__ui_fit "$title" $((__UI_COLS - 5 - ${#right}))) "
+    n=$((__UI_COLS - ${#left} - ${#right}))
+  fi
   ((n > 0)) || n=1
   printf -v fill '%*s' "$n" ''
   fill=${fill// /$__G_RULE}
@@ -235,7 +250,7 @@ __ui_quoted() {
 }
 
 ui_quote() {
-  local line='' chunk status idle=0 beat=${DOT_UI_HEARTBEAT:-15}
+  local line='' chunk status idle=0 beat=$__UI_BEAT
   while true; do
     chunk=''
     # `read -t` sits in an `if` so set -e survives a timeout; `chunk` accumulates
@@ -509,7 +524,7 @@ ui_group() {
   while IFS= read -r line; do
     if [[ $line != "$__UI_RS"* ]]; then
       if [[ -n $line ]]; then
-        detail+=("raw$__UI_FS$__UI_FS$line")
+        detail+=("raw$__UI_FS$__UI_FS${line//$'\t'/  }")
         raw=1
       fi
       continue

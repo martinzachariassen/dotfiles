@@ -326,9 +326,10 @@ bar. The line is a frame: a whole line tagged with an escape sequence that draws
 nothing, moved over by the next with a cursor-up. Whole lines keep their place in
 the transcript's line-buffered stream, and the transcript's `sed` drops any line
 carrying the tag, so the log holds the `installed` line and never the frames.
-Without a terminal, or with `DOT_PROGRESS=0`, there are no frames; a
-`no output for 45s -- still running` line comes every `DOT_UI_HEARTBEAT`
-seconds (15 by default) instead.
+Without a terminal, with `TERM=dumb`, or with `DOT_PROGRESS=0`, there are no
+frames; a `no output for 45s -- still running` line comes every
+`DOT_UI_HEARTBEAT` seconds instead: a whole number, 15 when unset or anything
+else.
 
 In `dot doctor` a module that reports nothing wrong collapses to one line naming
 the checks that passed. One that does expands, showing only what needs
@@ -380,7 +381,9 @@ off; a locale that is not UTF-8, or `DOT_ASCII=1`, falls back to ASCII markers
 of the same width. `dot --help` lists all of these, with the enabled modules.
 One more is left out of it: `DOT_COLOR=1` or `DOT_COLOR=0` forces colour on or
 off, over both `NO_COLOR` and the check for a terminal. Without it, colour is
-on only when stdout is a terminal and `NO_COLOR` is unset.
+on only when stdout is a terminal, `TERM` is not `dumb` and `NO_COLOR` is
+unset. `DOT_COLUMNS` is read as a decimal width and clamped to 40..100; a
+heading too long for it shortens its note, then its title.
 
 ## Records
 
