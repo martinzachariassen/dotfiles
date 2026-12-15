@@ -32,7 +32,7 @@ says which build that resolved to, with checksums. `apply.sh` runs
 `mise install --locked`, so a fresh machine gets exactly the runtimes this one
 has, and a tool missing from the lock fails instead of resolving on the spot.
 It first reads `mise.lock` against `~/.local/share/mise/installs`, and when
-every pinned runtime is already there it says `10 runtimes match mise.lock`
+every pinned runtime is already there it says `11 runtimes match mise.lock`
 and runs nothing.
 
 Moving to newer versions is deliberate, and lands as a diff to commit:
@@ -63,6 +63,16 @@ says so. If `~/.npmrc` is a link of your own, the line goes into the file it
 points to. Never put a token in it by hand either; use
 `//registry.npmjs.org/:_authToken=${NPM_TOKEN}` and `op run`. This module does
 not install uv; `uv.toml` waits for the day you do.
+
+### Dependency install scripts do not run
+
+`config.toml` pins npm on its own, ahead of the one bundled with Node, because
+npm 12 is the first that skips the `preinstall`, `install` and `postinstall`
+scripts of dependencies, and `prepare` for one from git or a file, unless they
+are approved. That is where every npm worm
+of 2025-26 ran. A project's own scripts still run, so `prepare` and
+`prepublishOnly` keep working. Approving one dependency is
+[a how-to](../../docs/how-to.md#let-a-dependency-run-its-install-script).
 
 ## Files
 

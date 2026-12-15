@@ -181,7 +181,8 @@ hours or days. A package manager that only takes releases older than seven
 days would have installed none of them. So `dev-cli` sets the release age for
 npm (`min-release-age=7` in `~/.npmrc`), pip (`PIP_UPLOADED_PRIOR_TO=P7D`
 from mise's environment), uv (`exclude-newer = "7 days"`) and bun
-(`minimumReleaseAge`). It covers installs Claude Code runs on your behalf
+(`minimumReleaseAge`), and pins npm 12, which skips dependency install scripts
+until they are approved. It covers installs Claude Code runs on your behalf
 too, which is where most new packages arrive from. The cost is a week's wait
 for a fix; [how-to.md](how-to.md#install-a-package-released-this-week) is the
 way past it for one install.

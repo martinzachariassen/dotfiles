@@ -100,6 +100,19 @@ bun add --minimum-release-age 0 <package>
 To lift it for good, set your own value in `~/.npmrc`; `dot apply` keeps it
 and says so.
 
+## Let a dependency run its install script
+
+npm 12 skips dependency install scripts and ends the install with a list of
+the packages it skipped. Review the package, then:
+
+```sh
+npm install-scripts approve <package>            # in a project: pinned in package.json
+npm rebuild <package>                            # run the scripts it skipped
+npm install -g --allow-scripts=<package> <tool>  # a global install
+```
+
+Approving only records the choice; the skipped scripts run on `npm rebuild`.
+
 ## Add a package to an existing module
 
 1. Add one line to `modules/<name>/Brewfile`: `brew "<formula>"` or
