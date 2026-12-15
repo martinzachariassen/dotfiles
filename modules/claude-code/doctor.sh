@@ -20,8 +20,9 @@ elif [[ $(jq -r 'type' "$dest" 2>/dev/null) != object ]]; then
 else
   drift=$(jq -r --argjson want "$want" '
     def leaves($p): to_entries[] | ($p + [.key]) as $q | if (.value|type) == "object" then (.value|leaves($q)) else $q end;
-    . as $have | $want | leaves([]) | . as $p
-    | select(($have|getpath($p)) != ($want|getpath($p))) | $p | join(".")' "$dest")
+    def set: type == "array" and all(type == "string");
+    . as $have | $want | leaves([]) | . as $p | ($want|getpath($p)) as $w | ($have|getpath($p)) as $h
+    | select(if ($w|set) then ($h|type) != "array" or ($w - $h) != [] else $h != $w end) | $p | join(".")' "$dest")
 
   if [[ -z $drift ]]; then
     ok settings 'every managed key matches data/settings.json'

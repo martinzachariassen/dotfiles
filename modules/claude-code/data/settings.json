@@ -1,6 +1,49 @@
 {
   "permissions": {
-    "defaultMode": "auto"
+    "defaultMode": "auto",
+    "disableBypassPermissionsMode": "disable",
+    "ask": [
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(npm add *)",
+      "Bash(npx *)",
+      "Bash(npm exec *)",
+      "Bash(npm x *)",
+      "Bash(pnpm add *)",
+      "Bash(pnpm dlx *)",
+      "Bash(pnpx *)",
+      "Bash(yarn add *)",
+      "Bash(yarn dlx *)",
+      "Bash(bun add *)",
+      "Bash(bunx *)",
+      "Bash(bun x *)",
+      "Bash(pip install *)",
+      "Bash(pip3 install *)",
+      "Bash(python -m pip install *)",
+      "Bash(python3 -m pip install *)",
+      "Bash(uv add *)",
+      "Bash(uv pip install *)",
+      "Bash(uv tool install *)",
+      "Bash(uvx *)",
+      "Bash(uv tool run *)",
+      "Bash(pipx install *)",
+      "Bash(pipx run *)",
+      "Bash(brew install *)",
+      "Bash(brew tap *)",
+      "Bash(cargo install *)",
+      "Bash(go install *)",
+      "Bash(gem install *)",
+      "Bash(mise use *)",
+      "Bash(code --install-extension *)",
+      "Bash(gh extension install *)",
+      "Bash(claude mcp add *)",
+      "Bash(claude mcp add-json *)",
+      "Bash(claude plugin install *)",
+      "Bash(claude plugin marketplace add *)"
+    ],
+    "deny": [
+      "Read(~/.npmrc)"
+    ]
   },
   "cleanupPeriodDays": 7,
   "statusLine": {

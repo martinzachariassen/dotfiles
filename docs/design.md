@@ -23,7 +23,8 @@ is the reasoning behind them.
 [Why no dependencies?](#why-can-modules-not-depend-on-each-other) ·
 [Why does remove keep packages?](#why-does-dot-remove-keep-the-packages) ·
 [Why does apply not upgrade?](#why-does-dot-apply-never-upgrade-anything) ·
-[Why wait a week for new releases?](#why-does-a-new-package-release-wait-a-week)
+[Why wait a week for new releases?](#why-does-a-new-package-release-wait-a-week) ·
+[Why do installs ask?](#why-do-installs-ask-instead-of-being-denied)
 
 **Checks**
 [Why does doctor never write?](#why-does-doctor-never-write) ·
@@ -136,7 +137,9 @@ away. So the wizard writes it once, through `dot config --init` or the first
 change a single line in the `enabled` array and copy every other byte through.
 If you have reformatted that array by hand, they refuse rather than guess.
 The same rule covers `~/.claude/settings.json`: keys go in one by one and are
-taken back only if they still hold exactly what was written. More in
+taken back only if they still hold exactly what was written. A list of
+strings, such as the permission rules, is a set: ours join yours, and only
+ours are taken back. More in
 [architecture.md](architecture.md#your-files-stay-yours).
 
 ## Why does the wizard ask for a GitHub username?
@@ -190,6 +193,20 @@ way past it for one install.
 `~/.npmrc` is edited a line at a time and never linked: `npm login` writes its
 token into that file, and through a link the token would land in the repo.
 More in [dev-cli](../modules/dev-cli/README.md#new-releases-wait-a-week).
+
+## Why do installs ask instead of being denied?
+
+*(2026-12-15)* Claude Code installs packages in passing, and each one stays on
+the machine long after the task that needed it. A `deny` rule would make every
+install a dead end, so Claude would route round it with `python -m pip` or a
+`curl`, which no rule names. Claude Code's own docs say that permission rules
+are not a security boundary. An `ask` rule stops at the moment that matters and
+leaves the decision with you, and in auto mode it still prompts. Bypass mode
+is turned off outright, because it is the one switch that silences all of
+this. The sandbox is left off for now: it blocks writes outside the working
+directory, which `dot apply` and `brew` both need, and it wants a trial on
+real work before it is turned on for every session. More in
+[claude-code](../modules/claude-code/README.md#installs-ask-first).
 
 ## Why does doctor never write?
 

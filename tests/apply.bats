@@ -301,6 +301,19 @@ null" ]
   [ "$(cat "$HOME/.claude/settings.json")" = '{"model":"mine","theme":"dark"}' ]
 }
 
+@test "claude-code: remove.sh leaves a settings.json with lists of its own alone, silently" {
+  mkdir -p "$HOME/.claude"
+  printf '{"permissions":{"allow":["Bash(ls *)"],"ask":[]},"a":[1]}\n' >"$HOME/.claude/settings.json"
+  local before
+  before=$(home_snapshot)
+
+  run_hook "$DOT_ROOT/modules/claude-code" remove.sh
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ "$before" = "$(home_snapshot)" ]
+  [ "$(cat "$HOME/.claude/settings.json")" = '{"permissions":{"allow":["Bash(ls *)"],"ask":[]},"a":[1]}' ]
+}
+
 @test "claude-code: remove.sh is silent on a foreign settings.json it cannot read" {
   mkdir -p "$HOME/.claude"
   printf '[]\n' >"$HOME/.claude/settings.json"
@@ -325,4 +338,64 @@ null" ]
   [ "$status" -eq 0 ]
   says removed "this module's keys"
   [ "$(jq -c . "$HOME/.claude/settings.json")" = '{"theirs":1}' ]
+}
+
+@test "claude-code: permission rules join the user's own, and remove takes back only ours" {
+  with_signed_in
+  linked_statusline
+  with_plugins context7@claude-plugins-official
+  printf '%s\n' '{"permissions":{"ask":["Bash(rm *)"],"deny":["Read(~/.secret)"]}}' \
+    >"$HOME/.claude/settings.json"
+
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  [ "$status" -eq 0 ]
+  run jq -r '.permissions.ask | index("Bash(rm *)"), index("Bash(npm install *)")' "$HOME/.claude/settings.json"
+  [ "${lines[0]}" = 0 ]
+  [ "${lines[1]}" != null ]
+  [ "$(jq -r '.permissions.deny | sort | join(" ")' "$HOME/.claude/settings.json")" = "Read(~/.npmrc) Read(~/.secret)" ]
+
+  run_hook "$DOT_ROOT/modules/claude-code" doctor.sh
+  [ "$status" -eq 0 ]
+
+  run_hook "$DOT_ROOT/modules/claude-code" remove.sh
+  [ "$(jq -c '.permissions | {ask, deny}' "$HOME/.claude/settings.json")" = '{"ask":["Bash(rm *)"],"deny":["Read(~/.secret)"]}' ]
+}
+
+@test "claude-code: a rule of ours added a second time is not added twice" {
+  with_signed_in
+  mkdir -p "$HOME/.claude"
+  printf '{}\n' >"$HOME/.claude/settings.json"
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  local first
+  first=$(cat "$HOME/.claude/settings.json")
+
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  [ "$first" = "$(cat "$HOME/.claude/settings.json")" ]
+  [ "$(jq '.permissions.ask | length' "$HOME/.claude/settings.json")" = "$(jq '.permissions.ask | unique | length' "$HOME/.claude/settings.json")" ]
+}
+
+@test "claude-code doctor reports a permission rule of ours the user took out" {
+  with_signed_in
+  mkdir -p "$HOME/.claude"
+  printf '{}\n' >"$HOME/.claude/settings.json"
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+
+  local tmp="$HOME/.claude/x"
+  jq '.permissions.ask -= ["Bash(brew install *)"] | .permissions.ask += ["Bash(mine *)"]' "$HOME/.claude/settings.json" >"$tmp"
+  mv "$tmp" "$HOME/.claude/settings.json"
+
+  run_hook "$DOT_ROOT/modules/claude-code" doctor.sh
+  [ "$status" -ne 0 ]
+  [[ $output == *".permissions.ask differs"* ]]
+}
+
+@test "claude-code: a list of objects is still replaced whole, so a changed hook is not doubled" {
+  with_signed_in
+  mkdir -p "$HOME/.claude"
+  printf '%s\n' '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"old"}]}]}}' \
+    >"$HOME/.claude/settings.json"
+
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  [ "$(jq '.hooks.PreToolUse | length' "$HOME/.claude/settings.json")" = 1 ]
+  [[ $(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$HOME/.claude/settings.json") == *git-guard.sh ]]
 }
