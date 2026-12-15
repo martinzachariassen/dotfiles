@@ -41,7 +41,7 @@ teardown() { teardown_sandbox; }
   [ "$output" = "fallback" ]
 }
 
-@test "get: a value containing a colon survives the YAML round trip" {
+@test "get: a value containing a colon survives the round trip" {
   printf 'note = "time: 10:30"\n' >"$DOT_CONFIG"
   run cfg_get 'note'
   [ "$output" = "time: 10:30" ]
@@ -51,6 +51,39 @@ teardown() { teardown_sandbox; }
   printf 'note = ""\n' >"$DOT_CONFIG"
   run cfg_get 'note' 'fallback'
   [ "$output" = "" ]
+}
+
+@test "get: a character beyond the BMP reads back as itself, not as an escape" {
+  printf 'note = "Ada \xf0\x9f\x98\x80"\n' >"$DOT_CONFIG"
+  run cfg_get 'note'
+  [ "$output" = $'Ada \xf0\x9f\x98\x80' ]
+}
+
+@test "get: a literal backslash-t stays two characters" {
+  printf 'note = '"'"'C:\\temp\\new'"'"'\n' >"$DOT_CONFIG"
+  run cfg_get 'note'
+  [ "$output" = 'C:\temp\new' ]
+}
+
+@test "get: escapes in a TOML string read back as the characters they stand for" {
+  printf 'note = "a\\tb\\u00e5\\"c\\\\"\n' >"$DOT_CONFIG"
+  run cfg_get 'note'
+  [ "$output" = $'a\tb\xc3\xa5"c\\' ]
+}
+
+@test "get: numbers and booleans read back bare" {
+  printf 'n = 3\nb = true\n' >"$DOT_CONFIG"
+  [ "$(cfg_get n)" = 3 ]
+  [ "$(cfg_get b)" = true ]
+}
+
+@test "list: an element with a quote, a comma or an emoji is one element" {
+  printf 'x = ["a\\"b", "c, d", "e \xf0\x9f\x98\x80"]\n' >"$DOT_CONFIG"
+  run cfg_list 'x'
+  [ "${#lines[@]}" -eq 3 ]
+  [ "${lines[0]}" = 'a"b' ]
+  [ "${lines[1]}" = 'c, d' ]
+  [ "${lines[2]}" = $'e \xf0\x9f\x98\x80' ]
 }
 
 @test "list: reads an array one element per line" {

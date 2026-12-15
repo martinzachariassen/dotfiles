@@ -53,6 +53,13 @@ gitcfg() { git config --file "$DEST" --get "$1"; }
   [ "$(gitcfg user.email)" = 'ada@example.com' ]
 }
 
+@test "identity: a name with an emoji reaches git as itself" {
+  with_config $'Ada \xf0\x9f\x98\x80' 'ada@example.com'
+  apply
+  [ "$status" -eq 0 ]
+  [ "$(gitcfg user.name)" = $'Ada \xf0\x9f\x98\x80' ]
+}
+
 @test "identity: a name containing # and a quote survives git's parser" {
   with_config 'Martin # "Zach" \ Z' 'm@example.com'
   apply

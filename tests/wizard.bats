@@ -308,6 +308,7 @@ EOF
   run wizard_run < <(printf 'ada\ny\n')
   [ "$status" -eq 0 ]
   grep -qxF 'name  = "Åse Ø 😀"' "$DOT_CONFIG"
+  [ "$(cfg_get 'user.name')" = "Åse Ø 😀" ]
 }
 
 @test "identity: quotes, backslash and # in a name survive the round trip" {

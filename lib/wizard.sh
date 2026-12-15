@@ -106,15 +106,10 @@ __wizard_fetch() {
 }
 
 __wizard_str() {
-  local v=$1
-  [[ $v == null ]] && v='""'
-  [[ $v == '"'*'"' ]] || return 1
-  v=${v:1:${#v}-2}
-  v=${v//\\\\/$'\x01'}
-  v=${v//\\\"/\"}
-  v=${v//\\\//\/}
-  v=$(sed -E 's/\\(u[0-9a-fA-F]{4}|[bfnrt])/ /g' <<<"$v" | tr -s ' ')
-  v=${v//$'\x01'/\\}
+  local v
+  v=$(__cfg_json_str "$1")
+  v=${v//[[:cntrl:]]/ }
+  v=$(tr -s ' ' <<<"$v")
   v=${v#"${v%%[! ]*}"}
   v=${v%"${v##*[! ]}"}
   printf '%s\n' "$v"
@@ -123,23 +118,15 @@ __wizard_str() {
 __wizard_json() {
   local raw
   raw=$(dasel -i json -o json "$2" <<<"$1" 2>/dev/null) || return 1
-  case $raw in
-    '"'* | null) __wizard_str "$raw" ;;
-    *) printf '%s\n' "$raw" ;;
-  esac
+  __wizard_str "$raw"
 }
 
 __wizard_json_list() {
   local raw line
   raw=$(dasel -i json -o json "$2" <<<"$1" 2>/dev/null) || return 1
   while IFS= read -r line; do
-    line=${line#"${line%%[! ]*}"}
-    line=${line%,}
-    case $line in
-      '[' | ']' | '[]') ;;
-      *) __wizard_str "$line" || return 1 ;;
-    esac
-  done <<<"$raw"
+    __wizard_str "$line"
+  done < <(__cfg_json_each "$raw")
 }
 
 __wizard_login_ok() {

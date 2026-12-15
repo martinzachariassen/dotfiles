@@ -4,21 +4,44 @@ cfg_exists() { [[ -f $DOT_CONFIG ]]; }
 
 DOT_CONFIG_SCHEMA=1
 
-# Only "" and '' are undone: a \t rule would corrupt literal backslashes.
-__cfg_unquote() {
-  local v=$1
+# dasel escapes every control byte, so a raw \x01 cannot be in the input.
+__cfg_json_str() {
+  local v=$1 c
   case $v in
-    "'"*"'")
-      v=${v:1:${#v}-2}
-      v=${v//\'\'/\'}
-      ;;
-    '"'*'"')
-      v=${v:1:${#v}-2}
-      v=${v//\\\"/\"}
-      v=${v//\\\\/\\}
+    null) return 0 ;;
+    '"'*'"') ;;
+    *)
+      printf '%s\n' "$v"
+      return 0
       ;;
   esac
+  v=${v:1:${#v}-2}
+  v=${v//\\\\/$'\x01'}
+  v=${v//\\\"/\"}
+  v=${v//\\\//\/}
+  v=${v//\\b/$'\b'}
+  v=${v//\\f/$'\f'}
+  v=${v//\\n/$'\n'}
+  v=${v//\\r/$'\r'}
+  v=${v//\\t/$'\t'}
+  while [[ $v =~ \\u([0-9a-fA-F]{4}) ]]; do
+    printf -v c '%b' "\\u${BASH_REMATCH[1]}"
+    v=${v//"${BASH_REMATCH[0]}"/$c}
+  done
+  v=${v//$'\x01'/\\}
   printf '%s\n' "$v"
+}
+
+__cfg_json_each() {
+  local line
+  while IFS= read -r line; do
+    line=${line#"${line%%[! ]*}"}
+    line=${line%,}
+    case $line in
+      '[' | ']' | '[]') ;;
+      *) printf '%s\n' "$line" ;;
+    esac
+  done <<<"$1"
 }
 
 toml_get() {
@@ -27,21 +50,21 @@ toml_get() {
     printf '%s\n' "$default"
     return 0
   }
-  if raw=$(dasel -i toml -o yaml "$key" <"$file" 2>/dev/null); then
-    __cfg_unquote "$raw"
+  if raw=$(dasel -i toml -o json "$key" <"$file" 2>/dev/null); then
+    __cfg_json_str "$raw"
   else
     printf '%s\n' "$default"
   fi
 }
 
 toml_list() {
-  local file=$1 key=$2 line
+  local file=$1 key=$2 raw line
   [[ -f $file ]] || return 0
-  dasel -i toml -o yaml "$key" <"$file" 2>/dev/null | while IFS= read -r line; do
-    [[ $line == '[]' ]] && continue
-    line=$(__cfg_unquote "${line#- }")
+  raw=$(dasel -i toml -o json "$key" <"$file" 2>/dev/null) || return 0
+  while IFS= read -r line; do
+    line=$(__cfg_json_str "$line")
     if [[ -n $line ]]; then printf '%s\n' "$line"; fi
-  done
+  done < <(__cfg_json_each "$raw")
 }
 
 cfg_get() { toml_get "$DOT_CONFIG" "$1" "${2:-}"; }
