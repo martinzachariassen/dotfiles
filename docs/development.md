@@ -70,8 +70,10 @@ else is a hand check, so a doc claim worth keeping is worth a test here.
 ## Writing tests
 
 Every test runs against a throwaway `$HOME` from `setup_sandbox`, with
-`XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `DOT_RUN_ID` and the tallies pinned; the
-library itself loads from the real checkout. So does `bin/dot`, which is why a
+`XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `DOT_RUN_ID` and the tallies pinned, and
+a `brew` that answers yes to everything and logs to `$DOT_TMP/brew-calls`
+first on `PATH` and in `DOT_BREW_BIN`; the library itself loads from the real
+checkout. So does `bin/dot`, which is why a
 tool that reaches outside `$HOME` — `brew`, `defaults`, `mise`, `git` — is
 shadowed by a stub on `PATH` rather than skipped. That is what makes an
 `apply.sh` nobody could run in CI reachable at all, and it keeps `dot apply

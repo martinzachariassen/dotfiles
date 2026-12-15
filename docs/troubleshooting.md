@@ -436,17 +436,16 @@ apart: [the link engine](architecture.md#the-link-engine).
 ```
 ▲ orphans        <module> is not enabled, and left these links:
       ~/<path>
-      rm them -- then undo the rest, which no verb does for you:
-      DOT_ROOT=<checkout> bash <checkout>/modules/<module>/remove.sh
-  Add DOT_DRY_RUN=1 to any of those to see what it would do first.
+      dot remove <module> -- unlinks them and runs its remove.sh
+  Add --dry-run to see what it would do first.
 ```
 
 The module was taken out of `enabled` by hand, so its links and its
 `remove.sh` never ran. `dot remove <module>` finishes the job, links and hook
-together, even for a module no longer in the list; preview it with
-`--dry-run`. A module with no `remove.sh` says
-`rm them; <module> leaves nothing else behind.` instead. The last line comes
-once, after every orphan, when at least one of them has a `remove.sh`.
+together, even for a module no longer in the list. A module with no
+`remove.sh` says `dot remove <module> -- unlinks them; <module> leaves nothing
+else behind.` instead. The last line comes once, after every orphan. Each
+module counts as one warning in the verdict; the exit status stays `0`.
 
 ```
 ▲ orphans        unclaimed -- no module ships these any more:
