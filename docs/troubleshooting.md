@@ -257,11 +257,13 @@ The checkout has no `.git`. Clone it again, or install from the
 `dot doctor` reports the same problems in the `core` group:
 
 ```
-✗ config       is not valid TOML -- see:  taplo check <path to config.toml>
+✗ config       is not valid TOML -- see:  taplo check --no-auto-config <path to config.toml>
 ✗ config       is not valid TOML -- line <n>, column <m>: <what dasel expected>
 ```
 
-Run the `taplo check` command it names; it points at the line. The second
+Run the `taplo check` command it names; it points at the line.
+`--no-auto-config` keeps a `.taplo.toml` in the directory you run it from out
+of the answer. The second
 form is dasel's own error, shown where `taplo` could not run.
 
 ```
@@ -289,7 +291,7 @@ file aside (`dot config --init` refuses to write over it), run
 
 `taplo` crashed instead of answering, so only dasel's own error and the two
 checks above ran. Run
-`taplo check ~/.config/dotfiles/config.toml` by hand to see its error. Why two
+`taplo check --no-auto-config ~/.config/dotfiles/config.toml` by hand to see its error. Why two
 parsers:
 [when it does not parse](configuration.md#when-it-does-not-parse).
 
@@ -332,8 +334,8 @@ by hand and run `dot apply`; a module taken out that way skips its
     config       ~/.config/dotfiles/config.toml
 ```
 
-The edited copy failed `taplo check`, or could not be moved over the old
-file. The config is unchanged and nothing was applied. Check that
+The edited copy failed `taplo check`, did not list (or still listed) the
+module when read back, or could not be moved over the old file. The config is unchanged and nothing was applied. Check that
 `~/.config/dotfiles` is writable, or add the line by hand and run
 `dot apply`.
 

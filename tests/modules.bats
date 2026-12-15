@@ -387,3 +387,10 @@ enable() {
   [ "$status" -eq 0 ]
   [[ $output != *"all linked"* ]]
 }
+
+@test "an unknown name with a space in it is one module, not two" {
+  printf 'schema = 1\n[modules]\nenabled = [\n  "a b",\n]\n' >"$DOT_CONFIG"
+  run modules_require_known
+  [ "$status" -ne 0 ]
+  [[ $output == *"lists 1 module that do"* || $output == *"lists 1 module "* ]]
+}
