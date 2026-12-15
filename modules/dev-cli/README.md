@@ -64,7 +64,8 @@ says so. Never put a token in it by hand either; use
 
 `config.toml` pins npm on its own, ahead of the one bundled with Node, because
 npm 12 is the first that skips the `preinstall`, `install` and `postinstall`
-scripts of dependencies unless they are approved. That is where every npm worm
+scripts of dependencies, and `prepare` for one from git or a file, unless they
+are approved. That is where every npm worm
 of 2025-26 ran. A project's own scripts still run, so `prepare` and
 `prepublishOnly` keep working. Approving one dependency is
 [a how-to](../../docs/how-to.md#let-a-dependency-run-its-install-script).
