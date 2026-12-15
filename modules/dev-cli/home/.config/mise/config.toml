@@ -10,3 +10,7 @@ maven = "latest"
 gradle = "latest"
 just = "latest"
 terraform = "latest"
+
+# Not pip.conf: `pip config set` would write through the link into the repo.
+[env]
+PIP_UPLOADED_PRIOR_TO = "P7D"

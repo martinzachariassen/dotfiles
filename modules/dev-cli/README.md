@@ -51,10 +51,12 @@ until every tool is in the lock.
 
 ### New releases wait a week
 
-npm, uv and bun install only releases at least seven days old, so a
+npm, pip, uv and bun install only releases at least seven days old, so a
 compromised version is usually pulled before it can reach this machine
 ([why](../../docs/design.md#why-does-a-new-package-release-wait-a-week)).
-uv and bun read linked files. npm reads `~/.npmrc`, which `npm login` writes
+uv and bun read linked files. pip reads `PIP_UPLOADED_PRIOR_TO`, which
+`config.toml` sets for every tool mise runs, so the pip of mise's Python waits
+and macOS's own `/usr/bin/pip3` does not. npm reads `~/.npmrc`, which `npm login` writes
 its token into, so that file stays yours: `apply.sh` appends each line of
 `data/npmrc` that is missing, leaves a key you set to another value alone, and
 says so. If `~/.npmrc` is a link of your own, the line goes into the file it
@@ -76,7 +78,7 @@ of 2025-26 ran. A project's own scripts still run, so `prepare` and
 
 | File | Linked to | Holds |
 | --- | --- | --- |
-| `home/.config/mise/config.toml` | `~/.config/mise/config.toml` | the runtimes to track |
+| `home/.config/mise/config.toml` | `~/.config/mise/config.toml` | the runtimes to track, and pip's release age |
 | `home/.config/mise/mise.lock` | `~/.config/mise/mise.lock` | the build each one resolved to, with checksums |
 | `home/.config/uv/uv.toml` | `~/.config/uv/uv.toml` | uv's release age |
 | `home/.bunfig.toml` | `~/.bunfig.toml` | bun's release age, in seconds |

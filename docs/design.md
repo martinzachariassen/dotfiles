@@ -179,9 +179,10 @@ moment you did not choose. So `apply` runs `brew bundle --no-upgrade`.
 script or on import, in a version that was pulled from the registry within
 hours or days. A package manager that only takes releases older than seven
 days would have installed none of them. So `dev-cli` sets the release age for
-npm (`min-release-age=7` in `~/.npmrc`), uv (`exclude-newer = "7 days"`) and
-bun (`minimumReleaseAge`), and pins npm 12, which skips dependency install
-scripts until they are approved. It covers installs Claude Code runs on your behalf
+npm (`min-release-age=7` in `~/.npmrc`), pip (`PIP_UPLOADED_PRIOR_TO=P7D`
+from mise's environment), uv (`exclude-newer = "7 days"`) and bun
+(`minimumReleaseAge`), and pins npm 12, which skips dependency install scripts
+until they are approved. It covers installs Claude Code runs on your behalf
 too, which is where most new packages arrive from. The cost is a week's wait
 for a fix; [how-to.md](how-to.md#install-a-package-released-this-week) is the
 way past it for one install.
@@ -262,8 +263,8 @@ new arguments.
   publish ships an unbuilt package. npm 12 turns dependency scripts off and
   keeps the project's own.
 - **A linked `~/.npmrc` or `pip.conf`.** `npm login` and `pip config set` write
-  through the link into the repo, tokens included. pip has no release age here
-  until it can be set without a file pip writes to.
+  through the link into the repo, tokens included. pip's release age comes
+  from the environment mise sets instead.
 
 ## Adding a decision
 
