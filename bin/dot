@@ -409,6 +409,7 @@ cmd_add() {
 
   __run_start "dot add $name"
   __core_packages
+  modules_preflight "$(modules_dir "$name")"
 
   if grep -qxF -- "$name" < <(modules_enabled); then
     say enabled "'$name' is already in the list -- applying it anyway"
@@ -420,8 +421,6 @@ cmd_add() {
     die 'add: could not write the config -- it was left as it was' \
       config "${DOT_CONFIG/#$HOME/\~}"
   fi
-
-  modules_preflight
 
   heading 'Applying' '1 module'
   __apply_group "$name" "$(module_desc "$name")" module_apply "$name"
@@ -485,6 +484,7 @@ cmd_config() {
       return 0
       ;;
     --init)
+      (($# == 1)) || die "config: unknown option '$2'" next 'dot config [--init]'
       cfg_exists &&
         die 'The config already exists' \
           config "${DOT_CONFIG/#$HOME/\~}" next 'dot config'
@@ -556,7 +556,7 @@ run_checks() {
 }
 
 __orphan_report() {
-  local mod path found=0 unowned='' repo=${DOT_ROOT/#$HOME/\~}
+  local mod path found=0 unowned=''
   local -A bymod=()
   local -a order=()
   while IFS=$'\t' read -r path mod; do
@@ -575,18 +575,15 @@ __orphan_report() {
     return 0
   fi
 
-  local hooks=0
   for mod in "${order[@]}"; do
-    __ui_render warn orphans "$mod is not enabled, and left these links:" "$__UI_GROUP_W"
+    ui_warn_group orphans "$mod is not enabled, and left these links:"
     ui_nest
     ui_nest
     while IFS= read -r path; do say "$path"; done <<<"${bymod[$mod]%$'\n'}"
     if [[ -f $(modules_dir "$mod")/remove.sh ]]; then
-      hooks=$((hooks + 1))
-      dim 'rm them -- then undo the rest, which no verb does for you:'
-      dim "DOT_ROOT=$repo bash $repo/modules/$mod/remove.sh"
+      dim "dot remove $mod -- unlinks them and runs its remove.sh"
     else
-      dim "rm them; $mod leaves nothing else behind."
+      dim "dot remove $mod -- unlinks them; $mod leaves nothing else behind."
     fi
     ui_unnest
     ui_unnest
@@ -602,8 +599,8 @@ __orphan_report() {
     ui_unnest
   fi
 
-  if ((hooks)); then
-    dim 'Add DOT_DRY_RUN=1 to any of those to see what it would do first.'
+  if ((${#order[@]})); then
+    dim 'Add --dry-run to see what it would do first.'
   fi
 }
 

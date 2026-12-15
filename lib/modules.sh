@@ -79,8 +79,11 @@ modules_preflight() {
       "$BASH" -n "$script" || bad+=("${script#"$DOT_ROOT"/}")
     done
   done < <(
-    printf '%s\n' "$DOT_ROOT/core"
-    modules_enabled_dirs
+    {
+      printf '%s\n' "$DOT_ROOT/core"
+      modules_enabled_dirs
+      printf '%s\n' "$@"
+    } | awk '!seen[$0]++'
   )
 
   ((${#bad[@]} == 0)) && return 0

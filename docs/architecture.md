@@ -129,8 +129,8 @@ Orphans are grouped by the module that ships them, because the two causes need
 opposite advice. A path the repo no longer ships is finished by the `rm`. A
 module you switched off is not: `rm` would leave you believing the machine was
 clean while its `defaults`, generated files and links outside the repo are all
-still there. So the report names the module and its `remove.sh` — or says
-outright that the module leaves nothing else behind.
+still there. So the report names `dot remove <module>`, which runs its
+`remove.sh` too — or says outright that the module leaves nothing else behind.
 
 A module therefore only needs a `remove.sh` for what the sweep structurally
 cannot see. The four kinds are listed in [modules.md](modules.md#removesh).
