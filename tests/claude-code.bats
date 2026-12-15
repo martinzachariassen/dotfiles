@@ -254,3 +254,34 @@ with_keychain() {
   hook remove
   [[ $output != *'Claude Code plugins'* ]]
 }
+
+@test "settings: every hook command names a script this module links, and it runs" {
+  local cmd path n=0
+  while IFS= read -r cmd; do
+    path=${cmd//\"\$HOME\"/}
+    path="$DOT_ROOT/modules/claude-code/home$path"
+    [ -x "$path" ] || {
+      echo "a hook in data/settings.json points at nothing this module ships: $cmd"
+      return 1
+    }
+    n=$((n + 1))
+  done < <(jq -r '.hooks[][].hooks[].command' "$DOT_ROOT/modules/claude-code/data/settings.json")
+  [ "$n" -gt 0 ]
+}
+
+@test "doctor: without jq it fails and names what depends on it" {
+  mkdir -p "$DOT_TMP/nojq"
+  run env -i PATH="$DOT_TMP/nojq" HOME="$HOME" DOT_ROOT="$DOT_ROOT" DOT_RUN_ID="$DOT_RUN_ID" \
+    DOT_MODULE=claude-code DOT_MODULE_DIR="$DOT_ROOT/modules/claude-code" \
+    "$BASH" "$DOT_ROOT/modules/claude-code/doctor.sh"
+  [ "$status" -eq 1 ]
+  says jq 'not installed'
+}
+
+@test "doctor: a missing settings.json fails and says how to make it" {
+  with_keychain 0
+  rm "$HOME/.claude/settings.json"
+  doctor
+  [ "$status" -eq 1 ]
+  says settings '~/.claude/settings.json does not exist -- run: dot apply'
+}

@@ -221,9 +221,12 @@ reaching `security` itself and not only the message.
 ## Removing it
 
 `remove.sh` takes back the managed leaves still holding what apply wrote, as
-[merging into a file you own](#merging-into-a-file-you-own) describes. A
+[merging into a file you own](#merging-into-a-file-you-own) describes. When no
+leaf holds what apply wrote, it says nothing and leaves the file untouched. A
 `settings.json` that is not a JSON object, or a machine without `jq`, is left
-alone with a warning. The linked files are unlinked like any module's.
+alone with a warning, but only while `statusline.sh` is still linked from this
+module; without that link it is silent. The linked files are unlinked like any
+module's.
 
 The plugins are left installed, and named with the `claude plugin uninstall`
 command that removes each. That line appears only while `statusline.sh` is

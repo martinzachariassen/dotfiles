@@ -616,11 +616,13 @@ From `dot remove` and `uninstall.sh`:
 ▲ left alone   ~/.claude/settings.json -- jq is not installed
 ▲ left alone   ~/.claude/settings.json is <type>, not a JSON object
 ▲ left alone   ~/.claude/settings.json -- jq could not rewrite it
+▲ left alone   ~/.claude/settings.json -- could not be written
 ▲ left alone   Claude Code plugins: <ids>
 ```
 
-The module's keys were not taken out of the file, and nothing else in it was
-touched. Install `jq` or fix the JSON, then run the removal again, or delete
+The first two and the last appear only while `statusline.sh` is still linked
+from the module; a Mac that never enabled it hears nothing. The module's keys
+were not taken out of the file, and nothing else in it was touched. Install `jq` or fix the JSON, then run the removal again, or delete
 the keys by hand. See
 [merging into a file you own](../modules/claude-code/README.md#merging-into-a-file-you-own).
 
