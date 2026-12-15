@@ -489,3 +489,70 @@ record_line() {
   [ "$(ui_megabytes 3456789)" = "3.4 MB" ]
   [ "$(ui_megabytes 234424393)" = "234 MB" ]
 }
+
+hook() {
+  printf '#!/usr/bin/env bash\nset -euo pipefail\nsource "%s/lib/dot.sh"\n%s\n' "$DOT_ROOT" "$1" >"$DOT_TMP/hook.sh"
+}
+
+@test "a hook that crashes with the warning's exit status is still a failure" {
+  hook 'bash -c "exit 3"'
+  record fold_status 'demo: doctor.sh reported problems' bash "$DOT_TMP/hook.sh"
+  ui_group demo 'a demo module' "$SINK"
+  [ "$DOT_FAILURES" -eq 1 ]
+  [ "$DOT_WARNINGS" -eq 0 ]
+}
+
+@test "a hook that warned and then crashed with status 3 is a failure" {
+  hook 'warn a "first"; bash -c "exit 3"'
+  record fold_status 'demo: doctor.sh reported problems' bash "$DOT_TMP/hook.sh"
+  ui_group demo 'a demo module' "$SINK"
+  [ "$DOT_FAILURES" -ge 1 ]
+}
+
+@test "a hook whose last line has no newline still fails its group" {
+  hook "printf 'partial'; exit 1"
+  record fold_status 'demo: doctor.sh reported problems' bash "$DOT_TMP/hook.sh"
+  run ui_group demo 'a demo module' "$SINK"
+  [[ $output == *'reported problems'* ]]
+  [[ $output == *'partial'* ]]
+  [[ $output != *$'\036'* ]]
+  ui_group demo 'a demo module' "$SINK" >/dev/null
+  [ "${#DOT_PROBLEMS[@]}" -eq 1 ]
+}
+
+@test "live group: a hook whose last line has no newline still fails the group" {
+  hook "printf 'partial'; exit 1"
+  record fold_status 'demo: apply.sh failed' bash "$DOT_TMP/hook.sh"
+  run env DOT_ASCII=1 bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_live_group demo 'a demo module' <'$SINK'"
+  [[ $output == *'apply.sh failed'* ]]
+  [[ $output == *'partial'* ]]
+  [[ $output != *$'\036'* ]]
+}
+
+@test "live group: a final line with no newline is shown, not dropped" {
+  printf 'tail-without-newline' >"$SINK"
+  run ui_live_group demo 'a demo module' <"$SINK"
+  [[ $output == *'tail-without-newline'* ]]
+}
+
+@test "live group: a hook's failures are counted one by one, as ui_group counts them" {
+  hook "fail a one; fail b two"
+  record fold_status 'demo: apply.sh failed' bash "$DOT_TMP/hook.sh"
+  [ "$DOT_FAILURES" -eq 1 ]
+
+  ui_live_group demo 'a demo module' "$DOT_TMP/settle" <"$SINK" >/dev/null
+  ui_settle "$DOT_TMP/settle"
+  [ "$DOT_FAILURES" -eq 2 ]
+  [ "$DOT_WARNINGS" -eq 0 ]
+}
+
+@test "live group: a hook's warnings replace its one warning status" {
+  hook "warn a one; warn b two; warn c three"
+  record fold_status 'demo: apply.sh failed' bash "$DOT_TMP/hook.sh"
+  [ "$DOT_WARNINGS" -eq 1 ]
+
+  ui_live_group demo 'a demo module' "$DOT_TMP/settle" <"$SINK" >/dev/null
+  ui_settle "$DOT_TMP/settle"
+  [ "$DOT_WARNINGS" -eq 3 ]
+  [ "$DOT_FAILURES" -eq 0 ]
+}

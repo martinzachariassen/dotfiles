@@ -69,7 +69,9 @@ path when you installed.
 
 Warnings never change `dot`'s status, so `dot doctor && ...` survives a yellow
 line. A crash in `dot` itself can exit with the status of the command that
-crashed instead, the number at the end of its line. The tallies behind this
+crashed instead, the number at the end of its line. A crash with status `3`
+(`jq` exits 3 on a program it cannot compile) exits `1`, so it is never taken
+for a hook that only warned. The tallies behind this
 are explained in [what a run prints and returns](architecture.md#what-a-run-prints-and-returns).
 
 ## A crash

@@ -95,7 +95,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   The tallies are shell variables.
 - **An apply group renders through a FIFO and a waited-for `&`,** never
   `> >(...)`. The module runs in the current shell for its tallies, and the
-  next group must not start beside the last one's lines.
+  next group must not start beside the last one's lines. What the renderer's
+  folds change comes back through a settle file, read by `ui_settle`.
 - **Every verb takes `-h`/`--help`** and acts on nothing when it does.
 - **`remove` order:** hook, then links, then config. The config write is the
   commit point.

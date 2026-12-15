@@ -173,3 +173,10 @@ as_hook() {
   [[ $output == *"bash 5"* ]]
   [[ $output == *"brew install bash"* ]]
 }
+
+@test "a crash with no script file is still reported, not replaced by the trap's own error" {
+  run bash -c "set -euo pipefail; source '$DOT_ROOT/lib/dot.sh'; false"
+  [ "$status" -ne 0 ]
+  [[ $output != *"unbound variable"* ]]
+  [[ $output == *"false (exit 1)"* ]]
+}

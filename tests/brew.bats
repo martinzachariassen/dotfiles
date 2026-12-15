@@ -393,9 +393,12 @@ teardown() { teardown_sandbox; }
   brew_load() { return 1; }
 
   run brew_check "$DOT_TMP/Brewfile" demo
-  [ "$status" -eq 1 ]
+  [ "$status" -eq 0 ]
   [[ $output == *"Homebrew is not installed"* ]]
   [[ $output == *demo* ]]
+
+  brew_check "$DOT_TMP/Brewfile" demo >/dev/null 2>&1
+  [ "$DOT_FAILURES" -eq 1 ]
 }
 
 @test "check: the label defaults to the module directory name" {
