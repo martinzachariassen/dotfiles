@@ -471,3 +471,77 @@ link_mise_config() {
   [[ $output == *"~/.npmrc"* ]]
   [ "$(cat "$HOME/.npmrc")" = "min-release-age=7" ]
 }
+
+@test "apply: a ~/.npmrc the user linked is written through, and stays a link" {
+  with_mise 'exit 0'
+  printf 'save-exact=true\n' >"$HOME/npmrc-real"
+  chmod 600 "$HOME/npmrc-real"
+  ln -s "$HOME/npmrc-real" "$HOME/.npmrc"
+
+  apply
+  [ "$status" -eq 0 ]
+  [ -L "$HOME/.npmrc" ]
+  [ "$(cat "$HOME/npmrc-real")" = $'save-exact=true\nmin-release-age=7' ]
+  [ "$(stat -f '%Lp' "$HOME/npmrc-real")" = 600 ]
+}
+
+@test "apply: a home it cannot write to fails with the documented line, not a trace" {
+  with_mise 'exit 0'
+  chmod 500 "$HOME"
+
+  apply
+  chmod 700 "$HOME"
+  says npmrc 'could not write ~/.npmrc -- it was left as it was'
+  [[ $output != *mktemp* && $output != *denied* ]]
+  [ ! -e "$HOME/.npmrc" ]
+}
+
+@test "apply: a ~/.npmrc with CRLF line ends already holds the line" {
+  with_mise 'exit 0'
+  printf 'min-release-age=7\r\n' >"$HOME/.npmrc"
+
+  apply
+  [ "$status" -eq 0 ]
+  says npmrc '~/.npmrc holds 1 setting'
+  [[ $output != *"not 7"* ]]
+}
+
+@test "doctor: an unreadable ~/.npmrc is a warning, not a missing setting" {
+  npmrc_set
+  chmod 000 "$HOME/.npmrc"
+
+  doctor
+  chmod 600 "$HOME/.npmrc"
+  says npmrc 'could not read ~/.npmrc'
+  [[ $output != *"does not set"* ]]
+}
+
+@test "remove: a line the user wrote with spaces is not ours, and stays" {
+  link_mise_config
+  printf 'min-release-age = 7\n' >"$HOME/.npmrc"
+
+  remove
+  [ "$(cat "$HOME/.npmrc")" = "min-release-age = 7" ]
+  [ -z "$output" ]
+}
+
+@test "remove: takes the line out of the file a linked ~/.npmrc points to" {
+  link_mise_config
+  printf 'save-exact=true\nmin-release-age=7\n\n' >"$HOME/npmrc-real"
+  ln -s "$HOME/npmrc-real" "$HOME/.npmrc"
+
+  remove
+  [ -L "$HOME/.npmrc" ]
+  [ "$(cat "$HOME/npmrc-real"; printf .)" = $'save-exact=true\n\n.' ]
+}
+
+@test "remove: an unreadable ~/.npmrc is left alone, with a warning" {
+  link_mise_config
+  npmrc_set
+  chmod 000 "$HOME/.npmrc"
+
+  remove
+  chmod 600 "$HOME/.npmrc"
+  says 'left alone' '~/.npmrc -- could not be read'
+  [ "$(cat "$HOME/.npmrc")" = "min-release-age=7" ]
+}
