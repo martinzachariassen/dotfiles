@@ -43,7 +43,10 @@ screenshot_dir=$(module_setting macos-defaults screenshot_dir 'Pictures/Screensh
 screenshot_dir=${screenshot_dir/#\~\//$HOME/}
 [[ $screenshot_dir == /* ]] || screenshot_dir="$HOME/$screenshot_dir"
 want com.apple.screencapture location string "$screenshot_dir"
-if [[ $DOT_DRY_RUN != 1 ]]; then mkdir -p "$screenshot_dir"; fi
+if [[ ! -d $screenshot_dir ]]; then
+  info mkdir "${screenshot_dir/#$HOME/\~}"
+  if [[ $DOT_DRY_RUN != 1 ]]; then mkdir -p "$screenshot_dir"; fi
+fi
 
 while IFS=$'\t' read -r bundle ext target app _; do
   if [[ -z $bundle || $bundle == '#'* ]]; then continue; fi
