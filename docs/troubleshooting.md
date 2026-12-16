@@ -1178,10 +1178,46 @@ Fix what the lines above it name, for example with
 
 ```
 ▲ <n> of those are named by no Brewfile here -- they go too
+▲ 1 of those is named by no Brewfile here -- it goes too
 ```
 
-From `--dry-run`. Homebrew's uninstaller removes every formula, including the
-ones you installed by hand. Note what you want to keep before the real run.
+Homebrew's uninstaller removes every formula, including the ones you installed
+by hand. Note what you want to keep before the real run.
+
+```
+▲ uncommitted  <n> files changed in the checkout -- they go with it
+▲ unpushed     <n> commits on no remote -- they go with it
+▲ uncommitted  could not be checked -- git status failed
+▲ unpushed     could not be checked -- git rev-list failed
+```
+
+The checkout goes last, with `rm -rf`, and these are the parts of it that
+exist nowhere else. Commit and push them, or copy them out, before you type
+`remove`. The last two mean git could not answer, so nothing is known.
+
+```
+✗ Could not download Homebrew's uninstaller; nothing was changed.
+    next         check the network, then: bash uninstall.sh
+```
+
+The real run fetches Homebrew's uninstaller before it removes anything, so a
+network failure stops it with the machine as it was.
+
+```
+✗ not removed  ~/.local/state/dotfiles/<dir> -- it is not empty
+```
+
+Something appeared in the state folder between the check and the removal.
+Look at what is there; the run stops before Homebrew and the repo.
+
+```
+Homebrew's uninstaller failed, so <checkout> was kept.
+  Read its output above, then remove the checkout yourself.
+```
+
+From the last step, after everything else is gone. Homebrew may be half
+removed; its own output says how far it got. The checkout is kept so the
+script is still there to read.
 
 ```
 uninstall.sh needs bash 5 or newer; this is <version>.
