@@ -96,7 +96,7 @@ run_hook() {
 
 @test "claude-code: apply, then doctor, then remove returns the file it found" {
   with_signed_in
-  mkdir -p "$HOME/.claude"
+  linked_statusline
   with_plugins context7@claude-plugins-official
   printf '%s\n' '{"permissions":{"allow":["Bash(ls*)"]},"theirs":42}' \
     >"$HOME/.claude/settings.json"
@@ -109,6 +109,7 @@ run_hook() {
   run_hook "$DOT_ROOT/modules/claude-code" doctor.sh
   [ "$status" -eq 0 ]
 
+  with_plugins
   run_hook "$DOT_ROOT/modules/claude-code" remove.sh
   [ "$status" -eq 0 ]
   [ "$before" = "$(jq -S . "$HOME/.claude/settings.json")" ]
@@ -162,7 +163,7 @@ no_jq() {
 }
 
 @test "claude-code: the mode of the user's settings.json survives both hooks" {
-  mkdir -p "$HOME/.claude"
+  linked_statusline
   with_plugins context7@claude-plugins-official
   printf '{"theirs":1}\n' >"$HOME/.claude/settings.json"
   chmod 644 "$HOME/.claude/settings.json"
@@ -171,9 +172,46 @@ no_jq() {
   [ "$status" -eq 0 ]
   [ "$(stat -f '%Lp' "$HOME/.claude/settings.json")" = 644 ]
 
+  with_plugins
   run_hook "$DOT_ROOT/modules/claude-code" remove.sh
   [ "$status" -eq 0 ]
   [ "$(stat -f '%Lp' "$HOME/.claude/settings.json")" = 644 ]
+}
+
+@test "claude-code: a symlinked settings.json stays a link, and its target keeps its mode" {
+  with_plugins context7@claude-plugins-official
+  mkdir -p "$HOME/.claude" "$DOT_TMP/real"
+  printf '{"theirs":1}\n' >"$DOT_TMP/real/settings.json"
+  chmod 640 "$DOT_TMP/real/settings.json"
+  ln -s "$DOT_TMP/real/settings.json" "$HOME/.claude/settings.json"
+  linked_statusline
+
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  [ "$status" -eq 0 ]
+  [ -L "$HOME/.claude/settings.json" ]
+  [ "$(jq -r .theirs "$DOT_TMP/real/settings.json")" = 1 ]
+  [ "$(jq -r .outputStyle "$DOT_TMP/real/settings.json")" != null ]
+  [ "$(stat -f '%Lp' "$DOT_TMP/real/settings.json")" = 640 ]
+
+  with_plugins
+  run_hook "$DOT_ROOT/modules/claude-code" remove.sh
+  [ "$status" -eq 0 ]
+  [ -L "$HOME/.claude/settings.json" ]
+  [ "$(jq -c . "$DOT_TMP/real/settings.json")" = '{"theirs":1}' ]
+  [ "$(stat -f '%Lp' "$DOT_TMP/real/settings.json")" = 640 ]
+}
+
+@test "claude-code: a dry run on a settings.json that is not an object says what the real run says" {
+  linked_statusline
+  printf '[]\n' >"$HOME/.claude/settings.json"
+
+  run env DOT_ROOT="$DOT_ROOT" HOME="$HOME" DOT_CONFIG="$DOT_CONFIG" DOT_STATE="$DOT_STATE" \
+    DOT_DRY_RUN=1 DOT_RUN_ID="$DOT_RUN_ID" DOT_MODULE=claude-code \
+    DOT_MODULE_DIR="$DOT_ROOT/modules/claude-code" \
+    bash "$DOT_ROOT/modules/claude-code/apply.sh"
+  [ "$status" -ne 0 ]
+  [[ $output == *"is array, not a JSON object"* ]]
+  [[ $output != *"write"* ]]
 }
 
 @test "claude-code: valid JSON of the wrong shape is never called invalid" {
@@ -327,13 +365,29 @@ null" ]
   [ -z "$output" ]
 }
 
-@test "claude-code: remove.sh takes back its keys even after the links are gone" {
+@test "claude-code: remove.sh leaves values equal to ours alone where nothing proves it ran" {
   mkdir -p "$HOME/.claude"
   with_plugins context7@claude-plugins-official
   printf '{"theirs":1}\n' >"$HOME/.claude/settings.json"
   run_hook "$DOT_ROOT/modules/claude-code" apply.sh
   [ "$status" -eq 0 ]
+  local before
+  before=$(cat "$HOME/.claude/settings.json")
 
+  run_hook "$DOT_ROOT/modules/claude-code" remove.sh
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ "$(cat "$HOME/.claude/settings.json")" = "$before" ]
+}
+
+@test "claude-code: remove.sh takes back its keys while the module's link proves it ran" {
+  linked_statusline
+  with_plugins context7@claude-plugins-official
+  printf '{"theirs":1}\n' >"$HOME/.claude/settings.json"
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  [ "$status" -eq 0 ]
+
+  with_plugins
   run_hook "$DOT_ROOT/modules/claude-code" remove.sh
   [ "$status" -eq 0 ]
   says removed "this module's keys"
