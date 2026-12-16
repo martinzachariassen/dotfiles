@@ -16,10 +16,10 @@ Nothing here needs root.
 
 ```mermaid
 flowchart TD
-  T["data/defaults.tsv<br/>domain · key · type · value · why"]
+  T["data/defaults.tsv, data/locale.tsv<br/>domain · key · type · value · why"]
   T --> A["apply.sh — defaults write, every row"]
   T --> D["doctor.sh — defaults read, compare every row"]
-  T --> R["remove.sh — column 1 → the domains it warns about"]
+  T --> R["remove.sh — column 1 → the domains it warns about; defaults.tsv alone → whether to"]
 ```
 
 The writes are a data file, not shell literals, and that buys more than fewer
@@ -39,6 +39,11 @@ set up as Norwegian they change nothing; writing them anyway is what makes the
 answer a property of *this repo* rather than of an installer dialog nobody
 remembers. That is the same reason every other row is here: a preference that
 depends on how the machine was set up is one a rebuild can get wrong.
+
+They live in `data/locale.tsv`, apart from the rest, for `remove.sh`. Setup
+Assistant writes the units itself on a Mac set up as Norwegian, so finding them
+in force says nothing about whether this module ever ran. `remove.sh` names
+their domain, but only a row of `defaults.tsv` in force makes it speak.
 
 Column 3 is the `defaults` type, so `apply.sh` writes with `-$type`. Both
 readers have to undo it the same way, because `defaults read` prints a bool as
@@ -84,6 +89,7 @@ No `home/`: nothing here is a file in `$HOME`.
 | `data/` file | Read by | Holds |
 | --- | --- | --- |
 | `defaults.tsv` | all three hooks | domain, key, type, value and why, one row per preference |
+| `locale.tsv` | all three hooks | the same columns, for the four locale rows macOS may already hold |
 | `handlers.tsv` | `apply.sh`, `doctor.sh` | bundle id, extension, target, the app's name and why, one row per file type |
 
 ## Settings
@@ -104,8 +110,8 @@ browser           = "com.google.chrome"
 | Key | Default | Notes |
 |---|---|---|
 | `dock_autohide` | `true` | anything but `true` is `false` |
-| `dock_tilesize` | `48` | must be a positive integer, or it fails and the Dock is left as it was — `defaults -int` stores non-numeric as `0`, and tilesize `0` is a Dock with no icons |
-| `screenshot_dir` | `Pictures/Screenshots` | relative to `$HOME` unless absolute; a leading `~/` is expanded, not taken literally; created if missing |
+| `dock_tilesize` | `48` | must be a positive integer, or it fails and the Dock is left as it was — `defaults -int` stores non-numeric as `0`, and tilesize `0` is a Dock with no icons; a leading zero is read as decimal (`"048"` is `48`) |
+| `screenshot_dir` | `Pictures/Screenshots` | relative to `$HOME` unless absolute; `~` and a leading `~/` are expanded, not taken literally; created if missing |
 | `macos_auto_update` | `false` | not written at all — only *checked*; anything but `true` is `false`; see [software update](#software-update-split-six-ways) |
 | `browser` | `"com.google.chrome"` | not written at all — only *checked*; `""` silences it; see [the default browser](#the-default-browser) |
 
@@ -228,7 +234,7 @@ this repo derives rather than records.
 
 So `remove.sh` deletes nothing. It prints the domains that were written to and
 says plainly that they cannot be put back — and only when at least one row of
-the table is **still in force**, because `uninstall.sh` runs every module's
+`defaults.tsv` is **still in force**, because `uninstall.sh` runs every module's
 `remove.sh`, enabled or not, and a machine that never turned this one on must
 not be told its preferences were changed.
 
