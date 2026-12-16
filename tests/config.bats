@@ -555,3 +555,95 @@ EOF
   run config_generate A a@b.c git
   [ "$output" = "$dry" ]
 }
+
+decoy_config() {
+  cat >"$DOT_CONFIG" <<'T'
+schema = 1
+
+[settings.claude-code]
+enabled = [
+  "x",
+]
+
+[modules]
+enabled = [
+  "git",
+]
+T
+}
+
+@test "add: splices the [modules] list, not an enabled list in another table" {
+  decoy_config
+  cfg_module_add ssh
+  run cfg_list 'modules.enabled'
+  [[ $output == *ssh* ]]
+  run cfg_list 'settings["claude-code"].enabled'
+  [ "$output" = "x" ]
+}
+
+@test "remove: a name only in another table's enabled list is left there" {
+  decoy_config
+  cfg_module_remove x
+  run cfg_list 'settings["claude-code"].enabled'
+  [ "$output" = "x" ]
+}
+
+@test "validate: a .taplo.toml in the working directory cannot pass a broken config" {
+  unset DOT_TAPLO_BIN
+  mkdir -p "$DOT_TMP/project"
+  printf 'include = ["Cargo.toml"]\n' >"$DOT_TMP/project/.taplo.toml"
+  printf 'schema = 1\n[modules\nenabled = []\n' >"$DOT_CONFIG"
+  cd "$DOT_TMP/project"
+  run __cfg_taplo
+  cd "$BATS_TEST_DIRNAME"
+  [ "$status" -eq 1 ]
+}
+
+@test "add: a symlinked config stays a link, and its file keeps its mode" {
+  mv "$DOT_CONFIG" "$DOT_TMP/real.toml"
+  sed -i '' 's/enabled = \["git", "zsh"\]/enabled = [\n  "git",\n]/' "$DOT_TMP/real.toml"
+  chmod 600 "$DOT_TMP/real.toml"
+  ln -s "$DOT_TMP/real.toml" "$DOT_CONFIG"
+
+  cfg_module_add ssh
+  [ -L "$DOT_CONFIG" ]
+  grep -q '"ssh"' "$DOT_TMP/real.toml"
+  [ "$(stat -f '%Lp' "$DOT_TMP/real.toml")" = "600" ]
+}
+
+@test "parse: a bracket at the start of a line inside a multi-line string is not a table" {
+  unset DOT_TAPLO_BIN
+  printf 'schema = 1\nnote = """\n[bar]\n"""\n\n[modules]\nenabled = [\n  "git",\n]\n' >"$DOT_CONFIG"
+  run cfg_parse_problems
+  [ -z "$output" ]
+}
+
+@test "decode: an escaped control byte is not taken for an escaped backslash" {
+  local u=\\u
+  run __cfg_json_str "\"a${u}0001b\""
+  [ "$output" = $'a\x01b' ]
+  run __cfg_json_str "\"a\\${u}0041b\""
+  [ "$output" = "a${u}0041b" ]
+  run __cfg_json_str "\"a${u}0041b\""
+  [ "$output" = "aAb" ]
+}
+
+@test "generate: a control byte in a name is escaped, and reads back as itself" {
+  unset DOT_TAPLO_BIN
+  rm "$DOT_CONFIG"
+  config_generate $'Ada\x7fL\x01' 'a@b.c' git >/dev/null
+  run cfg_parse_problems
+  [ -z "$output" ]
+  [ "$(cfg_get user.name)" = $'Ada\x7fL\x01' ]
+}
+
+@test "write: an edit whose result does not say what was asked replaces nothing" {
+  local before
+  before=$(cat "$DOT_CONFIG")
+  run __cfg_write_lines +ssh "schema = 1" "[modules]" 'enabled = ["git"]'
+  [ "$status" -ne 0 ]
+  run __cfg_write_lines -git "schema = 1" "[modules]" 'enabled = ["git"]'
+  [ "$status" -ne 0 ]
+  [ "$before" = "$(cat "$DOT_CONFIG")" ]
+  [ -z "$(find "$DOT_TMP" -name 'config.toml.*')" ]
+}

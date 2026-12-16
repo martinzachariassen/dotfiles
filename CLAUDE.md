@@ -121,8 +121,12 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   separate processes. Once-per-run work lives in `bin/dot`. Cross-process state
   is an exported input (`DOT_RUN_ID`).
 - **`config.toml` is written once** (`config_generate`). The only other writers
-  are `cfg_module_add` and `cfg_module_remove`. They splice one line, validate
-  before the `mv`, and refuse an array not in the generated shape.
+  are `cfg_module_add` and `cfg_module_remove`. They splice one line into the
+  `enabled` array under `[modules]` and no other, check on the copy that the
+  name is (or is no longer) listed, validate before the `mv`, write through a
+  link to the user's own file, and refuse an array not in the generated shape.
+- **taplo always runs with `--no-auto-config`.** A `.taplo.toml` in the working
+  directory, as any Rust project has, can exclude the config and pass it.
 - **Older dasel does not validate** and exits 0 on a truncated file; 3.12
   refuses it with the line. `cfg_parse_problems` asks taplo first, then
   reports dasel's own error, then runs the heuristics for an older dasel.

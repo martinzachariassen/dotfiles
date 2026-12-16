@@ -238,8 +238,10 @@ back the same way. `~/.claude/settings.json` is merged into with `jq`, and only
 the leaves still holding exactly what was written are ever taken back. A list
 of strings is a set: our rules join yours, and only ours leave.
 `config.toml` is the same trade: `dot add` and `dot remove` splice one line
-into one array and copy every other byte through, comments and spacing
-included.
+into one array, the `enabled` under `[modules]`, and copy every other byte
+through, comments and spacing included. The edited copy must parse and must
+list (or no longer list) the module before it replaces the file, and a
+symlinked config is edited at its target, so it stays a link.
 
 A file the repo *generates* is the same trade read the other way. `config.local`
 and `allowed_signers` both sit at conventional paths, so both carry a header

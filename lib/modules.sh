@@ -42,12 +42,12 @@ modules_unknown() {
 }
 
 modules_require_known() {
-  local unknown available n
-  unknown=$(modules_unknown | tr '\n' ' ')
-  [[ -z ${unknown// /} ]] && return 0
+  local available
+  local -a unknown
+  mapfile -t unknown < <(modules_unknown)
+  ((${#unknown[@]})) || return 0
   available=$(modules_all | tr '\n' ' ')
-  n=$(wc -w <<<"$unknown" | tr -d ' ')
-  die "config lists $(ui_count "$n" module) that do not exist: ${unknown% }" \
+  die "config lists $(ui_count "${#unknown[@]}" module) that do not exist: ${unknown[*]}" \
     available "${available% }" \
     edit "${DOT_CONFIG/#$HOME/\~}"
 }
