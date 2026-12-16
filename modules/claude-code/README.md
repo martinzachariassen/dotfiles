@@ -144,7 +144,7 @@ Next to the skills, linked the same way:
 |---|---|
 | `CLAUDE.md` | the global instructions every session reads: language, code style, verification, git; a project's own `CLAUDE.md` overrides it |
 | `agents/check-runner.md` | runs a project's checks in its own context on a small model and returns only the failures; `ci-fix`, `review-fix` and `release` hand their check step to it |
-| `hooks/git-guard.sh` | a `PreToolUse` hook that denies force-push, `--no-verify`, a push to `main` or `master`, `reset --hard` and `clean -f` |
+| `hooks/git-guard.sh` | a `PreToolUse` hook that denies force-push, `--no-verify` (and `core.hooksPath` pointed away), a push to `main` or `master` (including `--mirror` and `--all`), `reset --hard` and `clean -f` |
 | `statusline.sh` | the status line; see below |
 | `themes/catppuccin-latte.json` | the theme `data/settings.json` selects |
 
@@ -153,9 +153,16 @@ Next to the skills, linked the same way:
 `apply.sh` installs and `doctor.sh` checks.
 
 The skills only *say* they never force-push; the guard is what makes it true
-for every session, skill or not. It reads the command with quoted strings and
-heredoc bodies stripped, so a commit message that names `--force` is not a
-force-push. It binds Claude, not you: a push the guard refuses is one you can
+for every session, skill or not. It splits the command the way the shell
+does: quotes are removed rather than skipped, so `"git" push "--force"` is
+still a force-push, while a commit message that names `--force` is one word
+and not a flag. A here-document is data unless a shell reads it (`bash <<EOF`),
+and `$(...)`, backticks, `bash -c` and `eval` are read as commands of their
+own. Wrappers are looked through with their options (`env -i`, `sudo -u me`,
+`command -p`), and a long option counts by any prefix git accepts, so
+`--no-verif` is `--no-verify`. It reads the command a byte at a time but
+linearly, so a long commit message stays well inside the hook's 10-second
+timeout. It binds Claude, not you: a push the guard refuses is one you can
 still run yourself. `tests/claude-code-git-guard.bats` pins both directions --
 what it must deny, and the ordinary work it must let through.
 
@@ -180,6 +187,10 @@ the optional ones.
 - **Prompt cache** shows the time left on a warm cache (`29m`), or `cold`.
   A countdown goes stale between renders, so `data/settings.json` sets
   `statusLine.refreshInterval` to 60 seconds.
+- **Numbers** are checked in `jq` before bash sees them: only a JSON number
+  passes, clamped to a sane range, and anything else is 0. Bash arithmetic
+  evaluates a string as code, so a field such as `"x[$(cmd)]"` would run
+  `cmd`. A record that is not JSON at all still draws a line.
 - **Icons** are `\u` escapes. Editors drop private-use glyphs silently, and
   `tests/claude-code-statusline.bats` fails on an empty one.
 
