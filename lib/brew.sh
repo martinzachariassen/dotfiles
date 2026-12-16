@@ -11,6 +11,7 @@ brew_load() {
 }
 
 # 0 satisfied, 1 missing, 2 could not check -- never read 2 as installed.
+# Prints `Kind name`, plus `linked` or `unlinked` when only the link is wrong.
 brew_missing() {
   local file=$1 out status=0
   [[ -f $file ]] || return 0
@@ -21,7 +22,9 @@ brew_missing() {
   ((status)) || return 0
 
   # Not the leading arrow: a multibyte glyph matches nothing under a C locale.
-  out=$(sed -n -E 's/^.*(Formula|Cask) ([^ ]+) needs to be installed\.$/\1 \2/p' <<<"$out")
+  out=$(sed -n -E \
+    -e 's/^.*(Formula|Cask) ([^ ]+) needs to be installed( or updated)?\.$/\1 \2/p' \
+    -e 's/^.*Formula ([^ ]+) needs to be (linked|unlinked)\.$/Formula \1 \2/p' <<<"$out")
   [[ -n $out ]] || return 2
   printf '%s\n' "$out"
   return 1
@@ -41,12 +44,16 @@ brew_bundle() {
   named=$(grep -cE '^[[:space:]]*(brew|cask)[[:space:]]' "$file") || named=0
 
   if [[ $DOT_DRY_RUN == 1 ]]; then
-    local planned kind name status=0
+    local planned kind name link status=0
     planned=$(brew_missing "$file") || status=$?
     case $status in
       0) ok packages "$(ui_count "$named" package)" ;;
-      1) while read -r kind name; do
-        info install "${kind,,} $name"
+      1) while read -r kind name link; do
+        if [[ -n $link ]]; then
+          info "${link%ed}" "${kind,,} $name"
+        else
+          info install "${kind,,} $name"
+        fi
       done <<<"$planned" ;;
       *) info packages "brew bundle --file ${file#"$DOT_ROOT"/}" ;;
     esac
@@ -57,11 +64,17 @@ brew_bundle() {
 
   fail packages "brew bundle failed for $label"
 
-  local missing status=0
+  local missing kind name link status=0
   missing=$(brew_missing "$file") || status=$?
   case $status in
     1)
-      while IFS= read -r line; do dim 'still missing' "$line"; done <<<"$missing"
+      while read -r kind name link; do
+        case $link in
+          linked) dim 'still unlinked' "$kind $name" ;;
+          unlinked) dim 'still linked' "$kind $name" ;;
+          *) dim 'still missing' "$kind $name" ;;
+        esac
+      done <<<"$missing"
       if grep -q '^Cask ' <<<"$missing"; then
         dim 'a cask already in /Applications by hand: brew install --cask --adopt <name>'
       fi
@@ -204,10 +217,12 @@ __brew_follow() {
     line=''
     ((status == 0)) || break
   done
-  __brew_finish
   exec {fd}<&-
   status=0
   wait "$pid" || status=$?
+  # brew names every package that fails, so an exit nothing explains means
+  # the bundle died on the one it was installing.
+  if ((status == 0)) || [[ -n $failed ]]; then __brew_finish; fi
   ((status == 0)) || return 1
 
   if ((installed == 0)); then
@@ -220,7 +235,7 @@ __brew_follow() {
 brew_check() {
   local file=$1
   local label=${2:-$(basename "$(dirname "$file")")}
-  local missing status=0
+  local missing kind name link status=0
 
   [[ -f $file ]] || return 0
   if ! brew_load; then
@@ -231,11 +246,23 @@ brew_check() {
   missing=$(brew_missing "$file") || status=$?
   case $status in
     0) ok packages 'all installed' ;;
-    1) while IFS= read -r line; do
-      fail packages "$line is not installed -- run: dot apply"
+    1) while read -r kind name link; do
+      if [[ -n $link ]]; then
+        fail packages "$kind $name needs to be $link -- run: dot apply"
+      else
+        fail packages "$kind $name is not installed -- run: dot apply"
+      fi
     done <<<"$missing" ;;
     2) warn packages 'could not be checked -- brew bundle check did not answer' ;;
   esac
+}
+
+# brew prints a tap package in full and a core one bare, so a bare install is
+# vouched for only by a bare or homebrew-qualified line, never by a tap's.
+__brew_unnamed() {
+  awk -v kind="$1" 'NR == FNR { named[$0]; sub(/^homebrew\/(core|cask)\//, ""); named[$0]; next }
+    NF && !($0 in named) { print kind, $0 }' \
+    <(printf '%s\n' "$2") <(LC_ALL=C sort -u <<<"$3")
 }
 
 brew_unmanaged() {
@@ -246,22 +273,16 @@ brew_unmanaged() {
   local files named_brew named_cask formulae casks out
   files=$(cat "$DOT_ROOT/core/Brewfile" "$DOT_ROOT"/modules/*/Brewfile 2>/dev/null)
   named_brew=$(sed -n -E 's/^brew "([^"]+)".*/\1/p' <<<"$files" | LC_ALL=C sort -u)
-  named_cask=$(sed -n -E 's/^cask "([^"]*\/)?([^"]+)".*/\2/p' <<<"$files" | LC_ALL=C sort -u)
+  named_cask=$(sed -n -E 's/^cask "([^"]+)".*/\1/p' <<<"$files" | LC_ALL=C sort -u)
 
   [[ -n $named_brew || -n $named_cask ]] || return 2
 
   formulae=$(HOMEBREW_NO_AUTO_UPDATE=1 brew leaves --installed-on-request 2>/dev/null) || return 2
-  casks=$(HOMEBREW_NO_AUTO_UPDATE=1 brew list --cask 2>/dev/null) || return 2
+  casks=$(HOMEBREW_NO_AUTO_UPDATE=1 brew list --cask --full-name 2>/dev/null) || return 2
 
   out=$(
-    # brew leaves prints a tap formula in full, so only a core one is matched by its bare name.
-    awk 'NR == FNR { named[$0]; n = split($0, a, "/"); base[a[n]]; next }
-      !NF { next }
-      index($0, "/") { if (!($0 in named)) print "Formula", $0; next }
-      !($0 in base) { print "Formula", $0 }' \
-      <(printf '%s\n' "$named_brew") <(LC_ALL=C sort -u <<<"$formulae")
-    comm -23 <(LC_ALL=C sort -u <<<"$casks") <(printf '%s\n' "$named_cask") |
-      awk 'NF {print "Cask", $0}'
+    __brew_unnamed Formula "$named_brew" "$formulae"
+    __brew_unnamed Cask "$named_cask" "$casks"
   )
 
   [[ -n $out ]] || return 0

@@ -300,6 +300,25 @@ teardown() { teardown_sandbox; }
   [ "${lines[1]}" = "Formula jq" ]
 }
 
+@test "missing: a package brew would install or update is named" {
+  printf 'brew "jq"\n' >"$DOT_TMP/Brewfile"
+  brew() { printf 'Formula jq needs to be installed or updated.\n'; return 1; }
+
+  run brew_missing "$DOT_TMP/Brewfile"
+  [ "$status" -eq 1 ]
+  [ "$output" = "Formula jq" ]
+}
+
+@test "missing: a formula brew would link or unlink is named, with what it needs" {
+  printf 'brew "jq"\nbrew "fd"\n' >"$DOT_TMP/Brewfile"
+  brew() { printf 'Formula jq needs to be linked.\nFormula fd needs to be unlinked.\n'; return 1; }
+
+  run brew_missing "$DOT_TMP/Brewfile"
+  [ "$status" -eq 1 ]
+  [ "${lines[0]}" = "Formula jq linked" ]
+  [ "${lines[1]}" = "Formula fd unlinked" ]
+}
+
 @test "missing: a failure it cannot parse is 2, never a silent 0" {
   printf 'brew "jq"\n' >"$DOT_TMP/Brewfile"
   brew() {
@@ -342,6 +361,60 @@ teardown() { teardown_sandbox; }
   run brew_bundle "$DOT_TMP/Brewfile" demo
   [ "$status" -eq 1 ]
   says 'still missing' 'Formula jq'
+}
+
+@test "bundle: a bundle that dies mid-install never closes the package it was on" {
+  printf 'brew "foo"\ncask "bar"\n' >"$DOT_TMP/Brewfile"
+  brew_load() { return 0; }
+  brew() { printf 'Installing foo\nInstalling bar\n'; return 1; }
+  brew_missing() { return 2; }
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 1 ]
+  [[ $output =~ installed\ +formula\ foo ]]
+  says install 'cask bar'
+  [[ ! $output =~ installed\ +cask\ bar ]]
+}
+
+@test "bundle: a dry run names a formula brew would link or unlink" {
+  printf 'brew "jq"\nbrew "fd"\n' >"$DOT_TMP/Brewfile"
+  brew_load() { return 0; }
+  brew() { printf 'Formula jq needs to be linked.\nFormula fd needs to be unlinked.\n'; return 1; }
+  export DOT_DRY_RUN=1
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 0 ]
+  says link 'formula jq'
+  says unlink 'formula fd'
+}
+
+@test "bundle: a failed run says which formula is still not linked" {
+  printf 'brew "jq"\nbrew "fd"\n' >"$DOT_TMP/Brewfile"
+  brew_load() { return 0; }
+  brew() { return 1; }
+  brew_missing() {
+    printf 'Formula jq linked\nFormula fd unlinked\n'
+    return 1
+  }
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 1 ]
+  says 'still unlinked' 'Formula jq'
+  says 'still linked' 'Formula fd'
+}
+
+@test "bundle: a failed run leaves the caller's variables alone" {
+  printf 'brew "jq"\n' >"$DOT_TMP/Brewfile"
+  brew_load() { return 0; }
+  brew() { return 1; }
+  brew_missing() {
+    printf 'Formula jq\n'
+    return 1
+  }
+  line=mine
+
+  brew_bundle "$DOT_TMP/Brewfile" demo >/dev/null 2>&1 || [ "$?" -eq 1 ]
+  [ "$line" = mine ]
 }
 
 @test "bundle: a missing cask points at the one flag that fixes it" {
@@ -437,6 +510,32 @@ teardown() { teardown_sandbox; }
   [ "$DOT_FAILURES" -eq 2 ]
 }
 
+@test "check: a formula that needs linking says so, not that it is missing" {
+  printf 'brew "jq"\n' >"$DOT_TMP/Brewfile"
+  brew_load() { return 0; }
+  brew_missing() {
+    printf 'Formula jq linked\n'
+    return 1
+  }
+
+  run brew_check "$DOT_TMP/Brewfile" demo
+  says packages 'Formula jq needs to be linked -- run: dot apply'
+  [[ $output != *"not installed"* ]]
+}
+
+@test "check: leaves the caller's variables alone" {
+  printf 'brew "jq"\n' >"$DOT_TMP/Brewfile"
+  brew_load() { return 0; }
+  brew_missing() {
+    printf 'Formula jq\n'
+    return 1
+  }
+  line=mine
+
+  brew_check "$DOT_TMP/Brewfile" demo >/dev/null 2>&1
+  [ "$line" = mine ]
+}
+
 fixture_repo() {
   DOT_ROOT="$DOT_TMP/repo"
   mkdir -p "$DOT_ROOT/core" "$DOT_ROOT/modules/one" "$DOT_ROOT/modules/two"
@@ -453,7 +552,13 @@ installed() {
       # shellcheck disable=SC2086
       leaves) printf '%s\n' $MACHINE_FORMULAE ;;
       # shellcheck disable=SC2086
-      list) printf '%s\n' $MACHINE_CASKS ;;
+      list)
+        if [[ " $* " == *' --full-name '* ]]; then
+          printf '%s\n' $MACHINE_CASKS
+        else
+          printf '%s\n' $MACHINE_CASKS | sed 's|.*/||'
+        fi
+        ;;
       *) return 1 ;;
     esac
   }
@@ -528,6 +633,42 @@ installed() {
   run brew_unmanaged
   [ "$status" -eq 1 ]
   [ "$output" = "Formula someone/tap/jq" ]
+}
+
+@test "unmanaged: a tap formula a Brewfile names does not vouch for a core one of the same name" {
+  fixture_repo
+  printf 'brew "acme/tap/tool"\n' >"$DOT_ROOT/modules/one/Brewfile"
+  installed 'bash tool' ''
+
+  run brew_unmanaged
+  [ "$status" -eq 1 ]
+  [ "$output" = "Formula tool" ]
+}
+
+@test "unmanaged: a homebrew/core-qualified Brewfile line matches the bare install" {
+  fixture_repo
+  printf 'brew "homebrew/core/jq"\n' >"$DOT_ROOT/modules/one/Brewfile"
+  installed 'bash jq' ''
+
+  run brew_unmanaged
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "unmanaged: a tap cask a Brewfile names is matched in full, and does not vouch for a core one" {
+  fixture_repo
+  printf 'cask "acme/tap/widget"\n' >"$DOT_ROOT/modules/one/Brewfile"
+  installed bash 'acme/tap/widget gadget'
+
+  run brew_unmanaged
+  [ "$status" -eq 1 ]
+  [ "$output" = "Cask gadget" ]
+
+  printf 'cask "acme/tap/gadget"\n' >>"$DOT_ROOT/modules/one/Brewfile"
+  installed bash 'acme/tap/widget gadget'
+  run brew_unmanaged
+  [ "$status" -eq 1 ]
+  [ "$output" = "Cask gadget" ]
 }
 
 @test "unmanaged: a DISABLED module's Brewfile still counts as named" {
