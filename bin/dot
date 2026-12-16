@@ -472,10 +472,10 @@ cmd_remove() {
 
 # Hook before links: remove.sh may need them still in place.
 __remove_module() {
-  local dst
+  local src dst
   module_remove "$1"
-  while IFS=$'\t' read -r _ dst; do
-    fs_unlink "$dst"
+  while IFS=$'\t' read -r src dst; do
+    fs_unlink "$dst" "$src"
   done < <(fs_pairs "$(modules_dir "$1")")
 }
 

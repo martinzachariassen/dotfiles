@@ -51,8 +51,9 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   `fs_unlink` or `fs_discard`.
 - **One owner of the output.** Only `lib/ui.sh` emits colour, a glyph or a
   column. Everything else calls `say`/`ok`/`info`/`warn`/`fail`/`die` with a
-  bare label. Every other shipped file is pure ASCII, and `make check` fails on
-  one em dash.
+  bare label. Every other shipped script is pure ASCII, and `make check` fails
+  on one em dash in one. Docs may hold glyphs: their sample output is pasted
+  from a real run.
 - **Exit status is derived, never propagated.** `fail` and `warn` bump tallies,
   and the EXIT trap converts them. A hook that only warned exits
   `DOT_STATUS_WARN`. Never `|| true` on a check.
@@ -130,9 +131,12 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - **The orphan scan reads every module, and only enabled ones claim.**
   `brew_unmanaged` also reads every Brewfile, with formulae and casks as two
   separate lists.
-- **The guard lives in the helper:** `fs_unlink` tests `-L`, and `fs_discard`
-  tests `-f`.
-- **The checkout path may not contain `"`, backtick, `$` or `\`.**
+- **The guard lives in the helper:** `fs_unlink` tests `-L` and, given the
+  source, that the link points at it; `fs_discard` tests `-f`. Each tests its
+  own write and `fail`s, since a hook in a group runs with errexit off.
+- **Nothing is linked through a parent that resolves into the checkout.**
+  `fs_classify` calls that `in-repo`, and the module's `apply.sh` is skipped.
+- **The checkout path may not contain `"`, backtick, `$`, `\`, tab or newline.**
   `core/apply.sh` and `uninstall.sh` bake it into scripts, and `core/doctor.sh`
   greps for it.
 

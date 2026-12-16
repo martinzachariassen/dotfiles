@@ -30,7 +30,7 @@ See [derive, never record](architecture.md#derive-never-record).
 
 The machine no longer matches the repo. For a link it is one of five states
 `dot doctor` names: `not linked`, `wrong target`, `real file`,
-`real directory`, `broken link`. See [the link engine](architecture.md#the-link-engine)
+`real directory`, `broken link`, `inside the repo`. See [the link engine](architecture.md#the-link-engine)
 and [links](troubleshooting.md#links).
 
 ## Driver

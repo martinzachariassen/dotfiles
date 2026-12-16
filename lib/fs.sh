@@ -21,14 +21,28 @@ fs_pairs() {
   while IFS= read -r -d '' src; do
     rel=${src#"$home"/}
     printf '%s\t%s\n' "$src" "$HOME/$rel"
-  done < <(find "$home" -type f ! -name '.DS_Store' ! -name '._*' -print0 | sort -z)
+  done < <(find "$home" -type f ! -name '.DS_Store' ! -name '._*' \
+    ! -name $'*\t*' ! -name $'*\n*' -print0 | sort -z)
+}
+
+# A parent linked into the checkout (a stow-style directory link) would turn
+# every write at dst into a write to the repo's own file.
+fs_in_repo() {
+  local dir=${1%/*} real root
+  while [[ -n $dir && ! -d $dir ]]; do dir=${dir%/*}; done
+  [[ -n $dir ]] || return 1
+  real=$(cd -P "$dir" 2>/dev/null && pwd) || return 1
+  root=$(cd -P "$DOT_ROOT" 2>/dev/null && pwd) || return 1
+  [[ $real == "$root" || $real == "$root"/* ]]
 }
 
 # Dangling is tested before target equality: a link to a file the repo deleted
 # is not ok.
 fs_classify() {
   local src=$1 dst=$2
-  if [[ -L $dst ]]; then
+  if fs_in_repo "$dst"; then
+    printf 'in-repo\n'
+  elif [[ -L $dst ]]; then
     if [[ ! -e $dst ]]; then
       printf 'broken\n'
     elif [[ $(readlink "$dst") == "$src" ]]; then
@@ -44,12 +58,16 @@ fs_classify() {
 }
 
 fs_link() {
-  local src=$1 dst=$2 rel=${2#"$HOME"/} short=${2/#$HOME/\~} state backup what
+  local src=$1 dst=$2 rel=${2#"$HOME"/} short=${2/#"$HOME"/\~} state backup what
 
   state=$(fs_classify "$src" "$dst")
 
   if [[ $state == ok ]]; then
     DOT_N_UNCHANGED=$((DOT_N_UNCHANGED + 1))
+    return 0
+  fi
+  if [[ $state == in-repo ]]; then
+    fail 'inside the repo' "$short -- a parent directory links into the checkout"
     return 0
   fi
 
@@ -61,16 +79,24 @@ fs_link() {
       info backup "$short  (real $what in the way)"
       ;;
   esac
+  if [[ $state == clobbered ]]; then
+    backup="$(fs_backup_dir)/$rel"
+    if [[ -e $backup || -L $backup ]]; then
+      fail 'not moved' "$short -- ${backup/#"$HOME"/\~} already holds an earlier copy"
+      return 0
+    fi
+  fi
+  # Each write is tested: the driver runs hooks with errexit off, so a failed
+  # one would otherwise fall through to the next and count as a change.
   [[ $DOT_DRY_RUN == 1 ]] || {
     if [[ $state == clobbered ]]; then
-      backup="$(fs_backup_dir)/$rel"
-      mkdir -p "$(dirname "$backup")"
-      mv "$dst" "$backup"
+      mkdir -p "${backup%/*}" && mv "$dst" "$backup"
     else
       rm -f "$dst"
-    fi
-    mkdir -p "$(dirname "$dst")"
-    ln -s "$src" "$dst"
+    fi && mkdir -p "${dst%/*}" && ln -s "$src" "$dst"
+  } || {
+    fail 'not linked' "$short -- the write failed"
+    return 0
   }
 
   case $state in
@@ -92,27 +118,32 @@ fs_link_tree() {
   fi
 }
 
+# With a source, only a link to that source is ours to take.
 fs_unlink() {
-  local dst=$1
+  local dst=$1 src=${2:-} short=${1/#"$HOME"/\~}
   [[ -L $dst ]] || return 0
-  info unlink "${dst/#$HOME/\~}"
-  [[ $DOT_DRY_RUN == 1 ]] || rm -f "$dst"
+  if [[ -n $src && $(readlink "$dst") != "$src" ]]; then return 0; fi
+  info unlink "$short"
+  [[ $DOT_DRY_RUN == 1 ]] || rm -f "$dst" || fail 'not unlinked' "$short -- the removal failed"
+  return 0
 }
 
 fs_discard() {
-  local dst=$1
+  local dst=$1 short=${1/#"$HOME"/\~}
   [[ -f $dst ]] || return 0
-  info remove "${dst/#$HOME/\~}"
-  [[ $DOT_DRY_RUN == 1 ]] || rm -f "$dst"
+  info remove "$short"
+  [[ $DOT_DRY_RUN == 1 ]] || rm -f "$dst" || fail 'not removed' "$short -- the removal failed"
+  return 0
 }
 
 fs_check_tree() {
   local src dst short state drift=0
   while IFS=$'\t' read -r src dst; do
     state=$(fs_classify "$src" "$dst")
-    short=${dst/#$HOME/\~}
+    short=${dst/#"$HOME"/\~}
     case $state in
       ok) ;;
+      in-repo) warn 'inside the repo' "$short" ;;
       missing) warn 'not linked' "$short" ;;
       wrong-target) warn 'wrong target' "$short" ;;
       clobbered)
@@ -170,7 +201,7 @@ fs_repo_links() {
       [[ -z ${seen[$link]:-} ]] || continue
       seen[$link]=1
       printf '%s\n' "$link"
-    done < <(find "$dir" -maxdepth "$depth" -type l -print0 2>/dev/null)
+    done < <(find -H "$dir" -maxdepth "$depth" -type l -print0 2>/dev/null)
   done
 }
 

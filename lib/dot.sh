@@ -16,8 +16,8 @@ export DOT_ROOT
 
 # core/apply.sh and uninstall.sh bake this path into generated scripts; refusing
 # once here beats escaping in each of them.
-if [[ $DOT_ROOT != "${DOT_ROOT//[\"\`\$\\]/}" || $DOT_ROOT == *$'\n'* ]]; then
-  printf 'dotfiles: the repo path contains a character that cannot be quoted safely:\n  %s\nMove the checkout somewhere with no " ` $ \\ or newline in its path.\n' \
+if [[ $DOT_ROOT != "${DOT_ROOT//[\"\`\$\\]/}" || $DOT_ROOT == *[$'\n\t']* ]]; then
+  printf 'dotfiles: the repo path contains a character that cannot be quoted safely:\n  %s\nMove the checkout somewhere with no " ` $ \\ tab or newline in its path.\n' \
     "$DOT_ROOT" >&2
   exit 1
 fi

@@ -78,7 +78,9 @@ relative path, so editing `~/.config/git/config` edits the file in the repo.
 
 ```mermaid
 flowchart TD
-  A["destination path"] --> B{"is a symlink?"}
+  A["destination path"] --> I{"a parent resolves into the checkout?"}
+  I -- yes --> X["in-repo → refuse, skip the module's apply.sh"]
+  I -- no --> B{"is a symlink?"}
   B -- no --> C{"anything there?"}
   C -- no --> M["missing → link"]
   C -- yes --> K["clobbered → move to backups/, then link"]
@@ -89,7 +91,7 @@ flowchart TD
   T -- no --> V["wrong target → relink"]
 ```
 
-Two rules, and a bug in either loses files:
+Three rules, and a bug in any loses files:
 
 - **Directories are never symlinked, only traversed.** If `~/.config` were a
   link into the repo, one module would own the whole tree and every other
@@ -98,11 +100,16 @@ Two rules, and a bug in either loses files:
   `~/.local/state/dotfiles/backups/<timestamp>/`. After a collision it exists
   in exactly one place. A real *directory* is moved the same way, whole, and
   both `apply` and `doctor` say "directory" rather than "file" so the report
-  matches the size of what just happened.
+  matches the size of what just happened. A backup path already taken by an
+  earlier copy is never written over; the file stays where it is.
+- **Nothing is written through a link into the checkout.** A stow-style
+  `~/.config/git -> <repo>/modules/git/home/.config/git` would make every write
+  at that path a write to the repo's own file, so `apply` refuses it as
+  `inside the repo` and skips that module's `apply.sh`.
 
 The same classifier drives linking and the drift report, so `dot doctor` names
 these states in the words you will actually see — `not linked`, `wrong target`,
-`real file`, `real directory`, `broken link`. It reports them; it never deletes
+`real file`, `real directory`, `broken link`, `inside the repo`. It reports them; it never deletes
 anything in your home directory on its own.
 
 ## Derive, never record
@@ -448,7 +455,8 @@ What `bin/dot` does per verb, in order:
   `core/Brewfile`; `cfg_module_add`; `modules_preflight`; one `module_apply`
   group.
 - **`remove`**: the same gate, then one group running `module_remove` and an
-  `fs_unlink` for each of the module's links, then `cfg_module_remove` if the
+  `fs_unlink` for each of the module's links (only a link to the module's own
+  file goes), then `cfg_module_remove` if the
   module was enabled and nothing failed.
 - **`config`**: `wizard_run` with `--init`, otherwise `$EDITOR`.
 - **`doctor`**: `__fetch` if asked, then `run_checks`: `__core_checks`, one
@@ -466,7 +474,7 @@ lib/modules.sh           module_apply       brew_bundle, then fs_link_tree, then
 lib/fs.sh                  fs_link_tree     one fs_link per line of fs_pairs;
                                             ok files <n> links if none changed
 lib/fs.sh                    fs_link        fs_classify: ok, missing, broken,
-                                            wrong-target or clobbered
+                                            wrong-target, clobbered or in-repo
                                ok           count it, print nothing
                                otherwise    info link|relink|backup, then,
                                             unless DOT_DRY_RUN: mv to the backup

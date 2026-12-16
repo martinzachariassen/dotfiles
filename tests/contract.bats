@@ -156,6 +156,15 @@ shadow_machine() {
   }
 }
 
+@test "no file under a home/ has a tab or newline in its name" {
+  local found
+  found=$(find "$DOT_ROOT/core" "$DOT_ROOT/modules" -path '*/home/*' \( -name $'*\t*' -o -name $'*\n*' \) 2>/dev/null)
+  [ -z "$found" ] || {
+    printf 'fs_pairs cannot carry these names:\n%s\n' "$found"
+    return 1
+  }
+}
+
 @test "data/ is module-private: nothing links it into \$HOME" {
   local name found
   while IFS= read -r name; do

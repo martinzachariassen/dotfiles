@@ -616,6 +616,51 @@ staged_git() {
   [ ! -e "$HOME/.config/git/config.local" ]
 }
 
+@test "apply: a directory linked into the checkout is refused, and the repo stays as it was" {
+  mkdir -p "$DOT_TMP/repo"
+  cp -R "$DOT_ROOT"/bin "$DOT_ROOT"/lib "$DOT_ROOT"/core "$DOT_ROOT"/modules "$DOT_TMP/repo/"
+  export DOT_ROOT="$DOT_TMP/repo"
+  listing git
+  pass_core_checks
+  mkdir -p "$HOME/.config"
+  ln -s "$DOT_ROOT/modules/git/home/.config/git" "$HOME/.config/git"
+  local before
+  before=$(cd "$DOT_ROOT" && find . -print0 | sort -z | xargs -0 ls -ld | awk '{print $1, $NF}')
+
+  run "$DOT_ROOT/bin/dot" apply
+  [ "$status" -ne 0 ]
+  [[ $output == *"inside the repo"* ]]
+  [ "$before" = "$(cd "$DOT_ROOT" && find . -print0 | sort -z | xargs -0 ls -ld | awk '{print $1, $NF}')" ]
+}
+
+@test "remove: a link the repo did not make is left alone" {
+  listing zsh
+  pass_core_checks
+  mkdir -p "$DOT_TMP/my-other-dotfiles"
+  printf 'my zshenv\n' >"$DOT_TMP/my-other-dotfiles/zshenv"
+  ln -s "$DOT_TMP/my-other-dotfiles/zshenv" "$HOME/.zshenv"
+
+  run "$DOT_ROOT/bin/dot" remove zsh
+  [ "$(readlink "$HOME/.zshenv")" = "$DOT_TMP/my-other-dotfiles/zshenv" ]
+}
+
+@test "remove: a link that could not be removed keeps the module listed" {
+  listing git zsh
+  pass_core_checks
+  staged_git
+  chflags -h uchg "$HOME/.config/git/config"
+
+  run "$DOT_ROOT/bin/dot" remove git
+  chflags -h nouchg "$HOME/.config/git/config"
+
+  [ "$status" -ne 0 ]
+  [[ $output != *"return 1"* ]]
+  [ -L "$HOME/.config/git/config" ]
+  [ ! -e "$HOME/.config/git/ignore" ]
+  run cfg_list 'modules.enabled'
+  [[ $output == *git* ]]
+}
+
 @test "add: --dry-run neither writes the config nor links anything" {
   listing zsh
   pass_core_checks

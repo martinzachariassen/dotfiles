@@ -416,3 +416,130 @@ EOF
   [ ! -e "$HOME/.config/.DS_Store" ]
   [ ! -e "$HOME/.config/._real.conf" ]
 }
+
+in_repo_fixture() {
+  REPO="$DOT_TMP/repo"
+  MODULE="$REPO/modules/demo"
+  mkdir -p "$MODULE/home/.config/demo" "$HOME/.config"
+  printf 'repo content\n' >"$MODULE/home/.config/demo/app.conf"
+  ln -s "$MODULE/home/.config/demo" "$HOME/.config/demo"
+  DOT_ROOT="$REPO"
+}
+
+@test "classify: a destination that resolves into the checkout is in-repo" {
+  in_repo_fixture
+  run fs_classify "$MODULE/home/.config/demo/app.conf" "$HOME/.config/demo/app.conf"
+  [ "$output" = "in-repo" ]
+}
+
+@test "link: never writes into the checkout through a linked parent" {
+  in_repo_fixture
+  fs_link "$MODULE/home/.config/demo/app.conf" "$HOME/.config/demo/app.conf" 2>&1
+
+  [ -f "$MODULE/home/.config/demo/app.conf" ]
+  [ ! -L "$MODULE/home/.config/demo/app.conf" ]
+  [ "$(cat "$MODULE/home/.config/demo/app.conf")" = "repo content" ]
+  [ "$DOT_FAILURES" -eq 1 ]
+  [ $((DOT_N_LINKED + DOT_N_RELINKED + DOT_N_BACKED_UP)) -eq 0 ]
+  [ ! -d "$DOT_STATE/backups" ]
+}
+
+@test "check: a destination inside the checkout is drift, named as such" {
+  in_repo_fixture
+  run fs_check_tree "$MODULE"
+  [ "$status" -eq 1 ]
+  [[ $output == *"inside the repo"* ]]
+}
+
+@test "link: a write that fails is a failure, never a change" {
+  local dir
+  dir=$(fixture_module one)
+  fixture_file "$dir" '.config/locked/a.conf'
+  mkdir -p "$HOME/.config/locked"
+  chmod 500 "$HOME/.config/locked"
+
+  fs_link "$dir/home/.config/locked/a.conf" "$HOME/.config/locked/a.conf" 2>&1
+  chmod 700 "$HOME/.config/locked"
+
+  [ "$DOT_FAILURES" -eq 1 ]
+  [ "$DOT_N_LINKED" -eq 0 ]
+  [ ! -e "$HOME/.config/locked/a.conf" ]
+}
+
+@test "link: a file that could not be moved aside is left in place, not linked over" {
+  local dir
+  dir=$(fixture_module one)
+  fixture_file "$dir" '.config/a.conf'
+  mkdir -p "$HOME/.config" "$DOT_STATE/backups/$DOT_RUN_ID"
+  printf 'mine\n' >"$HOME/.config/a.conf"
+  chmod 500 "$DOT_STATE/backups/$DOT_RUN_ID"
+
+  fs_link "$dir/home/.config/a.conf" "$HOME/.config/a.conf" 2>&1
+  chmod 700 "$DOT_STATE/backups/$DOT_RUN_ID"
+
+  [ "$DOT_FAILURES" -eq 1 ]
+  [ "$DOT_N_BACKED_UP" -eq 0 ]
+  [ ! -L "$HOME/.config/a.conf" ]
+  [ "$(cat "$HOME/.config/a.conf")" = "mine" ]
+}
+
+@test "backup: an earlier backup at the same path is never overwritten" {
+  local dir
+  dir=$(fixture_module one)
+  fixture_file "$dir" '.config/a.conf'
+  mkdir -p "$HOME/.config"
+  printf 'first\n' >"$HOME/.config/a.conf"
+  fs_link "$dir/home/.config/a.conf" "$HOME/.config/a.conf"
+  rm "$HOME/.config/a.conf"
+  printf 'second\n' >"$HOME/.config/a.conf"
+
+  fs_link "$dir/home/.config/a.conf" "$HOME/.config/a.conf" 2>&1
+
+  [ "$(cat "$DOT_STATE/backups/$DOT_RUN_ID/.config/a.conf")" = "first" ]
+  [ "$(cat "$HOME/.config/a.conf")" = "second" ]
+  [ "$DOT_FAILURES" -eq 1 ]
+}
+
+@test "unlink: a link to anything but the given source is left alone" {
+  printf 'theirs\n' >"$DOT_TMP/theirs"
+  ln -s "$DOT_TMP/theirs" "$HOME/.zshenv"
+
+  run fs_unlink "$HOME/.zshenv" "$DOT_TMP/ours"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ -L "$HOME/.zshenv" ]
+}
+
+@test "unlink: a link to the given source goes" {
+  ln -s "$DOT_TMP/ours" "$HOME/.zshenv"
+  run fs_unlink "$HOME/.zshenv" "$DOT_TMP/ours"
+  [ "$status" -eq 0 ]
+  [ ! -L "$HOME/.zshenv" ]
+}
+
+@test "unlink and discard: a removal that fails is a failure" {
+  mkdir -p "$HOME/locked"
+  ln -s "$DOT_TMP/ours" "$HOME/locked/link"
+  printf 'generated\n' >"$HOME/locked/file"
+  chmod 500 "$HOME/locked"
+
+  fs_unlink "$HOME/locked/link" 2>&1
+  fs_discard "$HOME/locked/file" 2>&1
+  chmod 700 "$HOME/locked"
+
+  [ "$DOT_FAILURES" -eq 2 ]
+  [ -L "$HOME/locked/link" ]
+  [ -f "$HOME/locked/file" ]
+}
+
+@test "pairs: a name holding a tab or newline is never paired" {
+  local dir
+  dir=$(fixture_module one)
+  fixture_file "$dir" $'.config/a\tb'
+  fixture_file "$dir" $'.config/c\nd'
+  fixture_file "$dir" '.config/kept.conf'
+
+  run fs_pairs "$dir"
+  [ "${#lines[@]}" -eq 1 ]
+  [[ ${lines[0]} == *"/.config/kept.conf" ]]
+}

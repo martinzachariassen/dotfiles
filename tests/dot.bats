@@ -99,7 +99,7 @@ checkout_at() {
 
 @test "root: every character that survives quoting is refused" {
   local bad dir
-  for bad in 'dot"files' 'dot`id`files' 'dot$(id)files' 'back\slash'; do
+  for bad in 'dot"files' 'dot`id`files' 'dot$(id)files' 'back\slash' $'tab\tbed'; do
     dir=$(checkout_at "$bad")
     run env DOT_ROOT="$dir" bash -c 'source "$DOT_ROOT/lib/dot.sh"'
     [ "$status" -ne 0 ] || {
