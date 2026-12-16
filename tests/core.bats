@@ -151,3 +151,30 @@ doctor_with_git() {
   says git "could not compare with origin/main"
   [[ $output != *"level with"* ]]
 }
+
+@test "doctor: git is asked without optional locks, so the index is never rewritten" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+  doctor_with_git
+
+  [ -s "$DOT_TMP/git-calls" ]
+  run grep -v -- '--no-optional-locks' "$DOT_TMP/git-calls"
+  [ "$status" -eq 1 ]
+}
+
+@test "doctor: the git hint names the checkout, not the shim" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+  GIT_REVLIST_FAILS=1 doctor_with_git
+
+  [[ $output == *"git -C ${DOT_ROOT/#$HOME/\~} status"* ]]
+  [[ $output != *"git -C ~/.local/bin/dot"* ]]
+}
+
+@test "doctor: a checkout that is not a git repo is not called a healthy repo" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+  GIT_NOT_A_REPO=1 doctor_with_git
+
+  says repo "${DOT_ROOT/#$HOME/\~} -- not a git checkout, so dot apply --pull cannot update it"
+}
