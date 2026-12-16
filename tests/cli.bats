@@ -255,6 +255,23 @@ EOF
   says unmanaged 'none'
 }
 
+@test "doctor: a Mac without Homebrew is reported, and the run still ends in a verdict" {
+  config_generate "A" "a@b.c" "git"
+  pass_core_checks
+  with_git
+  rm -f "$DOT_TMP/stub/brew"
+  mkdir -p "$DOT_TMP/tools"
+  local t
+  for t in dasel taplo jq; do ln -s "$(command -v "$t")" "$DOT_TMP/tools/$t"; done
+
+  run env PATH="$DOT_TMP/stub:$DOT_TMP/tools:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    DOT_BREW_BIN="$DOT_TMP/no-brew" "$DOT_ROOT/bin/dot" doctor
+  [ "$status" -eq 1 ]
+  [[ $output == *"Homebrew is not installed -- cannot check core"* ]]
+  [[ $output == *"Result"* ]]
+  [[ $output != *"return 1"* ]]
+}
+
 @test "doctor: a healthy module is one line, and --verbose is the way back" {
   config_generate "A" "a@b.c" "git"
   pass_core_checks

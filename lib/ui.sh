@@ -336,9 +336,33 @@ __ui_lg_field() {
   printf '%s' "$rest"
 }
 
+# A record can follow another program's partial line, and a stream can end
+# without a newline; read whole, either would hide the record or lose the text.
+__ui_lines() {
+  local line
+  while IFS= read -r line || [[ -n $line ]]; do
+    while [[ $line == ?*"$__UI_RS"* ]]; do
+      printf '%s\n' "${line%%"$__UI_RS"*}"
+      line=$__UI_RS${line#*"$__UI_RS"}
+    done
+    printf '%s\n' "$line"
+  done
+}
+
+# The renderer runs in the background, so what its folds change in the tallies
+# goes back through a file, for ui_settle in the driver's shell.
+ui_settle() {
+  local file=$1 dfail=0 dwarn=0
+  if [[ -s $file ]]; then IFS=$'\t' read -r dfail dwarn <"$file"; fi
+  rm -f "$file"
+  DOT_FAILURES=$((DOT_FAILURES + dfail))
+  DOT_WARNINGS=$((DOT_WARNINGS + dwarn))
+}
+
 ui_live_group() {
-  local name=$1 note=$2 start line rest sev label msg text
-  local held=1 framed=0 changes=0 fails=0 warns=0 fold_fail=0 fold_warn=0
+  local name=$1 note=$2 settle=${3:-} start line rest sev label msg text
+  local held=1 framed=0 changes=0 fails=0 warns=0
+  local in_fold=0 fold_fail=0 fold_warn=0 dfail=0 dwarn=0
   local -a kept=() said=()
   start=$(ui_now)
 
@@ -363,17 +387,23 @@ ui_live_group() {
     rest=${rest#*"$__UI_FS"}
     case $sev in
       foldopen)
-        fold_fail=0 fold_warn=0
+        in_fold=1 fold_fail=0 fold_warn=0
         continue
         ;;
       foldshut)
         label=${rest%%"$__UI_FS"*}
         msg=${rest#*"$__UI_FS"}
+        dfail=$((dfail + fold_fail)) dwarn=$((dwarn + fold_warn))
+        in_fold=0
         if [[ $label == fail ]] && ((fold_fail == 0)); then
           sev=fail
         elif [[ $label == warn ]] && ((fold_fail + fold_warn == 0)); then
           sev=warn
         else
+          case $label in
+            fail) dfail=$((dfail - 1)) ;;
+            warn) dwarn=$((dwarn - 1)) ;;
+          esac
           continue
         fi
         label=''
@@ -395,14 +425,15 @@ ui_live_group() {
         changes=$((changes + 1))
         if [[ -n $__UI_TALLY ]]; then printf '%s\t%s\n' "$label" "${msg%% *}" >>"$__UI_TALLY"; fi
         ;;
-      fail) fails=$((fails + 1)) fold_fail=$((fold_fail + 1)) ;;
-      warn) warns=$((warns + 1)) fold_warn=$((fold_warn + 1)) ;;
+      fail) fails=$((fails + 1)) fold_fail=$((fold_fail + in_fold)) ;;
+      warn) warns=$((warns + 1)) fold_warn=$((fold_warn + in_fold)) ;;
     esac
     __ui_lg_open
     __ui_lg_unframe
     __ui_lg_item "$sev" "$label" "$msg"
-  done
+  done < <(__ui_lines)
 
+  if [[ -n $settle ]]; then printf '%s\t%s\n' "$dfail" "$dwarn" >"$settle"; fi
   msg=$(ui_duration $(($(ui_now) - start)))
   if ((held)); then
     if ((${#said[@]})); then
@@ -525,7 +556,7 @@ ui_group() {
         warn) fold_warn=$((fold_warn + 1)) ;;
       esac
     fi
-  done <"$file"
+  done < <(__ui_lines <"$file")
 
   DOT_FAILURES=$((DOT_FAILURES + add_fail))
   DOT_WARNINGS=$((DOT_WARNINGS + add_warn))

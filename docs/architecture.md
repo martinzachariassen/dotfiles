@@ -391,14 +391,22 @@ every record is `ok`, or expanded to the findings when not. A line *without*
 the marker is another program's output; it is shown, never hidden, and it keeps
 the group from collapsing over it.
 
-Reconciling the tallies happens in `ui_group` because only it sees both halves.
+Reconciling the tallies happens in the renderer, `ui_group` or `ui_live_group`,
+because only it sees both halves.
 A hook's `fail` and `warn` run in another process and never touch the driver's
 counters, while `fold_status` can add only one failure for a non-zero exit. So
 `fold_status` brackets the child with `foldopen`/`foldshut` records, and
 `ui_group` adds every finding inside that scope and takes the roll-up back
 **when that same child named the problem** — never because something else in
 the group failed, which would eat the only line naming a hook that died before
-it could print.
+it could print. `ui_live_group` runs in the background, so it writes what its
+folds change to a settle file, and `__apply_group` adds that to the driver's
+tallies with `ui_settle` once the renderer has been waited for.
+
+A record is recognised wherever it starts on a line: a hook whose last
+`printf` had no newline would otherwise glue the `foldshut` record to its
+text, and the group would show green over a failure. `__ui_lines` splits such a
+line before a record and keeps a last line that has no newline.
 
 The verdict's "in X of Y modules" is earned the same way: it is appended only
 when the grouped findings account for every counted one. Orphan links, the
