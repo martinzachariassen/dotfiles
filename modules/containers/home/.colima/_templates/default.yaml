@@ -1,6 +1,8 @@
 # Every key must stay: the template replaces colima's defaults instead of
-# merging, so a removed line starts the VM with that value zeroed.
+# merging, so a missing key starts the VM zeroed unless colima fills it in.
+# cpuType and dnsHosts are here because colima does not.
 cpu: 4
+cpuType: host
 disk: 100
 memory: 8
 arch: host # not aarch64: must be right on an Intel mac too
@@ -10,6 +12,8 @@ network:
   mode: shared
   interface: en0
   gatewayAddress: 192.168.5.2
+  dnsHosts:
+    host.docker.internal: host.lima.internal
 mounts: []
 
 sshConfig: false

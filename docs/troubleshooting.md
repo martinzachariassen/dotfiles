@@ -658,9 +658,18 @@ colima already added. See
 ```
 
 `DOCKER_HOST` is exported by the `zsh` module's `~/.zshenv`, once a VM
-exists, and this line shows only while that file is not linked. Enable the
+exists, and this line shows only while that file is not linked into this repo. Enable the
 `zsh` module, then open a new terminal. See
 [the socket JVM tooling needs](../modules/containers/README.md#the-socket-jvm-tooling-needs).
+
+```
+▲ DOCKER_HOST  is <value>, not unix://<home>/.colima/default/docker.sock -- something after ~/.zshenv sets it
+▲ DOCKER_HOST  TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE is <value>, not /var/run/docker.sock
+```
+
+`~/.zshenv` sets both, so a different value comes from something read later:
+`~/.config/zsh/.zshrc`, a tool's shell hook, or the terminal you started from.
+Find it with `grep -rn DOCKER_HOST ~/.config/zsh`.
 
 From `dot apply`:
 
