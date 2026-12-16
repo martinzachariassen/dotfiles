@@ -127,7 +127,7 @@ __brew_finish() {
 __brew_follow() {
   local file=$1 named=$2 fd pid status=0 line chunk got
   local pkg='' kind='' since=0 began=0 total=0 bytes=0 first=0 first_at=0 rate tick=0
-  local using=0 installed=0 idle=0 beat=${DOT_UI_HEARTBEAT:-15} wait_s cache='' live=0
+  local using=0 installed=0 idle=0 beat=$__UI_BEAT wait_s cache='' live=0
   local failed='' name
 
   if ((__UI_LIVE)) && [[ -n ${DOT_UI_RECORDS:-} ]]; then

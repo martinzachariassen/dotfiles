@@ -947,3 +947,16 @@ a.md: b.md#nope (no such heading)
 a.md: #not-a-heading (no such heading)
 a.md: gone.md (no such file)" ]
 }
+
+@test "no file outside lib/ui.sh pads a column with printf" {
+  local -a files=()
+  local f
+  for f in "$DOT_ROOT"/lib/*.sh "$DOT_ROOT/bin/dot"; do
+    [[ $f == */lib/ui.sh ]] || files+=("$f")
+  done
+  run grep -nE "printf[^|]*%-[0-9*]+s" "${files[@]}"
+  [ "$status" -eq 1 ] || {
+    printf 'column math outside lib/ui.sh:\n%s\n' "$output"
+    return 1
+  }
+}
