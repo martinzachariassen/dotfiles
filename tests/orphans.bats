@@ -172,3 +172,13 @@ claim_one() {
   [[ $path == *going.conf ]]
   [ -z "$mod" ]
 }
+
+@test "orphans: a symlinked ~/.config is scanned through" {
+  mkdir -p "$DOT_TMP/elsewhere/old"
+  ln -s "$DOT_TMP/elsewhere" "$HOME/.config"
+  printf 'content\n' >"$MODULE/home/.config/demo/kept.conf"
+  ln -s "$MODULE/home/.config/old/x" "$HOME/.config/old/x"
+
+  run fs_repo_links
+  [[ $output == *"/.config/old/x"* ]]
+}
