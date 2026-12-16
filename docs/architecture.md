@@ -158,12 +158,17 @@ no `Brewfile` names?**
         add one to a module Brewfile and the next machine gets it too.
 ```
 
-That is `brew leaves --installed-on-request` and `brew list --cask`, minus
-every package named by **any** `Brewfile` in the repo — enabled or not, since
-`dot add work-apps` still brings back what a disabled module names, and reading
-only the enabled list would make a machine with one module switched off report
-that module's whole `Brewfile`. What is left exists nowhere but on this disk,
+That is `brew leaves --installed-on-request` and
+`brew list --cask --full-name`, minus every package named by **any** `Brewfile`
+in the repo — enabled or not, since `dot add work-apps` still brings back what
+a disabled module names, and reading only the enabled list would make a
+machine with one module switched off report that module's whole `Brewfile`. What is left exists nowhere but on this disk,
 and a rebuild would silently do without it.
+
+Both commands print a tap's package in full (`acme/tap/tool`) and a core one
+bare, so names are compared whole. `brew "acme/tap/tool"` never vouches for a
+core `tool` installed by hand; `homebrew/core/` and `homebrew/cask/` are the
+only prefixes dropped.
 
 It is `info`, never `warn`, and bumps no tally. Installing something by hand is
 not a defect and never becomes one; a line that is yellow on every machine

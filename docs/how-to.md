@@ -140,7 +140,8 @@ the next machine will not get them
 
 For each one to keep, add `brew "<name>"` for a formula or `cask "<name>"` for
 a cask to a module Brewfile, as in
-[Add a package](#add-a-package-to-an-existing-module), and commit. It is
+[Add a package](#add-a-package-to-an-existing-module), and commit. A name with
+slashes (`acme/tap/tool`) comes from a tap and goes in the Brewfile whole. It is
 already installed, so there is nothing to apply: the next `dot doctor` no
 longer lists it. One you do not want is `brew uninstall <name>`.
 

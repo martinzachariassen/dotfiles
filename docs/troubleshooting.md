@@ -362,6 +362,15 @@ A package the module's Brewfile names is not installed. `dot apply` installs
 it; a package you no longer want comes out of the Brewfile instead.
 
 ```
+✗ packages     Formula <name> needs to be linked -- run: dot apply
+✗ packages     Formula <name> needs to be unlinked -- run: dot apply
+```
+
+The formula is installed, but its link into the Homebrew prefix is not what
+the Brewfile asks for, usually after a `brew unlink` or `brew link` by hand.
+`dot apply` sets it right; a dry run shows it as `link` or `unlink`.
+
+```
 ▲ packages     could not be checked -- brew bundle check did not answer
 ✗ packages     Homebrew is not installed -- cannot check <module>
 ```
@@ -380,13 +389,16 @@ From `dot apply`:
 ✗ packages     formula <name> did not install
 ✗ packages     brew bundle failed for <module>
   still missing Cask <name>
+  still unlinked Formula <name>
   a cask already in /Applications by hand: brew install --cask --adopt <name>
 ```
 
 Brew's own error is printed above these lines. A cask that fails because its
 app is already in `/Applications`, put there by hand, is taken over with the
-`--adopt` command shown. When brew cannot say what is missing, the hint is
-`brew could not say what is missing -- see its output above`.
+`--adopt` command shown. `still unlinked` (or `still linked`) is a formula
+whose link brew could not set; `brew link <name>` shows why. When brew cannot
+say what is missing, the hint is `brew could not say what is missing -- see its
+output above`.
 
 ```
   skipped      <module>/apply.sh -- its packages are not installed
