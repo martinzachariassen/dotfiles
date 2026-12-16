@@ -22,7 +22,9 @@ while IFS='=' read -r key value; do
   fi
 done <"${DOT_MODULE_DIR:-$(dirname "$0")}/data/npmrc"
 
-if ((${#add[@]} == 0)); then
+if [[ -e $npmrc && ! -f $npmrc ]]; then
+  fail npmrc "$short is not a file -- it was left as it was"
+elif ((${#add[@]} == 0)); then
   ok npmrc "$short holds $(ui_count "$wanted" setting)"
 else
   keys=$(printf '%s\n' "${add[@]%%=*}" | paste -sd, - | sed 's/,/, /g')
