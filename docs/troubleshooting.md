@@ -108,7 +108,7 @@ stops before the line that names it:
   log          ~/.local/state/dotfiles/logs/<run>-<verb>.log
 ```
 
-`<run>` is the time of the run, like `20261205-142301`. It is the run's whole
+`<run>` is the time of the run and its process id, like `20261205-142301-4821`. It is the run's whole
 output without colour or the live progress line, so it reads in an editor.
 The newest twenty are kept. `dot doctor` and `dot config` write none.
 
@@ -179,13 +179,10 @@ the repo renamed or dropped since. Correct or delete the line.
     reproduce    bash -n <checkout>/modules/<module>/apply.sh
 ```
 
-In `dot apply` and `dot add`, every hook that could run is parsed before any
-link is made or hook runs. One in your checkout has a syntax error; the
-`reproduce` command shows where, and `git -C <checkout> diff` shows what
-changed it. Two gaps are known in the code: `dot add` writes the module into
-`config.toml` before this parse, so "nothing was changed" is not quite true
-there, and `dot remove` parses nothing up front, so a broken `remove.sh`
-shows up as [a hook that stopped](#a-hook-that-stopped).
+In `dot apply`, `dot add` and `dot remove`, every hook that could run is
+parsed before anything is written. One in your checkout has a syntax error;
+the `reproduce` command shows where, and `git -C <checkout> diff` shows what
+changed it.
 
 ```
 ✗ doctor: unknown option '--bogus'
@@ -198,7 +195,10 @@ Every option is matched exactly, and anything unknown stops the run, so
 `dot apply --dry` never applies. `add` and `remove` say the same for a
 missing name (`add: which module?`), two names
 (`add: one module at a time -- got '<a>' and '<b>'`) or a name with no module
-(`add: there is no module '<name>'`, followed by the ones there are).
+(`add: there is no module '<name>'`, followed by the ones there are). A path
+such as `git/` or `./git` is not a module name and is refused the same way.
+`add` and `remove` also refuse while `enabled` lists a module that does not
+exist, as `dot apply` does.
 
 ```
 dot needs bash 5 or newer; this is <version>. Run: brew install bash
@@ -489,6 +489,14 @@ Links into the checkout for a file the repo no longer ships, usually after a
 rename. `rm` them; they are links, so nothing is lost. Why this is found by
 looking rather than from a record:
 [derive, never record](architecture.md#derive-never-record).
+
+```
+  orphans        could not be checked -- the config does not parse
+```
+
+Which links are claimed is read from `enabled`, so with a config that does not
+parse the scan is not run; otherwise every link would look unclaimed. Fix the
+config first ([the config does not parse](#the-config-does-not-parse)).
 
 ## A hook that stopped
 

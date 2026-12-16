@@ -547,3 +547,11 @@ EOF
   [ "$(cat "$DOT_CONFIG")" = "$before" ]
   [ -z "$(find "$(dirname "$DOT_CONFIG")" -name 'config.toml.*' -print -quit)" ]
 }
+
+@test "generate: a real run announces the write in the words a dry run uses" {
+  rm "$DOT_CONFIG"
+  run env DOT_DRY_RUN=1 bash -c "source '$DOT_ROOT/lib/dot.sh'; config_generate A a@b.c git"
+  local dry=$output
+  run config_generate A a@b.c git
+  [ "$output" = "$dry" ]
+}

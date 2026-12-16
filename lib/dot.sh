@@ -31,7 +31,7 @@ export DOT_CONFIG DOT_STATE
 DOT_DRY_RUN=${DOT_DRY_RUN:-0}
 export DOT_DRY_RUN
 
-DOT_RUN_ID=${DOT_RUN_ID:-$(date +%Y%m%d-%H%M%S)}
+DOT_RUN_ID=${DOT_RUN_ID:-$(date +%Y%m%d-%H%M%S)-$$}
 export DOT_RUN_ID
 
 source "$DOT_ROOT/lib/ui.sh"

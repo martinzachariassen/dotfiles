@@ -11,7 +11,8 @@ modules_all() {
   done
 }
 
-module_exists() { [[ -f $(module_manifest "$1") ]]; }
+# The shape first: `git/` and `../modules/git` reach a real manifest too.
+module_exists() { [[ $1 =~ ^[a-z][a-z0-9-]*$ && -f $(module_manifest "$1") ]]; }
 
 module_desc() { toml_get "$(module_manifest "$1")" 'description' "$1"; }
 
@@ -30,7 +31,7 @@ modules_enabled() {
   local name
   while IFS= read -r name; do
     if module_exists "$name"; then printf '%s\n' "$name"; fi
-  done < <(cfg_list 'modules.enabled') | sort
+  done < <(cfg_list 'modules.enabled') | sort -u
 }
 
 modules_unknown() {

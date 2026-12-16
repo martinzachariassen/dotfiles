@@ -97,7 +97,7 @@ Three rules, and a bug in any loses files:
   link into the repo, one module would own the whole tree and every other
   tool's files would vanish.
 - **A real file in the way is moved, never overwritten** — to
-  `~/.local/state/dotfiles/backups/<timestamp>/`. After a collision it exists
+  `~/.local/state/dotfiles/backups/<run>/`. After a collision it exists
   in exactly one place. A real *directory* is moved the same way, whole, and
   both `apply` and `doctor` say "directory" rather than "file" so the report
   matches the size of what just happened. A backup path already taken by an
@@ -268,7 +268,7 @@ if anything failed, `3` from a *hook* that only warned. Warnings never change
 the status at the top level, so `dot doctor && …` survives an orphaned link.
 
 `apply`, `add` and `remove` each keep a transcript and say where at the end —
-`~/.local/state/dotfiles/logs/<timestamp>-<verb>.log`, one file per run, twenty
+`~/.local/state/dotfiles/logs/<run>-<verb>.log`, one file per run, twenty
 kept for the directory. Colour is stripped on the way into the file, so the log
 reads in an editor as well as in a pager. `config` hands the terminal to your
 editor and `doctor` changes nothing, so neither writes one. A dry run opens no
@@ -450,13 +450,13 @@ What `bin/dot` does per verb, in order:
   config; `cfg_parse_problems`, `modules_require_known`, `modules_preflight`;
   the core group, then one group per enabled module through `module_apply`;
   `run_checks` unless it is a dry run; the `Done` or `Plan` section.
-- **`add`**: `__module_arg`, the transcript, `__module_gate` (config exists and
-  parses, the module exists, the `enabled` array is editable);
-  `core/Brewfile`; `cfg_module_add`; `modules_preflight`; one `module_apply`
-  group.
-- **`remove`**: the same gate, then one group running `module_remove` and an
-  `fs_unlink` for each of the module's links (only a link to the module's own
-  file goes), then `cfg_module_remove` if the
+- **`add`**: `__module_arg`; `__module_gate` (config exists and parses, the
+  name is a module, every listed module exists, the `enabled` array is
+  editable, the module's hooks parse); the transcript; `core/Brewfile`;
+  `cfg_module_add`, announced first; one `module_apply` group.
+- **`remove`**: the same gate and transcript, then one group running
+  `module_remove` and an `fs_unlink` for each of the module's links (only a
+  link to the module's own file goes), then `cfg_module_remove` if the
   module was enabled and nothing failed.
 - **`config`**: `wizard_run` with `--init`, otherwise `$EDITOR`.
 - **`doctor`**: `__fetch` if asked, then `run_checks`: `__core_checks`, one

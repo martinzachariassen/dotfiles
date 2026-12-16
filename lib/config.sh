@@ -151,10 +151,8 @@ config_generate() {
     return 1
   fi
 
-  if [[ $DOT_DRY_RUN == 1 ]]; then
-    info write "${DOT_CONFIG/#$HOME/\~}"
-    return 0
-  fi
+  info write "${DOT_CONFIG/#$HOME/\~}"
+  [[ $DOT_DRY_RUN != 1 ]] || return 0
 
   mkdir -p "$(dirname "$DOT_CONFIG")"
   {
@@ -193,8 +191,6 @@ FOOTER
       printf '#\n# [settings.git]\n# signingkey = "ssh-ed25519 AAAA..."\n'
     fi
   } >"$DOT_CONFIG"
-
-  ok config "wrote ${DOT_CONFIG/#$HOME/\~}"
 }
 
 __cfg_enabled_span() {

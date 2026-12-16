@@ -845,3 +845,117 @@ doctor_fetch() {
   [[ $output == *"--fetch"* ]]
   [ ! -e "$DOT_TMP/git-calls" ]
 }
+
+repo_copy() {
+  mkdir -p "$DOT_TMP/repo"
+  cp -R "$DOT_ROOT"/bin "$DOT_ROOT"/lib "$DOT_ROOT"/core "$DOT_ROOT"/modules "$DOT_TMP/repo/"
+  export DOT_ROOT="$DOT_TMP/repo"
+}
+
+@test "remove: a remove.sh that does not parse is refused before anything is unlinked" {
+  repo_copy
+  listing git
+  pass_core_checks
+  staged_git
+  printf 'if then\n' >"$DOT_ROOT/modules/git/remove.sh"
+
+  run "$DOT_ROOT/bin/dot" remove git
+  [ "$status" -ne 0 ]
+  [ -L "$HOME/.config/git/config" ]
+  run cfg_list 'modules.enabled'
+  [[ $output == *git* ]]
+}
+
+@test "add and remove refuse a path where a module name belongs" {
+  listing zsh
+  pass_core_checks
+  local before name
+  before=$(cat "$DOT_CONFIG")
+  for name in git/ ./git ../modules/git; do
+    run "$DOT_ROOT/bin/dot" add "$name"
+    [ "$status" -ne 0 ]
+    [[ $output == *"there is no module '$name'"* ]]
+    [ "$before" = "$(cat "$DOT_CONFIG")" ]
+    run "$DOT_ROOT/bin/dot" remove "$name"
+    [ "$status" -ne 0 ]
+  done
+  [ ! -e "$HOME/.config/git/config" ]
+}
+
+@test "a name listed twice is one module" {
+  listing git git
+  run modules_enabled
+  [ "${#lines[@]}" -eq 1 ]
+}
+
+@test "a config path is not a module name" {
+  listing git/
+  run modules_unknown
+  [ "$output" = "git/" ]
+}
+
+@test "add: refuses while the config lists a module that does not exist" {
+  listing zsh nope
+  pass_core_checks
+  local before
+  before=$(cat "$DOT_CONFIG")
+
+  run "$DOT_ROOT/bin/dot" add git
+  [ "$status" -ne 0 ]
+  [[ $output == *"do not exist: nope"* ]]
+  [ "$before" = "$(cat "$DOT_CONFIG")" ]
+}
+
+@test "remove: a dry run that failed says what the real run would, config kept" {
+  repo_copy
+  listing git
+  pass_core_checks
+  staged_git
+  printf '#!/usr/bin/env bash\nset -euo pipefail\nsource "${DOT_ROOT:?}/lib/dot.sh"\nfail demo broken\n' \
+    >"$DOT_ROOT/modules/git/remove.sh"
+
+  run "$DOT_ROOT/bin/dot" remove git --dry-run
+  [[ $output == *"left 'git' listed"* ]]
+  [[ $output != *"remove       'git'"* ]]
+}
+
+@test "add and remove announce the config change in the words a dry run uses" {
+  listing zsh
+  pass_core_checks
+
+  run "$DOT_ROOT/bin/dot" add git --dry-run
+  local dry
+  dry=$(grep -o "enable .*'git' in .*" <<<"$output" | tr -s ' ')
+  [ -n "$dry" ]
+  run "$DOT_ROOT/bin/dot" add git
+  [ "$(grep -o "enable .*'git' in .*" <<<"$output" | tr -s ' ')" = "$dry" ]
+
+  run "$DOT_ROOT/bin/dot" remove git --dry-run
+  dry=$(grep -o "remove .*'git' from .*" <<<"$output" | tr -s ' ')
+  [ -n "$dry" ]
+  run "$DOT_ROOT/bin/dot" remove git
+  [ "$(grep -o "remove .*'git' from .*" <<<"$output" | tr -s ' ')" = "$dry" ]
+}
+
+@test "a refused add or remove writes no transcript" {
+  listing zsh
+  pass_core_checks
+  run "$DOT_ROOT/bin/dot" add nope
+  [ "$status" -ne 0 ]
+  run "$DOT_ROOT/bin/dot" remove nope
+  [ "$status" -ne 0 ]
+  [ -z "$(find "$DOT_STATE/logs" -name '*.log' 2>/dev/null)" ]
+}
+
+@test "doctor: a config that does not parse leaves the orphan scan unanswered, not full" {
+  listing git
+  pass_core_checks
+  with_git
+  fs_link_tree "$DOT_ROOT/modules/git" >/dev/null
+  printf 'enabled = [\n' >>"$DOT_CONFIG"
+
+  run env PATH="$DOT_TMP/stub:$HOME/.local/bin:$PATH" "$DOT_ROOT/bin/dot" doctor
+  [[ $output == *"could not be checked -- the config does not parse"* ]]
+  [[ $output != *".config/git/config"$'\n'* ]]
+  [[ $output != *"dot remove git"* ]]
+}
