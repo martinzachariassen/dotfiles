@@ -1,7 +1,7 @@
 cask "raycast"
 cask "claude"
 cask "bruno"
-cask "zennotes/tap/zennotes"
+cask "zennotes/tap/zennotes", trusted: true
 cask "google-chrome"
 cask "spotify"
 cask "discord"

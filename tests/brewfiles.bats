@@ -65,3 +65,20 @@ packages() {
     return 1
   }
 }
+
+@test "every package from a third-party tap is trusted on its own line" {
+  local f line bad=()
+  while IFS= read -r f; do
+    while IFS= read -r line; do
+      if [[ $line =~ ^(brew|cask)\ \"[^\"/]+/[^\"/]+/[^\"]+\" && $line != *', trusted: true'* ]]; then
+        bad+=("${f#"$DOT_ROOT"/}: $line")
+      fi
+    done <"$f"
+  done < <(brewfiles)
+
+  [ ${#bad[@]} -eq 0 ] || {
+    printf 'Homebrew refuses these on a fresh Mac -- add trusted: true:\n'
+    printf '  %s\n' "${bad[@]}"
+    return 1
+  }
+}
