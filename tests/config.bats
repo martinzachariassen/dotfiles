@@ -339,6 +339,7 @@ without_dasel() {
 @test "generate: refuses to overwrite an existing config" {
   run config_generate "A" "a@b.c" "git"
   [ "$status" -ne 0 ]
+  [[ $output == *"already exists -- delete it first to regenerate"* ]]
   run cfg_get 'user.name'
   [ "$output" = "Martin Zachariassen" ]
 }

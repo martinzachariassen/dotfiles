@@ -139,6 +139,14 @@ the line above, and a run with no terminal prints
 Edit it with `dot config`, or move it aside first to start over.
 
 ```
+✗ config       ~/.config/dotfiles/config.toml already exists -- delete it first to regenerate
+```
+
+The same refusal, from the function that writes the file rather than from the
+verb. `dot config --init` stops before it gets there, so seeing this one means
+a config appeared while the picker was open. Nothing was written over it.
+
+```
 ✗ fzf is missing -- phase 1 did not complete
     next         check the brew output above
 ```
