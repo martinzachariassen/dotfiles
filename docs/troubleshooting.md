@@ -334,6 +334,9 @@ any shape other than the one the wizard writes: `enabled = [` alone on its
 line, one entry per line indented by two spaces with a trailing comma, and
 `]` alone. Blank lines and comments in between are fine.
 
+`dot remove` of a module the list does not name is the exception: it writes
+nothing to the list, so it goes ahead whatever the shape.
+
 ```toml
 enabled = [
   "git",
