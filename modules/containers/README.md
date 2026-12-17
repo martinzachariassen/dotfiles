@@ -155,10 +155,10 @@ what is left instead:
 colima delete    # yours to run, when you mean it
 ```
 
-The VM part needs proof first: the template link, still in place when
-`remove.sh` runs, since links go after the hook. Without it the module never
-ran here, so a VM on disk is someone else's: it is not stopped, and nothing is
-said about it.
+`remove.sh` needs proof first: the template link, still in place when it
+runs, since links go after the hook. Without it the module never ran here, so
+plugin links and a VM on disk are someone else's: nothing is unlinked, the VM
+is not stopped, and nothing is said about either.
 
 Without Homebrew on `PATH` the plugin links cannot be *proved* ours, since they
 point outside the repo, so they are named and left alone rather than removed on
