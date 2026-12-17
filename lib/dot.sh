@@ -16,8 +16,8 @@ export DOT_ROOT
 
 # core/apply.sh and uninstall.sh bake this path into generated scripts; refusing
 # once here beats escaping in each of them.
-if [[ $DOT_ROOT != "${DOT_ROOT//[\"\`\$\\]/}" || $DOT_ROOT == *$'\n'* ]]; then
-  printf 'dotfiles: the repo path contains a character that cannot be quoted safely:\n  %s\nMove the checkout somewhere with no " ` $ \\ or newline in its path.\n' \
+if [[ $DOT_ROOT != "${DOT_ROOT//[\"\`\$\\]/}" || $DOT_ROOT == *[$'\n\t']* ]]; then
+  printf 'dotfiles: the repo path contains a character that cannot be quoted safely:\n  %s\nMove the checkout somewhere with no " ` $ \\ tab or newline in its path.\n' \
     "$DOT_ROOT" >&2
   exit 1
 fi
@@ -31,7 +31,7 @@ export DOT_CONFIG DOT_STATE
 DOT_DRY_RUN=${DOT_DRY_RUN:-0}
 export DOT_DRY_RUN
 
-DOT_RUN_ID=${DOT_RUN_ID:-$(date +%Y%m%d-%H%M%S)}
+DOT_RUN_ID=${DOT_RUN_ID:-$(date +%Y%m%d-%H%M%S)-$$}
 export DOT_RUN_ID
 
 source "$DOT_ROOT/lib/ui.sh"
@@ -44,7 +44,7 @@ source "$DOT_ROOT/lib/wizard.sh"
 __DOT_REPORTED=0
 __dot_on_err() {
   # Captured first: the guards below overwrite BASH_COMMAND.
-  local status=$? cmd=$BASH_COMMAND src=${BASH_SOURCE[1]} line=${BASH_LINENO[0]}
+  local status=$? cmd=$BASH_COMMAND src=${BASH_SOURCE[1]:-$0} line=${BASH_LINENO[0]}
   ((BASH_SUBSHELL == 0)) || return 0
   ((__DOT_REPORTED)) && return 0
   __DOT_REPORTED=1
@@ -68,6 +68,11 @@ __dot_on_exit() {
   fi
 
   if [[ ${DOT_FAILURES:-0} -gt 0 ]]; then
+    exit 1
+  fi
+  # A crash can carry the warning's status (jq exits 3 on a bad program), and
+  # the driver would count it as a warning.
+  if ((status == DOT_STATUS_WARN && __DOT_REPORTED)); then
     exit 1
   fi
   if ((status == 0 && ${DOT_WARNINGS:-0} > 0 && ${__DOT_EXIT_WARN:-1})); then

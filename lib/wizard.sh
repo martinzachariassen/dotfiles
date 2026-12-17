@@ -62,7 +62,7 @@ wizard_pick_modules() {
   for name in "${names[@]}"; do
     mark=' '
     grep -qxF -- "$name" <<<"$preset" && mark='*'
-    printf -v row '%s\t%s %-20s %s\n' "$name" "$mark" "$name" "$(module_desc "$name")"
+    printf -v row '%s\t%s %s %s\n' "$name" "$mark" "$(ui_cell 20 "$name")" "$(module_desc "$name")"
     rows+=$row
   done
 
