@@ -813,10 +813,14 @@ From `dot doctor`:
 
 ```
 ✗ mise         not installed (run: dot apply)
-✗ runtimes     not installed: <tools> -- run: dot apply
+✗ runtimes     not installed at the version mise.lock pins: <tool> <version> -- run: dot apply
+▲ runtimes     could not be checked -- mise.lock names no runtime
 ```
 
-`dot apply` installs mise, then the runtimes locked in `mise.lock`. See
+`dot apply` installs mise, then the runtimes locked in `mise.lock`. After a
+pull that bumped the lock, the first line names the new versions until then.
+The warning means `mise.lock` in the repo is empty or not in the shape
+`mise lock` writes; run `mise lock --global` in the repo to write it again. See
 [versions are locked](../modules/dev-cli/README.md#versions-are-locked).
 
 ```

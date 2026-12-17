@@ -84,11 +84,13 @@ of 2025-26 ran. A project's own scripts still run, so `prepare` and
 | `home/.bunfig.toml` | `~/.bunfig.toml` | bun's release age, in seconds |
 | `data/npmrc` | not linked; its lines are added to `~/.npmrc` | npm's release age |
 | `data/signin.tsv` | not linked; read by `doctor.sh` | one row per CLI that needs a login; see below |
+| `data/mise-lock.awk` | not linked; run by `apply.sh` and `doctor.sh` | reads `mise.lock` as `<tool> <version>` lines, so both hooks read it alike |
 
 ## What doctor checks
 
-- **Every tool in `config.toml` has an install directory** under
-  `~/.local/share/mise/installs`, and mise itself is installed.
+- **Every runtime is installed at the version `mise.lock` pins**, as
+  `~/.local/share/mise/installs/<tool>/<version>`, and mise itself is
+  installed. A pull that bumped the lock fails here until `dot apply`.
 - **`~/.npmrc` holds every line of `data/npmrc`.** A key you set to another
   value is named in dim text, not failed.
 - **`gh` and `gcloud` are signed in**, from `data/signin.tsv`.
@@ -100,11 +102,13 @@ machine that has neither — a check that writes to the `$HOME` it is checking.
 So the hook reads the install tree directly instead:
 
 ```
-~/.local/share/mise/installs/<tool>/  runtime present
+~/.local/share/mise/installs/<tool>/<version>/  the locked runtime present
 ```
 
-`doctor.sh` reads the `[tools]` table out of the repo's own `config.toml`, so a
-runtime added there is checked without editing the hook. `contract.bats`
+`doctor.sh` reads the versions out of the repo's own `mise.lock`, with the
+same `data/mise-lock.awk` as `apply.sh`, so a runtime added or bumped there is
+checked without editing the hook. A lock it cannot read is a warning, not a
+pass. `contract.bats`
 enforces this with a `mise` stub on `PATH` that records any invocation — the
 generic `$HOME` snapshot only fires on a machine that *has* mise, and CI has
 none.
