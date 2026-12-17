@@ -156,3 +156,38 @@ render() {
   render '{"context_window":{"used_percentage":100}}'
   [[ ${lines[1]} == *"██████████████ 100%"* ]]
 }
+
+@test "statusline: a string in a number field is never evaluated as code" {
+  render "$(jq -nc --arg x "x[\$(touch $DOT_TMP/PWNED)]" '{
+    model: {display_name: "Opus"},
+    cost: {total_lines_added: $x, total_lines_removed: $x},
+    context_window: {used_percentage: $x, total_input_tokens: $x, context_window_size: $x},
+    rate_limits: {five_hour: {used_percentage: $x, resets_at: $x}}
+  }')"
+  [ "$status" -eq 0 ]
+  [ ! -e "$DOT_TMP/PWNED" ]
+  [[ ${lines[0]} == Opus* ]]
+}
+
+@test "statusline: huge, negative and fractional numbers draw a bar that fits" {
+  local value
+  for value in 1e30 -5 0.5 99999999999999999999; do
+    render "$(jq -nc --argjson v "$value" '{
+      model: {display_name: "Opus"},
+      context_window: {used_percentage: $v, total_input_tokens: $v, context_window_size: $v},
+      cost: {total_lines_added: $v, total_lines_removed: $v},
+      rate_limits: {five_hour: {used_percentage: $v, resets_at: $v}}
+    }')"
+    [ "$status" -eq 0 ] || {
+      echo "crashed on $value: $output"
+      return 1
+    }
+    [ "${#lines[@]}" -eq 2 ]
+  done
+}
+
+@test "statusline: a record that is not JSON still draws a line" {
+  render 'not json at all'
+  [ "$status" -eq 0 ]
+  [ -n "$output" ]
+}

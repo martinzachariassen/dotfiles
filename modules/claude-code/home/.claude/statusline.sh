@@ -130,30 +130,34 @@ git_op() {
 # whole record lands in MODEL. The IFS below must match.
 fields="$(jq -r '
     def clean: if . == null then "" else tostring | gsub("[[:cntrl:]]"; " ") end;
-    def num: if . == null then 0 else . end;
+    # Every number reaches bash arithmetic, which evaluates a string as code.
+    def num($lo; $hi): if type == "number" then ([[., $lo] | max, $hi] | min | floor) else 0 end;
+    def num: num(0; 1e12);
+    def pct: num(0; 100);
+    def eta: if type == "number" then (. - now | [[., -1e9] | max, 1e9] | min | floor | tostring) else "" end;
     [ (.model.display_name // "?" | clean),
       (.workspace.current_dir // "" | clean),
       (.session_id // "" | clean),
       (.session_name // "" | clean),
       (.effort.level // "" | clean),
-      (.context_window.used_percentage | num | floor | tostring),
+      (.context_window.used_percentage | pct | tostring),
       (.context_window.total_input_tokens | num | tostring),
       (.context_window.context_window_size | num | tostring),
       (.cost.total_lines_added | num | tostring),
       (.cost.total_lines_removed | num | tostring),
-      (.pr.number // "" | tostring),
+      (.pr.number // "" | clean),
       (.pr.url // "" | clean),
       (.pr.review_state // "" | clean),
-      (if .rate_limits.five_hour then (.rate_limits.five_hour.used_percentage | num | floor | tostring) else "" end),
-      (if .rate_limits.five_hour.resets_at then (.rate_limits.five_hour.resets_at - now | floor | tostring) else "" end),
-      (if .rate_limits.seven_day then (.rate_limits.seven_day.used_percentage | num | floor | tostring) else "" end),
-      (if .rate_limits.seven_day.resets_at then (.rate_limits.seven_day.resets_at - now | floor | tostring) else "" end),
+      (if .rate_limits.five_hour then (.rate_limits.five_hour.used_percentage | pct | tostring) else "" end),
+      (.rate_limits.five_hour.resets_at | eta),
+      (if .rate_limits.seven_day then (.rate_limits.seven_day.used_percentage | pct | tostring) else "" end),
+      (.rate_limits.seven_day.resets_at | eta),
       (.worktree.name // .workspace.git_worktree // "" | clean),
       (.agent.name // "" | clean),
       (if .fast_mode == true then "1" else "" end),
       (if .prompt_cache == null then "" elif .prompt_cache.warm == true then "warm" else "cold" end),
-      (if .prompt_cache.warm == true and .prompt_cache.expires_at then (.prompt_cache.expires_at - now | floor | tostring) else "" end)
-    ] | join("\u001f")' <<<"$input")"
+      (if .prompt_cache.warm == true then (.prompt_cache.expires_at | eta) else "" end)
+    ] | join("\u001f")' <<<"$input" 2>/dev/null)" || fields='?'
 
 IFS=$'\037' read -r \
   MODEL DIR SESSION_ID SESSION_NAME EFFORT PCT USED_TOKENS CTX_SIZE \
