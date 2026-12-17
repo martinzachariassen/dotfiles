@@ -1,0 +1,4 @@
+NSGlobalDomain	AppleICUForce24HourTime	bool	true	13:00, never 1 PM
+NSGlobalDomain	AppleMetricUnits	bool	true	metric
+NSGlobalDomain	AppleMeasurementUnits	string	Centimeters	the string half of the same answer
+NSGlobalDomain	AppleTemperatureUnit	string	Celsius	degrees Celsius

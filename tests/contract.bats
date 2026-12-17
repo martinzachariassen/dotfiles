@@ -347,10 +347,13 @@ EOF
   done
 }
 
-@test "macos-defaults: all three hooks read data/defaults.tsv alike" {
-  local dir="$DOT_ROOT/modules/macos-defaults"
-  [ "$(grep '^data=' "$dir/apply.sh")" = "$(grep '^data=' "$dir/doctor.sh")" ]
-  [ "$(grep '^data=' "$dir/apply.sh")" = "$(grep '^data=' "$dir/remove.sh")" ]
+@test "macos-defaults: all three hooks read data/defaults.tsv and data/locale.tsv alike" {
+  local dir="$DOT_ROOT/modules/macos-defaults" var
+  for var in data locale; do
+    [ -n "$(grep "^$var=" "$dir/apply.sh")" ]
+    [ "$(grep "^$var=" "$dir/apply.sh")" = "$(grep "^$var=" "$dir/doctor.sh")" ]
+    [ "$(grep "^$var=" "$dir/apply.sh")" = "$(grep "^$var=" "$dir/remove.sh")" ]
+  done
 }
 
 @test "macos-defaults: apply.sh and doctor.sh read data/handlers.tsv alike" {

@@ -230,12 +230,17 @@ A check this repo cannot fix needs a setting that turns it off
 ## Add a macOS default or a file handler
 
 **A default** is one row in `modules/macos-defaults/data/defaults.tsv`, five
-columns separated by tabs: domain, key, type (`bool`, `int`, `float` or
+columns separated by tabs (`tests/macos-defaults.bats` refuses a row typed with
+spaces): domain, key, type (`bool`, `int`, `float` or
 `string`), value, and why.
 
 ```
 com.apple.finder	ShowPathbar	bool	true	where am I
 ```
+
+A value macOS may write on its own, the way Setup Assistant writes the units,
+goes in `data/locale.tsv` instead, so `remove.sh` does not take it as proof the
+module ran.
 
 `dot apply --dry-run` shows `write ShowPathbar` in the `macos-defaults` group,
 or a count of keys and domains when more than three keys are pending.

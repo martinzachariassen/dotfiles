@@ -3,6 +3,7 @@ set -euo pipefail
 source "${DOT_ROOT:?}/lib/dot.sh"
 
 data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/defaults.tsv"
+locale="${DOT_MODULE_DIR:-$(dirname "$0")}/data/locale.tsv"
 handlers="${DOT_MODULE_DIR:-$(dirname "$0")}/data/handlers.tsv"
 duti=${DOT_DUTI_BIN:-duti}
 apps_dir=${DOT_APPS_DIR:-/Applications}
@@ -18,17 +19,19 @@ check() {
   if [[ $got != "$want" ]]; then drift+=("$domain $key is $got, expected $want"); fi
 }
 
-while IFS=$'\t' read -r domain key type value _; do
-  if [[ -z $domain || $domain == '#'* ]]; then continue; fi
-  check "$domain" "$key" "$type" "$value"
-done <"$data"
+for table in "$data" "$locale"; do
+  while IFS=$'\t' read -r domain key type value _; do
+    if [[ -z $domain || $domain == '#'* ]]; then continue; fi
+    check "$domain" "$key" "$type" "$value"
+  done <"$table"
+done
 
 dock_autohide=false
 if module_setting_bool macos-defaults dock_autohide true; then dock_autohide=true; fi
 check com.apple.dock autohide bool "$dock_autohide"
 
 if ((${#drift[@]} == 0)); then
-  ok defaults 'every managed key matches data/defaults.tsv'
+  ok defaults 'every managed key matches data/defaults.tsv and data/locale.tsv'
 else
   for row in "${drift[@]}"; do
     warn defaults "$row"
