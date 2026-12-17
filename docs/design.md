@@ -17,7 +17,8 @@ is the reasoning behind them.
 [Why no state file?](#why-is-there-no-state-file) ·
 [Why no templating?](#why-no-templating) ·
 [Why is config.toml written once?](#why-is-configtoml-generated-once-and-then-edited-one-line-at-a-time) ·
-[Why does the wizard ask for a GitHub username?](#why-does-the-wizard-ask-for-a-github-username)
+[Why does the wizard ask for a GitHub username?](#why-does-the-wizard-ask-for-a-github-username) ·
+[Why does remove take only its own links?](#why-does-remove-take-only-its-own-links)
 
 **Modules**
 [Why no dependencies?](#why-can-modules-not-depend-on-each-other) ·
@@ -32,6 +33,7 @@ is the reasoning behind them.
 
 **Working on it**
 [Why is CLAUDE.md the rulebook?](#why-is-claudemd-the-rulebook) ·
+[Why must scripts be ASCII, and docs not?](#why-must-scripts-be-ascii-and-docs-not) ·
 [Considered and rejected](#considered-and-rejected) ·
 [Adding a decision](#adding-a-decision)
 
@@ -152,6 +154,16 @@ per Mac. When GitHub cannot be reached the identity stays empty and the
 wizard says so; it never guesses. More in
 [configuration.md](configuration.md#identity).
 
+## Why does remove take only its own links?
+
+*(2026-12-15)* A link at a module's path is not proof that the module made it:
+`~/.zshenv` may point at another dotfiles checkout. With no state file, the
+only evidence is the target, so `dot remove` unlinks a path only when it
+points at the module's own file, and says nothing about one that does not.
+Anything else pointing into this checkout is an orphan, and `dot doctor`
+names it. The same check-the-evidence reasoning makes `apply` refuse a
+destination whose parent resolves into the checkout.
+
 ## Why can modules not depend on each other?
 
 So that any module can be enabled alone, and the result does not depend on
@@ -239,6 +251,14 @@ Changes to this repo are made by me and by agents, and both need the same
 rules in the same place. `CLAUDE.md` is the one file an agent always reads,
 so the rules live there, short and checkable. The reasoning lives in `docs/`
 and this page, and `CLAUDE.md` links to it rather than repeating it.
+
+## Why must scripts be ASCII, and docs not?
+
+*(2026-12-15)* The rule exists so that only `lib/ui.sh` decides what reaches a
+terminal: a glyph or escape in any other script is output nobody owns. Docs
+are not output. Their sample blocks are pasted from real runs, glyphs
+included, and a rule they all broke was a rule nobody followed. So the ASCII
+scan covers scripts, as `contract.bats` always did, and CLAUDE.md now says so.
 
 ## Considered and rejected
 

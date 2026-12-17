@@ -42,8 +42,9 @@ with_xcode_select() {
   printf '#!/usr/bin/env bash\n' >"$DOT_TMP/clt/usr/bin/git"
   chmod +x "$DOT_TMP/clt/usr/bin/git"
   with_xcode_select "printf '%s\\n' '$DOT_TMP/clt'"
+  with_git
 
-  run "$DOT_ROOT/bin/dot" doctor
+  run env PATH="$DOT_TMP/stub:$PATH" "$DOT_ROOT/bin/dot" doctor
 
   [ "$status" -eq 0 ]
   [[ $output == *"Everything looks right"* ]]

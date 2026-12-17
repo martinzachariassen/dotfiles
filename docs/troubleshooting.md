@@ -69,7 +69,9 @@ path when you installed.
 
 Warnings never change `dot`'s status, so `dot doctor && ...` survives a yellow
 line. A crash in `dot` itself can exit with the status of the command that
-crashed instead, the number at the end of its line. The tallies behind this
+crashed instead, the number at the end of its line. A crash with status `3`
+(`jq` exits 3 on a program it cannot compile) exits `1`, so it is never taken
+for a hook that only warned. The tallies behind this
 are explained in [what a run prints and returns](architecture.md#what-a-run-prints-and-returns).
 
 ## A crash
@@ -106,7 +108,7 @@ stops before the line that names it:
   log          ~/.local/state/dotfiles/logs/<run>-<verb>.log
 ```
 
-`<run>` is the time of the run, like `20261205-142301`. It is the run's whole
+`<run>` is the time of the run and its process id, like `20261205-142301-4821`. It is the run's whole
 output without colour or the live progress line, so it reads in an editor.
 The newest twenty are kept. `dot doctor` and `dot config` write none.
 
@@ -177,13 +179,10 @@ the repo renamed or dropped since. Correct or delete the line.
     reproduce    bash -n <checkout>/modules/<module>/apply.sh
 ```
 
-In `dot apply` and `dot add`, every hook that could run is parsed before any
-link is made or hook runs. One in your checkout has a syntax error; the
-`reproduce` command shows where, and `git -C <checkout> diff` shows what
-changed it. Two gaps are known in the code: `dot add` writes the module into
-`config.toml` before this parse, so "nothing was changed" is not quite true
-there, and `dot remove` parses nothing up front, so a broken `remove.sh`
-shows up as [a hook that stopped](#a-hook-that-stopped).
+In `dot apply`, `dot add` and `dot remove`, every hook that could run is
+parsed before anything is written. One in your checkout has a syntax error;
+the `reproduce` command shows where, and `git -C <checkout> diff` shows what
+changed it.
 
 ```
 ✗ doctor: unknown option '--bogus'
@@ -196,7 +195,10 @@ Every option is matched exactly, and anything unknown stops the run, so
 `dot apply --dry` never applies. `add` and `remove` say the same for a
 missing name (`add: which module?`), two names
 (`add: one module at a time -- got '<a>' and '<b>'`) or a name with no module
-(`add: there is no module '<name>'`, followed by the ones there are).
+(`add: there is no module '<name>'`, followed by the ones there are). A path
+such as `git/` or `./git` is not a module name and is refused the same way.
+`add` and `remove` also refuse while `enabled` lists a module that does not
+exist, as `dot apply` does.
 
 ```
 dot needs bash 5 or newer; this is <version>. Run: brew install bash
@@ -211,7 +213,7 @@ when that is missing too. A hook run by hand under the system bash prints
 dotfiles: the repo path contains a character that cannot be quoted safely:
 ```
 
-The checkout's path holds `"`, a backtick, `$`, `\` or a newline, which some
+The checkout's path holds `"`, a backtick, `$`, `\`, a tab or a newline, which some
 scripts bake into generated files. Move the checkout to a plain path.
 
 ## dot apply --pull refuses
@@ -255,11 +257,13 @@ The checkout has no `.git`. Clone it again, or install from the
 `dot doctor` reports the same problems in the `core` group:
 
 ```
-✗ config       is not valid TOML -- see:  taplo check <path to config.toml>
+✗ config       is not valid TOML -- see:  taplo check --no-auto-config <path to config.toml>
 ✗ config       is not valid TOML -- line <n>, column <m>: <what dasel expected>
 ```
 
-Run the `taplo check` command it names; it points at the line. The second
+Run the `taplo check` command it names; it points at the line.
+`--no-auto-config` keeps a `.taplo.toml` in the directory you run it from out
+of the answer. The second
 form is dasel's own error, shown where `taplo` could not run.
 
 ```
@@ -287,7 +291,7 @@ file aside (`dot config --init` refuses to write over it), run
 
 `taplo` crashed instead of answering, so only dasel's own error and the two
 checks above ran. Run
-`taplo check ~/.config/dotfiles/config.toml` by hand to see its error. Why two
+`taplo check --no-auto-config ~/.config/dotfiles/config.toml` by hand to see its error. Why two
 parsers:
 [when it does not parse](configuration.md#when-it-does-not-parse).
 
@@ -330,8 +334,8 @@ by hand and run `dot apply`; a module taken out that way skips its
     config       ~/.config/dotfiles/config.toml
 ```
 
-The edited copy failed `taplo check`, or could not be moved over the old
-file. The config is unchanged and nothing was applied. Check that
+The edited copy failed `taplo check`, did not list (or still listed) the
+module when read back, or could not be moved over the old file. The config is unchanged and nothing was applied. Check that
 `~/.config/dotfiles` is writable, or add the line by hand and run
 `dot apply`.
 
@@ -358,6 +362,15 @@ A package the module's Brewfile names is not installed. `dot apply` installs
 it; a package you no longer want comes out of the Brewfile instead.
 
 ```
+✗ packages     Formula <name> needs to be linked -- run: dot apply
+✗ packages     Formula <name> needs to be unlinked -- run: dot apply
+```
+
+The formula is installed, but its link into the Homebrew prefix is not what
+the Brewfile asks for, usually after a `brew unlink` or `brew link` by hand.
+`dot apply` sets it right; a dry run shows it as `link` or `unlink`.
+
+```
 ▲ packages     could not be checked -- brew bundle check did not answer
 ✗ packages     Homebrew is not installed -- cannot check <module>
 ```
@@ -376,13 +389,16 @@ From `dot apply`:
 ✗ packages     formula <name> did not install
 ✗ packages     brew bundle failed for <module>
   still missing Cask <name>
+  still unlinked Formula <name>
   a cask already in /Applications by hand: brew install --cask --adopt <name>
 ```
 
 Brew's own error is printed above these lines. A cask that fails because its
 app is already in `/Applications`, put there by hand, is taken over with the
-`--adopt` command shown. When brew cannot say what is missing, the hint is
-`brew could not say what is missing -- see its output above`.
+`--adopt` command shown. `still unlinked` (or `still linked`) is a formula
+whose link brew could not set; `brew link <name>` shows why. When brew cannot
+say what is missing, the hint is `brew could not say what is missing -- see its
+output above`.
 
 ```
   skipped      <module>/apply.sh -- its packages are not installed
@@ -415,6 +431,7 @@ linked as it should be, then one summary line:
 ▲ broken link  ~/<path>
 ▲ real file    ~/<path>
 ▲ real directory ~/<path>
+▲ inside the repo ~/<path>
 ✗ files        not linked -- run: dot apply
 ```
 
@@ -424,12 +441,41 @@ linked as it should be, then one summary line:
 | `wrong target` | a link pointing somewhere other than this checkout | relinks it |
 | `broken link` | a link whose target is gone | relinks it |
 | `real file`, `real directory` | something of yours is in the way | moves it to the backups, then links |
+| `inside the repo` | a parent directory is a link into this checkout, as Stow makes | refuses; see below |
 
 `dot apply` prints `backup ~/<path>  (real file in the way)` for the last
 kind, and [get back a file](how-to.md#get-back-a-file-that-apply-moved-to-backups)
 is how to recover what was in it. In `core` the summary line is
 `core files are not linked -- run: dot apply`. How the states are told
 apart: [the link engine](architecture.md#the-link-engine).
+
+From `dot apply`, when a link could not be made:
+
+```
+✗ inside the repo ~/<path> -- a parent directory links into the checkout
+✗ not moved    ~/<path> -- ~/.local/state/dotfiles/backups/<run>/<path> already holds an earlier copy
+✗ not linked   ~/<path> -- the write failed
+```
+
+`inside the repo`: replace the directory link with a real directory
+(`rm ~/.config/<dir>; mkdir ~/.config/<dir>`), then `dot apply` links each
+file. The module's `apply.sh` is skipped until then, so it cannot write into
+the checkout either. `not moved`: an earlier copy from the same run is in the
+backups; move one of the two aside by hand, then re-run. `not linked`: the
+error printed above it says why, most often a permission; nothing was counted
+as changed.
+
+From `dot remove` and `uninstall.sh`:
+
+```
+✗ not unlinked ~/<path> -- the removal failed
+✗ not removed  ~/<path> -- the removal failed
+```
+
+The link or generated file is still there, and `dot remove` keeps the module
+listed. Fix what the error above it names, then re-run. A link at a module's
+path that points anywhere but that module's file is not this repo's, and
+`dot remove` leaves it alone without a word.
 
 ## Orphans
 
@@ -457,6 +503,14 @@ Links into the checkout for a file the repo no longer ships, usually after a
 rename. `rm` them; they are links, so nothing is lost. Why this is found by
 looking rather than from a record:
 [derive, never record](architecture.md#derive-never-record).
+
+```
+  orphans        could not be checked -- the config does not parse
+```
+
+Which links are claimed is read from `enabled`, so with a config that does not
+parse the scan is not run; otherwise every link would look unclaimed. Fix the
+config first ([the config does not parse](#the-config-does-not-parse)).
 
 ## A hook that stopped
 
@@ -1100,6 +1154,27 @@ Warning: macOS <version> is older than 14.
 Not a refusal. Press Ctrl-C and update macOS first, or let it carry on.
 
 ```
+install.sh takes no arguments, and got: <words>
+  It always installs. To see what dot apply would do, clone the repo
+  and run: bin/dot apply --dry-run
+```
+
+`install.sh` has no options, not even `--dry-run`, so it stops before it
+touches anything rather than install for real. `bin/dot apply --dry-run` in a
+clone is the preview.
+
+```
+Could not download the Homebrew installer.
+  Check the network, then re-run this script.
+Homebrew's installer finished, but /opt/homebrew/bin/brew is not there.
+  Read its output above, then re-run this script.
+```
+
+Step 2 could not install Homebrew. The first is `curl` failing before it asked
+for your password. The second is the installer exiting without the `brew` that
+every later step needs; its own error is above.
+
+```
 Timed out waiting for Command Line Tools.
 Finish the dialog, then re-run this script.
 ```
@@ -1189,10 +1264,46 @@ Fix what the lines above it name, for example with
 
 ```
 ▲ <n> of those are named by no Brewfile here -- they go too
+▲ 1 of those is named by no Brewfile here -- it goes too
 ```
 
-From `--dry-run`. Homebrew's uninstaller removes every formula, including the
-ones you installed by hand. Note what you want to keep before the real run.
+Homebrew's uninstaller removes every formula, including the ones you installed
+by hand. Note what you want to keep before the real run.
+
+```
+▲ uncommitted  <n> files changed in the checkout -- they go with it
+▲ unpushed     <n> commits on no remote -- they go with it
+▲ uncommitted  could not be checked -- git status failed
+▲ unpushed     could not be checked -- git rev-list failed
+```
+
+The checkout goes last, with `rm -rf`, and these are the parts of it that
+exist nowhere else. Commit and push them, or copy them out, before you type
+`remove`. The last two mean git could not answer, so nothing is known.
+
+```
+✗ Could not download Homebrew's uninstaller; nothing was changed.
+    next         check the network, then: bash uninstall.sh
+```
+
+The real run fetches Homebrew's uninstaller before it removes anything, so a
+network failure stops it with the machine as it was.
+
+```
+✗ not removed  ~/.local/state/dotfiles/<dir> -- it is not empty
+```
+
+Something appeared in the state folder between the check and the removal.
+Look at what is there; the run stops before Homebrew and the repo.
+
+```
+Homebrew's uninstaller failed, so <checkout> was kept.
+  Read its output above, then remove the checkout yourself.
+```
+
+From the last step, after everything else is gone. Homebrew may be half
+removed; its own output says how far it got. The checkout is kept so the
+script is still there to read.
 
 ```
 uninstall.sh needs bash 5 or newer; this is <version>.
