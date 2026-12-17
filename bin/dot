@@ -228,6 +228,15 @@ cmd_apply() {
     wizard_run
   fi
 
+  if ! cfg_readable; then
+    [[ $DOT_DRY_RUN == 1 ]] ||
+      die 'dasel is missing -- phase 1 did not complete' \
+        next 'check the brew output above'
+    warn config 'cannot be read until phase 1 installs dasel -- the plan stops here'
+    __run_end
+    return 0
+  fi
+
   local problems
   problems=$(cfg_parse_problems)
   [[ -z $problems ]] ||
@@ -382,6 +391,7 @@ __module_gate() {
   cfg_exists ||
     die 'There is no config yet' \
       config "${DOT_CONFIG/#$HOME/\~}" next 'dot config --init'
+  cfg_readable || die "$verb: dasel is missing, so the config cannot be read" next 'dot apply'
 
   problems=$(cfg_parse_problems)
   [[ -z $problems ]] ||
@@ -559,6 +569,10 @@ __orphan_report() {
   local -A bymod=()
   local -a order=()
   # What is claimed is read from the config; without it every link looks unclaimed.
+  if ! cfg_readable; then
+    __ui_render dim orphans 'could not be checked -- dasel is not installed' "$__UI_GROUP_W"
+    return 0
+  fi
   if [[ -n $(cfg_parse_problems) ]]; then
     __ui_render dim orphans 'could not be checked -- the config does not parse' "$__UI_GROUP_W"
     return 0
