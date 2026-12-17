@@ -508,10 +508,11 @@ __checks_sink=''
 
 # Exported, not a `VAR=x fn` prefix: on a function that depends on POSIX mode.
 __check_group() {
-  local name=$1 note=$2
+  local name=$1 note=$2 status=0
   shift 2
   export DOT_UI_RECORDS=1
-  "$@" >"$__checks_sink" 2>&1
+  "$@" >"$__checks_sink" 2>&1 || status=$?
+  if ((status)); then fail "$name: checks stopped (exit $status)" 2>>"$__checks_sink"; fi
   unset DOT_UI_RECORDS
   ui_group "$name" "$note" "$__checks_sink"
 }

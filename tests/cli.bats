@@ -188,6 +188,22 @@ pull_apply() {
   [[ $output != *"Everything looks right"* ]]
 }
 
+@test "doctor: a check group that stops is shown with what it said, and the run goes on" {
+  config_generate "A" "a@b.c" "git"
+  pass_core_checks
+  local root=$DOT_TMP/root
+  mkdir -p "$root"
+  cp -R "$DOT_ROOT/bin" "$DOT_ROOT/lib" "$DOT_ROOT/core" "$root/"
+  ln -s "$DOT_ROOT/modules" "$root/modules"
+  printf '\nmodule_doctor() { echo "boom from the check" >&2; return 3; }\n' >>"$root/lib/modules.sh"
+
+  run env DOT_ROOT="$root" "$root/bin/dot" doctor
+  [ "$status" -eq 1 ]
+  [[ $output == *"boom from the check"* ]]
+  [[ $output == *"git: checks stopped (exit 3)"* ]]
+  [[ $output == *"── Result"* ]]
+}
+
 @test "doctor: a warning is not drowned out by the summary" {
   config_generate "A" "a@b.c" ""
   pass_core_checks
