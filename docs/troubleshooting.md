@@ -547,6 +547,14 @@ hook. For `core` the lines are `core apply.sh failed` and
 `core checks failed`. How a hook's findings reach the driver:
 [records](architecture.md#records).
 
+```
+✗ <module>: checks stopped (exit <n>)
+```
+
+The driver's own checks for that group, not a hook, ended early. Whatever
+they printed before stopping is shown above the line; the rest of the run
+goes on. This is a bug in the repo, so the output is worth an issue.
+
 ## core
 
 ```
