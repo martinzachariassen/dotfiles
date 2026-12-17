@@ -559,6 +559,32 @@ wrote() { grep -qF "$1" "$CALLS"; }
   [[ $output == *"--setglobalstate on"* ]]
 }
 
+@test "system: security_checks = false says nothing of FileVault, the firewall or updates" {
+  with_settings 'security_checks = false'
+  with_store
+  apply
+  with_filevault 'FileVault is Off.'
+  with_firewall 'Firewall is disabled. (State = 0)'
+  without_updates AutomaticCheckEnabled
+  with_updates AutomaticCheckEnabled 0
+  with_updates AutomaticallyInstallMacOSUpdates 1
+  doctor
+  [ "$status" -eq 0 ]
+  [[ $output != *filevault* ]]
+  [[ $output != *firewall* ]]
+  [[ $output != *updates* ]]
+}
+
+@test "system: with security_checks unset, FileVault is still checked" {
+  with_settings '# nothing set'
+  with_store
+  apply
+  with_filevault 'FileVault is Off.'
+  doctor
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  [[ $output == *filevault* ]]
+}
+
 @test "system: no socketfilterfw at all says so, rather than nothing" {
   with_settings '# nothing set'
   with_store
