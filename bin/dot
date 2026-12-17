@@ -532,7 +532,7 @@ run_checks() {
 
   __checks_sink=$(mktemp "${TMPDIR:-/tmp}/dot-checks.XXXXXX")
 
-  local name i=0
+  local name
   local -a names
   mapfile -t names < <(modules_enabled)
 
@@ -541,7 +541,6 @@ run_checks() {
   __check_group core 'the repo, the shim, the config' __core_checks
 
   for name in "${names[@]}"; do
-    i=$((i + 1))
     __check_group "$name" "$(module_desc "$name")" module_doctor "$name"
   done
   rm -f "$__checks_sink"
