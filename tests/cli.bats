@@ -953,6 +953,21 @@ repo_copy() {
   [ "$total" -eq $((group + 1)) ]
 }
 
+@test "a run that dies after it began leaves no temp files behind" {
+  export TMPDIR="$DOT_TMP/tmp"
+  mkdir -p "$TMPDIR" "$DOT_TMP/cfg"
+  export DOT_CONFIG="$DOT_TMP/cfg/config.toml"
+  listing zsh
+  pass_core_checks
+  chmod a-w "$DOT_TMP/cfg"
+
+  run "$DOT_ROOT/bin/dot" add git
+  chmod u+w "$DOT_TMP/cfg"
+  [ "$status" -ne 0 ]
+  [[ $output == *"could not write the config"* ]]
+  [ -z "$(ls -A "$TMPDIR")" ]
+}
+
 @test "a refused add or remove writes no transcript" {
   listing zsh
   pass_core_checks
