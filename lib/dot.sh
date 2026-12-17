@@ -67,6 +67,12 @@ __dot_on_exit() {
     wait "$__DOT_TEE_PID" 2>/dev/null || true
   fi
 
+  # A normal finish removes each of these itself; a die or a crash ends here.
+  local tmp
+  for tmp in "${__UI_TALLY:-}" "${__DOT_GROUP_FIFO:-}" "${__DOT_GROUP_SETTLE:-}" "${__checks_sink:-}"; do
+    if [[ -n $tmp ]]; then rm -f "$tmp"; fi
+  done
+
   if [[ ${DOT_FAILURES:-0} -gt 0 ]]; then
     exit 1
   fi

@@ -55,28 +55,33 @@ while IFS=$'\t' read -r bundle ext target app _; do
   fi
 done <"$handlers"
 
+security=0
+if module_setting_bool macos-defaults security_checks true; then security=1; fi
+
 fw=${DOT_SOCKETFILTERFW:-/usr/libexec/ApplicationFirewall/socketfilterfw}
 
-case $(fdesetup status 2>/dev/null) in
-  *'FileVault is On'*) ok filevault 'on' ;;
-  *'FileVault is Off'*)
-    warn filevault 'off -- the disk is readable by anyone holding the machine'
-    dim 'System Settings > Privacy & Security > FileVault'
-    ;;
-  *) warn filevault 'could not be read -- fdesetup did not answer' ;;
-esac
-
-if [[ -x $fw ]]; then
-  case $("$fw" --getglobalstate 2>/dev/null) in
-    *'State = 1'* | *'State = 2'*) ok firewall 'on' ;;
-    *'State = 0'*)
-      warn firewall 'off -- every listening port on this Mac is reachable'
-      dim "turn it on: sudo $fw --setglobalstate on"
+if ((security)); then
+  case $(fdesetup status 2>/dev/null) in
+    *'FileVault is On'*) ok filevault 'on' ;;
+    *'FileVault is Off'*)
+      warn filevault 'off -- the disk is readable by anyone holding the machine'
+      dim 'System Settings > Privacy & Security > FileVault'
       ;;
-    *) warn firewall 'could not be read -- socketfilterfw did not answer' ;;
+    *) warn filevault 'could not be read -- fdesetup did not answer' ;;
   esac
-else
-  warn firewall "cannot be checked -- $fw is not there"
+
+  if [[ -x $fw ]]; then
+    case $("$fw" --getglobalstate 2>/dev/null) in
+      *'State = 1'* | *'State = 2'*) ok firewall 'on' ;;
+      *'State = 0'*)
+        warn firewall 'off -- every listening port on this Mac is reachable'
+        dim "turn it on: sudo $fw --setglobalstate on"
+        ;;
+      *) warn firewall 'could not be read -- socketfilterfw did not answer' ;;
+    esac
+  else
+    warn firewall "cannot be checked -- $fw is not there"
+  fi
 fi
 
 su=${DOT_SOFTWAREUPDATE_PREFS:-/Library/Preferences/com.apple.SoftwareUpdate}
@@ -98,48 +103,50 @@ pref() {
 
 flag() { pref "$1" "$2" "$1.plist"; }
 
-su_off=() su_unknown=()
-report() {
-  case $2 in
-    0) su_off+=("$1") ;;
-    "$unreadable") su_unknown+=("$1") ;;
-    *) ;;
-  esac
-}
-report 'checks for updates' "$(flag "$su" AutomaticCheckEnabled)"
-report 'downloads them' "$(flag "$su" AutomaticDownload)"
-report 'installs security responses' "$(flag "$su" CriticalUpdateInstall)"
-report 'installs XProtect and system data' "$(flag "$su" ConfigDataInstall)"
-report 'updates App Store apps' "$(flag "$commerce" AutoUpdate)"
+if ((security)); then
+  su_off=() su_unknown=()
+  report() {
+    case $2 in
+      0) su_off+=("$1") ;;
+      "$unreadable") su_unknown+=("$1") ;;
+      *) ;;
+    esac
+  }
+  report 'checks for updates' "$(flag "$su" AutomaticCheckEnabled)"
+  report 'downloads them' "$(flag "$su" AutomaticDownload)"
+  report 'installs security responses' "$(flag "$su" CriticalUpdateInstall)"
+  report 'installs XProtect and system data' "$(flag "$su" ConfigDataInstall)"
+  report 'updates App Store apps' "$(flag "$commerce" AutoUpdate)"
 
-if ((${#su_off[@]} == 0 && ${#su_unknown[@]} == 0)); then
-  ok updates 'checked, downloaded and security-patched automatically'
-else
-  for what in "${su_off[@]}"; do
-    warn updates "macOS no longer $what"
-  done
-  for what in "${su_unknown[@]}"; do
-    warn updates "could not be read -- whether macOS $what"
-  done
-  if ((${#su_off[@]})); then
-    dim 'System Settings > General > Software Update > the (i) beside Automatic Updates'
+  if ((${#su_off[@]} == 0 && ${#su_unknown[@]} == 0)); then
+    ok updates 'checked, downloaded and security-patched automatically'
+  else
+    for what in "${su_off[@]}"; do
+      warn updates "macOS no longer $what"
+    done
+    for what in "${su_unknown[@]}"; do
+      warn updates "could not be read -- whether macOS $what"
+    done
+    if ((${#su_off[@]})); then
+      dim 'System Settings > General > Software Update > the (i) beside Automatic Updates'
+    fi
   fi
-fi
 
-macos_auto=$(flag "$su" AutomaticallyInstallMacOSUpdates)
-if [[ $macos_auto == "$unreadable" ]]; then
-  warn updates 'could not be read -- whether macOS installs new versions on its own'
-elif module_setting_bool macos-defaults macos_auto_update false; then
-  case $macos_auto in
-    0) warn updates 'macOS updates are not installed automatically, and macos_auto_update asks for that' ;;
-    *) ok updates 'macOS updates install automatically' ;;
-  esac
-elif [[ $macos_auto == 0 ]]; then
-  ok updates 'a new macOS version waits for you'
-else
-  warn updates 'macOS installs new versions on its own -- including major ones'
-  dim "turn it off: sudo defaults write $su AutomaticallyInstallMacOSUpdates -bool false"
-  dim 'the five switches above stay on; only the version bump becomes yours'
+  macos_auto=$(flag "$su" AutomaticallyInstallMacOSUpdates)
+  if [[ $macos_auto == "$unreadable" ]]; then
+    warn updates 'could not be read -- whether macOS installs new versions on its own'
+  elif module_setting_bool macos-defaults macos_auto_update false; then
+    case $macos_auto in
+      0) warn updates 'macOS updates are not installed automatically, and macos_auto_update asks for that' ;;
+      *) ok updates 'macOS updates install automatically' ;;
+    esac
+  elif [[ $macos_auto == 0 ]]; then
+    ok updates 'a new macOS version waits for you'
+  else
+    warn updates 'macOS installs new versions on its own -- including major ones'
+    dim "turn it off: sudo defaults write $su AutomaticallyInstallMacOSUpdates -bool false"
+    dim 'the five switches above stay on; only the version bump becomes yours'
+  fi
 fi
 
 want_browser=$(module_setting macos-defaults browser 'com.google.chrome')
