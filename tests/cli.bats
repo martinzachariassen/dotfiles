@@ -710,6 +710,29 @@ staged_git() {
   [ -L "$HOME/.config/git/config" ]
 }
 
+@test "remove: a module not in a hand-written list is removed without touching the list" {
+  printf 'schema = 1\n\n[modules]\nenabled = ["zsh"]\n' >"$DOT_CONFIG"
+  pass_core_checks
+  staged_git
+  local before
+  before=$(cat "$DOT_CONFIG")
+
+  run "$DOT_ROOT/bin/dot" remove git
+  [ "$status" -eq 0 ]
+  [[ $output != *"edit it by hand"* ]]
+  [ ! -L "$HOME/.config/git/config" ]
+  [ "$(cat "$DOT_CONFIG")" = "$before" ]
+}
+
+@test "add refuses a hand-written list even for a module it does not list" {
+  printf 'schema = 1\n\n[modules]\nenabled = ["zsh"]\n' >"$DOT_CONFIG"
+  pass_core_checks
+
+  run "$DOT_ROOT/bin/dot" add git --dry-run
+  [ "$status" -ne 0 ]
+  [[ $output == *"edit it by hand"* ]]
+}
+
 @test "add: one module at a time, and a mistyped flag is fatal" {
   listing zsh
   pass_core_checks

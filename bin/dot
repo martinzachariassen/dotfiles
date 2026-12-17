@@ -393,10 +393,13 @@ __module_gate() {
     die "$verb: there is no module '$name'" available "${available% }"
   fi
   modules_require_known
-  cfg_enabled_editable ||
-    die "$verb: the \`enabled\` list is not in a shape this can edit safely" \
-      expected 'one "name", per line' \
-      next 'edit it by hand, then run: dot apply'
+  # A remove of an unlisted module never writes the list, so its shape is moot.
+  if [[ $verb == add ]] || grep -qxF -- "$name" < <(modules_enabled); then
+    cfg_enabled_editable ||
+      die "$verb: the \`enabled\` list is not in a shape this can edit safely" \
+        expected 'one "name", per line' \
+        next 'edit it by hand, then run: dot apply'
+  fi
   modules_preflight "$(modules_dir "$name")"
 }
 
