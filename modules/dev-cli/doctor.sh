@@ -5,16 +5,19 @@ source "${DOT_ROOT:?}/lib/dot.sh"
 mise_data=${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}
 
 if command -v mise >/dev/null 2>&1; then
-  config="${DOT_MODULE_DIR:-$(dirname "$0")}/home/.config/mise/config.toml"
-  missing=()
-  while IFS= read -r tool; do
-    if [[ -n $tool && ! -d $mise_data/installs/$tool ]]; then missing+=("$tool"); fi
-  done < <(toml_list "$config" 'tools.keys()')
+  dir=${DOT_MODULE_DIR:-$(dirname "$0")}
+  locked=0 missing=()
+  while read -r tool version; do
+    locked=$((locked + 1))
+    [[ -d $mise_data/installs/$tool/$version ]] || missing+=("$tool $version")
+  done < <(awk -f "$dir/data/mise-lock.awk" "$dir/home/.config/mise/mise.lock" 2>/dev/null)
 
-  if ((${#missing[@]} == 0)); then
-    ok runtimes 'every tool in mise config.toml is installed'
+  if ((locked == 0)); then
+    warn runtimes 'could not be checked -- mise.lock names no runtime'
+  elif ((${#missing[@]} == 0)); then
+    ok runtimes "$(ui_count "$locked" runtime) match mise.lock"
   else
-    fail runtimes "not installed: ${missing[*]} -- run: dot apply"
+    fail runtimes "not installed at the version mise.lock pins: $(ui_join "${missing[@]}") -- run: dot apply"
   fi
 else
   fail mise 'not installed (run: dot apply)'

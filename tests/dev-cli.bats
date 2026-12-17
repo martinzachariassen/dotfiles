@@ -47,7 +47,7 @@ fixture_devcli() {
   MODULE_DIR="$DOT_TMP/dev-cli"
   mkdir -p "$MODULE_DIR/data"
   cp -R "$DOT_ROOT/modules/dev-cli/home" "$MODULE_DIR/home"
-  cp "$DOT_ROOT/modules/dev-cli/data/npmrc" "$MODULE_DIR/data/npmrc"
+  cp "$DOT_ROOT/modules/dev-cli/data/npmrc" "$DOT_ROOT/modules/dev-cli/data/mise-lock.awk" "$MODULE_DIR/data/"
   {
     printf '# a fixture, not the shipped table\n\n'
     if (($#)); then printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$@"; fi
@@ -58,11 +58,16 @@ WIDGET_ROW=(widget widget .config/widget/creds '"token"' 'widget login' 'every w
 
 npmrc_set() { printf 'min-release-age=7\n' >"$HOME/.npmrc"; }
 
+locked_runtimes() {
+  awk -f "$DOT_ROOT/modules/dev-cli/data/mise-lock.awk" \
+    "$DOT_ROOT/modules/dev-cli/home/.config/mise/mise.lock"
+}
+
 with_runtimes() {
-  local tool
-  while IFS= read -r tool; do
-    if [[ -n $tool ]]; then mkdir -p "$HOME/.local/share/mise/installs/$tool"; fi
-  done < <(toml_list "$DOT_ROOT/modules/dev-cli/home/.config/mise/config.toml" 'tools.keys()')
+  local tool version
+  while read -r tool version; do
+    mkdir -p "$HOME/.local/share/mise/installs/$tool/$version"
+  done < <(locked_runtimes)
 }
 
 @test "apply: mise's own output is kept, and the run closes on its own line" {
@@ -220,6 +225,40 @@ with_runtimes() {
   [[ $output == *"widget login"* ]]
 }
 
+@test "doctor: every runtime at the version mise.lock pins is green" {
+  npmrc_set
+  with_mise 'exit 0'
+  with_runtimes
+
+  doctor
+  [[ $output =~ [0-9]+\ runtimes\ match\ mise.lock ]]
+}
+
+@test "doctor: a runtime installed at another version than the lock pins fails, naming both" {
+  npmrc_set
+  with_mise 'exit 0'
+  with_runtimes
+  local tool version
+  read -r tool version < <(locked_runtimes)
+  mv "$HOME/.local/share/mise/installs/$tool/$version" "$HOME/.local/share/mise/installs/$tool/0.0.0-older"
+
+  doctor
+  [ "$status" -ne 0 ]
+  [ "$status" -ne "$DOT_STATUS_WARN" ]
+  [[ $output == *"not installed at the version mise.lock pins: $tool $version"* ]]
+}
+
+@test "doctor: a lock it cannot read is a warning, never green" {
+  npmrc_set
+  with_mise 'exit 0'
+  fixture_devcli
+  : >"$MODULE_DIR/home/.config/mise/mise.lock"
+
+  doctor
+  [[ $output == *"runtimes"*"could not be checked"* ]]
+  [[ $output != *"match mise.lock"* ]]
+}
+
 @test "doctor: a CLI with no credentials names the login command" {
   npmrc_set
   with_mise 'exit 0'
@@ -342,12 +381,7 @@ with_runtimes() {
 
 @test "apply: runtimes the lock names, already on disk, are not installed again" {
   with_mise "printf 'MISE-RAN\\n'; exit 0"
-  local tool version
-  while read -r tool version; do
-    mkdir -p "$HOME/.local/share/mise/installs/$tool/$version"
-  done < <(awk '/^\[\[tools\./ { t = $0; sub(/^\[\[tools\./, "", t); sub(/\]\]$/, "", t); next }
-    t != "" && $1 == "version" { v = $3; gsub(/"/, "", v); print t, v; t = "" }' \
-    "$DOT_ROOT/modules/dev-cli/home/.config/mise/mise.lock")
+  with_runtimes
 
   XDG_DATA_HOME="$HOME/.local/share" apply
   [ "$status" -eq 0 ]

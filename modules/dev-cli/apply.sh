@@ -56,10 +56,7 @@ locked=0 missing=()
 while read -r tool version; do
   locked=$((locked + 1))
   [[ -d $mise_data/installs/$tool/$version ]] || missing+=("$tool $version")
-done < <(
-  awk '/^\[\[tools\./ { t = $0; sub(/^\[\[tools\./, "", t); sub(/\]\]$/, "", t); next }
-    t != "" && $1 == "version" { v = $3; gsub(/"/, "", v); print t, v; t = "" }' "$lock" 2>/dev/null
-)
+done < <(awk -f "${DOT_MODULE_DIR:-$(dirname "$0")}/data/mise-lock.awk" "$lock" 2>/dev/null)
 
 if ((locked > 0 && ${#missing[@]} == 0)); then
   ok mise "$(ui_count "$locked" runtime) match mise.lock"
