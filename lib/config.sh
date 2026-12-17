@@ -162,6 +162,8 @@ __cfg_quote() {
 config_generate() {
   local name=$1 email=$2 modules=$3 signingkey=${4:-} line
 
+  # Both callers check first, but this is what stands between any new caller
+  # and the user's own file.
   if cfg_exists; then
     fail config "${DOT_CONFIG/#$HOME/\~} already exists -- delete it first to regenerate"
     return 1
