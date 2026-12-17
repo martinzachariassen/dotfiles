@@ -85,6 +85,15 @@ pull_apply() {
   [[ $output != *"Core packages"* ]]
 }
 
+@test "apply --pull: the dirty check leaves untracked files out" {
+  config_generate "A" "a@b.c" ""
+  with_git
+
+  pull_apply --pull
+  [ "$status" -eq 0 ]
+  grep -q 'status --porcelain --untracked-files=no' "$DOT_TMP/git-calls"
+}
+
 @test "apply --pull: a pull that cannot fast-forward applies nothing" {
   config_generate "A" "a@b.c" ""
   GIT_PULL=1 with_git

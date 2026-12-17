@@ -174,7 +174,8 @@ __pull() {
   info pull "git pull --ff-only in $repo"
   if [[ $DOT_DRY_RUN == 1 ]]; then return 0; fi
 
-  dirty=$(git -C "$DOT_ROOT" status --porcelain) ||
+  # Untracked files survive a fast-forward; only changes to tracked ones block it.
+  dirty=$(git -C "$DOT_ROOT" status --porcelain --untracked-files=no) ||
     die 'pull: the repo is not a git checkout' repo "$repo"
   [[ -z $dirty ]] ||
     die 'pull: the repo has uncommitted changes -- not pulling over them' \
