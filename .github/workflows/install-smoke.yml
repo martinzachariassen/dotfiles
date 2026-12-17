@@ -9,6 +9,7 @@ on:
       - 'bin/dot'
       - 'lib/**'
       - 'core/**'
+      - 'modules/zsh/**'
       - '.github/workflows/install-smoke.yml'
   schedule:
     - cron: '43 6 * * 1'
@@ -48,7 +49,7 @@ jobs:
           DOTFILES_REPO: ${{ github.workspace }}
           DOTFILES_DIR: ${{ runner.temp }}/dotfiles
         run: |
-          script -q /dev/null bash install.sh </dev/null 2>&1 |
+          script -q /dev/null /bin/bash install.sh </dev/null 2>&1 |
             tee "$RUNNER_TEMP/install.log"
 
       - name: It reached the handoff, and the handoff worked

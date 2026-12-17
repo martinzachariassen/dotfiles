@@ -54,7 +54,9 @@ doctor asks only that every one of ours is there, and remove takes out ours
 and leaves yours. A rule you wrote that is identical to one of ours goes with
 them: without a state file the two cannot be told apart. Any other list, such
 as `hooks.PreToolUse`, is one value and is replaced whole, so a changed hook is
-not added twice.
+not added twice. The cost: a hook of your own in `hooks.PreToolUse` is
+overwritten by the next apply, and one added after it keeps the list from
+matching, so remove leaves the whole list in place.
 
 Two rules keep that honest:
 
@@ -68,7 +70,10 @@ Two rules keep that honest:
   deletes each one still holding exactly what apply wrote, takes our rules out
   of each list of strings, then prunes only the objects this module itself
   emptied, deepest first. Anything you changed since
-  stands. The file is never rewritten wholesale and never deleted.
+  stands. The file is never rewritten wholesale and never deleted. It does
+  this only while `~/.claude/statusline.sh` still links into this module:
+  `uninstall.sh` runs every `remove.sh`, and on a Mac that never ran this one
+  a value equal to ours is yours.
 
 `statusLine.command` has to be absolute, so each hook replaces the `~/` value in
 `data/settings.json` with `$HOME/.claude/statusline.sh`. Editing that path in
@@ -260,11 +265,11 @@ reaching `security` itself and not only the message.
 ## Removing it
 
 `remove.sh` takes back the managed leaves still holding what apply wrote, as
-[merging into a file you own](#merging-into-a-file-you-own) describes. When no
-leaf holds what apply wrote, it says nothing and leaves the file untouched. A
-`settings.json` that is not a JSON object, or a machine without `jq`, is left
-alone with a warning, but only while `statusline.sh` is still linked from this
-module; without that link it is silent. The linked files are unlinked like any
+[merging into a file you own](#merging-into-a-file-you-own) describes, and
+only while `statusline.sh` is still linked from this module; without that link
+it is silent and the file is untouched. When no leaf holds what apply wrote,
+it says nothing either. A `settings.json` that is not a JSON object, or a
+machine without `jq`, is left alone with a warning. The linked files are unlinked like any
 module's.
 
 The plugins are left installed, and named with the `claude plugin uninstall`

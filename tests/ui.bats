@@ -489,3 +489,116 @@ record_line() {
   [ "$(ui_megabytes 3456789)" = "3.4 MB" ]
   [ "$(ui_megabytes 234424393)" = "234 MB" ]
 }
+
+hook() {
+  printf '#!/usr/bin/env bash\nset -euo pipefail\nsource "%s/lib/dot.sh"\n%s\n' "$DOT_ROOT" "$1" >"$DOT_TMP/hook.sh"
+}
+
+@test "a hook that crashes with the warning's exit status is still a failure" {
+  hook 'bash -c "exit 3"'
+  record fold_status 'demo: doctor.sh reported problems' bash "$DOT_TMP/hook.sh"
+  ui_group demo 'a demo module' "$SINK"
+  [ "$DOT_FAILURES" -eq 1 ]
+  [ "$DOT_WARNINGS" -eq 0 ]
+}
+
+@test "a hook that warned and then crashed with status 3 is a failure" {
+  hook 'warn a "first"; bash -c "exit 3"'
+  record fold_status 'demo: doctor.sh reported problems' bash "$DOT_TMP/hook.sh"
+  ui_group demo 'a demo module' "$SINK"
+  [ "$DOT_FAILURES" -ge 1 ]
+}
+
+@test "a hook whose last line has no newline still fails its group" {
+  hook "printf 'partial'; exit 1"
+  record fold_status 'demo: doctor.sh reported problems' bash "$DOT_TMP/hook.sh"
+  run ui_group demo 'a demo module' "$SINK"
+  [[ $output == *'reported problems'* ]]
+  [[ $output == *'partial'* ]]
+  [[ $output != *$'\036'* ]]
+  ui_group demo 'a demo module' "$SINK" >/dev/null
+  [ "${#DOT_PROBLEMS[@]}" -eq 1 ]
+}
+
+@test "live group: a hook whose last line has no newline still fails the group" {
+  hook "printf 'partial'; exit 1"
+  record fold_status 'demo: apply.sh failed' bash "$DOT_TMP/hook.sh"
+  run env DOT_ASCII=1 bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_live_group demo 'a demo module' <'$SINK'"
+  [[ $output == *'apply.sh failed'* ]]
+  [[ $output == *'partial'* ]]
+  [[ $output != *$'\036'* ]]
+}
+
+@test "live group: a final line with no newline is shown, not dropped" {
+  printf 'tail-without-newline' >"$SINK"
+  run ui_live_group demo 'a demo module' <"$SINK"
+  [[ $output == *'tail-without-newline'* ]]
+}
+
+@test "live group: a hook's failures are counted one by one, as ui_group counts them" {
+  hook "fail a one; fail b two"
+  record fold_status 'demo: apply.sh failed' bash "$DOT_TMP/hook.sh"
+  [ "$DOT_FAILURES" -eq 1 ]
+
+  ui_live_group demo 'a demo module' "$DOT_TMP/settle" <"$SINK" >/dev/null
+  ui_settle "$DOT_TMP/settle"
+  [ "$DOT_FAILURES" -eq 2 ]
+  [ "$DOT_WARNINGS" -eq 0 ]
+}
+
+@test "live group: a hook's warnings replace its one warning status" {
+  hook "warn a one; warn b two; warn c three"
+  record fold_status 'demo: apply.sh failed' bash "$DOT_TMP/hook.sh"
+  [ "$DOT_WARNINGS" -eq 1 ]
+
+  ui_live_group demo 'a demo module' "$DOT_TMP/settle" <"$SINK" >/dev/null
+  ui_settle "$DOT_TMP/settle"
+  [ "$DOT_WARNINGS" -eq 3 ]
+  [ "$DOT_FAILURES" -eq 0 ]
+}
+
+@test "heartbeat: a value that is not a whole number of seconds falls back to the default" {
+  local bad
+  run env DOT_UI_HEARTBEAT=abc bash -c "source '$DOT_ROOT/lib/ui.sh'; printf 'a\nb\n' | ui_quote"
+  [[ $output == *a*b* ]]
+  [[ $output != *'invalid'* ]]
+  # Read, not run: 0 used to make ui_quote spin forever.
+  for bad in 0 abc 0.5 -1 ''; do
+    run env DOT_UI_HEARTBEAT="$bad" bash -c "source '$DOT_ROOT/lib/ui.sh'; printf '%s' \"\$__UI_BEAT\""
+    [ "$output" = 15 ]
+  done
+}
+
+@test "columns: a leading zero is a decimal width, not an octal error" {
+  run env DOT_COLUMNS=080 NO_COLOR=1 DOT_ASCII=1 bash -c "source '$DOT_ROOT/lib/ui.sh'; heading T"
+  [[ $output != *'value too great'* ]]
+  [ "$(sed -n 2p <<<"$output" | awk '{ print length }')" -eq 80 ]
+}
+
+@test "a heading never runs past the terminal, at the narrowest width" {
+  local line
+  run env DOT_COLUMNS=40 NO_COLOR=1 DOT_ASCII=1 bash -c \
+    "source '$DOT_ROOT/lib/ui.sh'; heading 'dot remove macos-defaults' 'DRY RUN -- nothing will change'"
+  while IFS= read -r line; do
+    [ "${#line}" -le 40 ]
+  done <<<"$output"
+  [[ $output == *'dot remove'* ]]
+}
+
+@test "TERM=dumb gets neither colour nor live frames, even on a terminal" {
+  run script -q /dev/null env TERM=dumb bash -c \
+    "source '$DOT_ROOT/lib/ui.sh'; ok a b; printf 'live=%s\n' \"\$__UI_LIVE\"" </dev/null
+  [[ $output != *$'\033['* ]]
+  [[ $output == *'live=0'* ]]
+}
+
+@test "another program's line with a tab is shown whole, not split to the right" {
+  printf 'col1\tcol2\n' >"$SINK"
+  run env NO_COLOR=1 bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_group demo 'a demo' '$SINK'"
+  [[ $output == *'col1  col2'* || $output == *'col1 col2'* ]]
+}
+
+@test "a padded cell is ui.sh's to draw" {
+  run bash -c "source '$DOT_ROOT/lib/ui.sh'; printf '[%s]' \"\$(ui_cell 6 ab)\""
+  [ "$output" = '[ab    ]' ]
+}

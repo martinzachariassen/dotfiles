@@ -74,7 +74,19 @@ with_store() {
   mkdir -p "$DEFAULTS_DIR"
   cat >"$BIN/defaults" <<'STUB'
 #!/usr/bin/env bash
-key_file() { printf '%s/%s' "$DEFAULTS_DIR" "$(printf '%s %s' "$1" "$2" | tr -c '[:alnum:]' '_')"; }
+key_file() {
+  local k="$1 $2"
+  printf '%s/%s' "$DEFAULTS_DIR" "${k//[^[:alnum:]]/_}"
+}
+lookup() {
+  local k v found=1
+  while IFS=$'\t' read -r k v; do
+    if [[ $1 == domain && $k == "$2 "* ]] || [[ $1 == key && $k == "$2" && -n $v ]]; then
+      found=0 last=$v
+    fi
+  done <"$DEFAULTS_STORE"
+  return $found
+}
 case $1 in
   write)
     value=$5
@@ -91,12 +103,13 @@ case $1 in
     # to tell "this key was never written" from "this domain did not answer".
     # It succeeds when the store knows the domain at all, in either shape.
     if [[ -z $3 ]]; then
-      p=$(printf '%s' "$2" | tr -c '[:alnum:]' '_')
+      p=${2//[^[:alnum:]]/_}
       compgen -G "$DEFAULTS_DIR/${p}_*" >/dev/null && exit 0
-      awk -F'\t' -v d="$2 " 'index($1, d) == 1 { f = 1 } END { exit !f }' "$DEFAULTS_STORE"
+      lookup domain "$2"
       exit
     fi
-    awk -F'\t' -v k="$2 $3" '$1 == k { v = $2 } END { if (v == "") exit 1; print v }' "$DEFAULTS_STORE"
+    lookup key "$2 $3" || exit 1
+    printf '%s\n' "$last"
     ;;
 esac
 STUB
