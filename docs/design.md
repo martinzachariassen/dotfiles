@@ -34,6 +34,7 @@ is the reasoning behind them.
 **Working on it**
 [Why is CLAUDE.md the rulebook?](#why-is-claudemd-the-rulebook) ·
 [Why must scripts be ASCII, and docs not?](#why-must-scripts-be-ascii-and-docs-not) ·
+[What does a major version protect?](#what-does-a-major-version-protect) ·
 [Considered and rejected](#considered-and-rejected) ·
 [Adding a decision](#adding-a-decision)
 
@@ -259,6 +260,37 @@ terminal: a glyph or escape in any other script is output nobody owns. Docs
 are not output. Their sample blocks are pasted from real runs, glyphs
 included, and a rule they all broke was a rule nobody followed. So the ASCII
 scan covers scripts, as `contract.bats` always did, and CLAUDE.md now says so.
+
+## What does a major version protect?
+
+*(2026-12-17)* From 1.0.0 on, versions follow
+[Semantic Versioning](https://semver.org/), and a major bump is the only way
+to break any of these:
+
+- **The five verbs and their options** (`dot --help`), and what each one
+  refuses.
+- **Exit codes.** `dot` exits 0 when clean or only warned, 1 when something
+  failed; a hook exits 0, `DOT_STATUS_WARN` (3) when it only warned, anything
+  else when it failed.
+- **`schema = 1` in `config.toml`.** A config the wizard wrote keeps working;
+  a change to its shape is a new schema number, and that is a major bump.
+- **`[settings.<module>]` keys** and what their values mean. A new key, or a
+  new module, is a minor bump.
+- **The `DOT_*` variables [glossary.md](glossary.md#dot_-variables) lists as
+  inputs** (`DOT_CONFIG`, `DOT_STATE`, the output knobs) and the ones a hook is
+  given (`DOT_ROOT`, `DOT_DRY_RUN`, `DOT_MODULE`, `DOT_MODULE_DIR`).
+
+Not protected: the wording and layout of the output, the functions in `lib/`,
+which packages a module installs, and the `DOT_*_BIN`-style inputs that exist
+for tests. A fork that greps the output or sources `lib/` is reading the
+inside.
+
+**`main` is the release channel; tags only mark changelog points.**
+`install.sh` clones the default branch, `dot apply --pull` fast-forwards it,
+and `dot doctor` warns when the checkout is behind its upstream. Pinning a
+machine to a tag would fight all three, so there is nothing to pin: every
+commit on `main` came through a pull request whose `make check` passed, and a
+tag says "the CHANGELOG describes everything up to here".
 
 ## Considered and rejected
 

@@ -491,6 +491,9 @@ lib/fs.sh                    fs_link        fs_classify: ok, missing, broken,
                                             tree or rm the old link, ln -s
 lib/ui.sh            ui_live_group          renders the info record, counts it
                                             as a change in the run's tally file
+lib/ui.sh            __ui_line              an info line between groups (add's
+                                            enable, remove's config edit) is
+                                            counted there too
 bin/dot              __run_end              ui_changes adds up the tally file;
                                             fs_report names the backup folder
 ```

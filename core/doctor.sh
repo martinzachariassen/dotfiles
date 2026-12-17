@@ -48,7 +48,9 @@ if cfg_exists; then
   problems=$(mktemp "${TMPDIR:-/tmp}/dot-cfg.XXXXXX")
   cfg_parse_problems >"$problems"
 
-  if [[ ! -s $problems ]]; then
+  if ! cfg_readable; then
+    warn config 'could not be read -- dasel is not installed; run: dot apply'
+  elif [[ ! -s $problems ]]; then
     ok config "${DOT_CONFIG/#$HOME/\~}"
   else
     while IFS= read -r problem; do

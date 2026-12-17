@@ -85,6 +85,15 @@ pull_apply() {
   [[ $output != *"Core packages"* ]]
 }
 
+@test "apply --pull: the dirty check leaves untracked files out" {
+  config_generate "A" "a@b.c" ""
+  with_git
+
+  pull_apply --pull
+  [ "$status" -eq 0 ]
+  grep -q 'status --porcelain --untracked-files=no' "$DOT_TMP/git-calls"
+}
+
 @test "apply --pull: a pull that cannot fast-forward applies nothing" {
   config_generate "A" "a@b.c" ""
   GIT_PULL=1 with_git
@@ -186,6 +195,22 @@ pull_apply() {
   [ "$status" -eq 1 ]
   [[ $output == *"not linked"* ]]
   [[ $output != *"Everything looks right"* ]]
+}
+
+@test "doctor: a check group that stops is shown with what it said, and the run goes on" {
+  config_generate "A" "a@b.c" "git"
+  pass_core_checks
+  local root=$DOT_TMP/root
+  mkdir -p "$root"
+  cp -R "$DOT_ROOT/bin" "$DOT_ROOT/lib" "$DOT_ROOT/core" "$root/"
+  ln -s "$DOT_ROOT/modules" "$root/modules"
+  printf '\nmodule_doctor() { echo "boom from the check" >&2; return 3; }\n' >>"$root/lib/modules.sh"
+
+  run env DOT_ROOT="$root" "$root/bin/dot" doctor
+  [ "$status" -eq 1 ]
+  [[ $output == *"boom from the check"* ]]
+  [[ $output == *"git: checks stopped (exit 3)"* ]]
+  [[ $output == *"── Result"* ]]
 }
 
 @test "doctor: a warning is not drowned out by the summary" {
@@ -400,6 +425,17 @@ touch "%s"
   EDITOR="$DOT_TMP/fake-editor" dot config
   [ "$status" -eq 0 ]
   [ "$output" = "EDITED[$DOT_CONFIG]" ]
+}
+
+@test "config: a config left broken by the editor is reported when it closes" {
+  config_generate "A" "a@b.c" ""
+  printf '#!/usr/bin/env bash\nprintf "enabled = [\\n" >>"$1"\n' >"$DOT_TMP/breaking-editor"
+  chmod +x "$DOT_TMP/breaking-editor"
+
+  EDITOR="$DOT_TMP/breaking-editor" dot config
+  [ "$status" -eq 0 ]
+  [[ $output == *"config"*"not valid TOML"* ]]
+  [[ $output == *"fix it with: dot config"* ]]
 }
 
 @test "apply: a dry run on a fresh machine does not run the wizard" {
@@ -710,6 +746,29 @@ staged_git() {
   [ -L "$HOME/.config/git/config" ]
 }
 
+@test "remove: a module not in a hand-written list is removed without touching the list" {
+  printf 'schema = 1\n\n[modules]\nenabled = ["zsh"]\n' >"$DOT_CONFIG"
+  pass_core_checks
+  staged_git
+  local before
+  before=$(cat "$DOT_CONFIG")
+
+  run "$DOT_ROOT/bin/dot" remove git
+  [ "$status" -eq 0 ]
+  [[ $output != *"edit it by hand"* ]]
+  [ ! -L "$HOME/.config/git/config" ]
+  [ "$(cat "$DOT_CONFIG")" = "$before" ]
+}
+
+@test "add refuses a hand-written list even for a module it does not list" {
+  printf 'schema = 1\n\n[modules]\nenabled = ["zsh"]\n' >"$DOT_CONFIG"
+  pass_core_checks
+
+  run "$DOT_ROOT/bin/dot" add git --dry-run
+  [ "$status" -ne 0 ]
+  [[ $output == *"edit it by hand"* ]]
+}
+
 @test "add: one module at a time, and a mistyped flag is fatal" {
   listing zsh
   pass_core_checks
@@ -934,6 +993,38 @@ repo_copy() {
   [ -n "$dry" ]
   run "$DOT_ROOT/bin/dot" remove git
   [ "$(grep -o "remove .*'git' from .*" <<<"$output" | tr -s ' ')" = "$dry" ]
+}
+
+@test "add and remove count the config edit among the changes" {
+  listing zsh
+  pass_core_checks
+
+  run "$DOT_ROOT/bin/dot" add git --dry-run
+  [[ $output != *"already matches the repo"* ]]
+  [[ $output == *"1 enable"* ]]
+
+  run "$DOT_ROOT/bin/dot" add git
+  run "$DOT_ROOT/bin/dot" remove git --dry-run
+  local group total
+  group=$(sed -n -E 's/.*✓ ([0-9]+) changes.*/\1/p' <<<"$output")
+  total=$(sed -n -E 's/.*→ ([0-9]+) changes.*/\1/p' <<<"$output")
+  [ -n "$group" ]
+  [ "$total" -eq $((group + 1)) ]
+}
+
+@test "a run that dies after it began leaves no temp files behind" {
+  export TMPDIR="$DOT_TMP/tmp"
+  mkdir -p "$TMPDIR" "$DOT_TMP/cfg"
+  export DOT_CONFIG="$DOT_TMP/cfg/config.toml"
+  listing zsh
+  pass_core_checks
+  chmod a-w "$DOT_TMP/cfg"
+
+  run "$DOT_ROOT/bin/dot" add git
+  chmod u+w "$DOT_TMP/cfg"
+  [ "$status" -ne 0 ]
+  [[ $output == *"could not write the config"* ]]
+  [ -z "$(ls -A "$TMPDIR")" ]
 }
 
 @test "a refused add or remove writes no transcript" {
