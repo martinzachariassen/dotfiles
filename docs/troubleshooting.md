@@ -226,6 +226,8 @@ scripts bake into generated files. Move the checkout to a plain path.
 ```
 
 Commit or stash what `git status` shows, then run `dot apply --pull` again.
+Only changes to tracked files count: an untracked file survives a
+fast-forward, and `--pull` leaves it alone.
 
 ```
 ✗ pull: git could not fast-forward -- nothing was applied
