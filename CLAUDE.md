@@ -153,7 +153,11 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - **A package belongs in `core/Brewfile` only if the machinery runs it or every
   machine needs it.**
 - **The shim `~/.local/bin/dot` is generated, not linked.** Through a link,
-  `BASH_SOURCE` would point at `~/.local/bin`.
+  `BASH_SOURCE` would point at `~/.local/bin`. It is rewritten only over its own
+  header or a symlink, never written through one; anything else there goes to
+  the backups first.
+- **Doctor asks git with `--no-optional-locks`,** since `git status` otherwise
+  rewrites `.git/index`.
 - **Doctor checks only what fails silently.** Use `dim`, not `warn`, for
   something true on every machine.
 

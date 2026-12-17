@@ -551,7 +551,10 @@ See [`Homebrew is not installed`](#refusals-before-anything-runs).
 
 `~/.local/bin/dot` is a generated script that points at one checkout. Run
 `bin/dot apply` from the checkout you want to use, and it writes the shim
-again for that one. Why it is generated and not linked: the rules for
+again for that one. A file there that it did not generate, such as your own
+`dot` script, is moved to the backups first (`backup ~/.local/bin/dot  (real
+file in the way)`); see
+[get back a file](how-to.md#get-back-a-file-that-apply-moved-to-backups). Why it is generated and not linked: the rules for
 [`core/`](../CLAUDE.md#core).
 
 ```
@@ -581,6 +584,14 @@ fetches first). Behind is fixed by `dot apply --pull`. Diverged needs a merge
 or rebase by hand before `--pull` will work; see
 [--pull refuses](#dot-apply---pull-refuses). Uncommitted changes and
 commits not yet pushed are shown dim, not as warnings.
+
+```
+  repo         <checkout> -- not a git checkout, so dot apply --pull cannot update it
+```
+
+The checkout has no `.git`, for example a downloaded archive. Nothing is
+wrong with it, but the git checks above do not run and `--pull` has nothing
+to pull from. Clone the repo instead to get both.
 
 ```
 ▲ fetch        could not reach the remote -- comparing against the last fetch
