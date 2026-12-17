@@ -6,6 +6,13 @@ REPO_DIR="${DOTFILES_DIR:-$HOME/Developer/personal/dotfiles}"
 
 BREW_PREFIX="${DOTFILES_BREW_PREFIX:-/opt/homebrew}"
 
+if [ "$#" -gt 0 ]; then
+  echo "install.sh takes no arguments, and got: $*" >&2
+  echo "  It always installs. To see what dot apply would do, clone the repo" >&2
+  echo "  and run: bin/dot apply --dry-run" >&2
+  exit 1
+fi
+
 echo "==> dotfiles bootstrap"
 echo "    repo: $REPO_URL"
 echo "    into: $REPO_DIR"
@@ -74,18 +81,28 @@ if [ -x "$BREW_PREFIX/bin/brew" ]; then
 else
   step 2 "Installing Homebrew (it will ask for your password)"
 
+  if ! installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh); then
+    echo "Could not download the Homebrew installer." >&2
+    echo "  Check the network, then re-run this script." >&2
+    exit 1
+  fi
+
   sudo -v
   while sudo -n true 2>/dev/null; do sleep 50; done &
   keepalive=$!
   trap 'kill "$keepalive" 2>/dev/null || true' EXIT
 
-  NONINTERACTIVE=1 /bin/bash -c \
-    "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  NONINTERACTIVE=1 /bin/bash -c "$installer"
 
   # Before the `exec` below, which runs no EXIT trap.
   kill "$keepalive" 2>/dev/null || true
   trap - EXIT
 
+  if [ ! -x "$BREW_PREFIX/bin/brew" ]; then
+    echo "Homebrew's installer finished, but $BREW_PREFIX/bin/brew is not there." >&2
+    echo "  Read its output above, then re-run this script." >&2
+    exit 1
+  fi
   eval "$("$BREW_PREFIX/bin/brew" shellenv)"
 fi
 echo "    Homebrew at $(brew --prefix)"
@@ -132,7 +149,9 @@ echo "    then links your files. It writes a log and tells you where."
 echo
 
 # Under `curl | bash` stdin is the pipe, so the wizard is handed the terminal.
-if [ ! -r /dev/tty ]; then
+# Open it rather than test it: with no controlling terminal macOS still
+# reports /dev/tty readable.
+if ! { : </dev/tty; } 2>/dev/null; then
   echo "No terminal available, so the setup wizard cannot ask anything." >&2
   echo "Run this instead, from a terminal:" >&2
   echo "  $REPO_DIR/bin/dot apply" >&2

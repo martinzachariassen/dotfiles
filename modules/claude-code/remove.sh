@@ -27,11 +27,11 @@ if ((ran)); then
   fi
 fi
 
+# Without that proof a value equal to ours may be the user's own.
+((ran)) || exit 0
 [[ -f $dest ]] || exit 0
-# Before the first jq: uninstall.sh runs every remove.sh, enabled or not, and
-# jq comes from this module's own Brewfile.
+# Before the first jq: jq comes from this module's own Brewfile.
 if ! command -v jq >/dev/null 2>&1; then
-  ((ran)) || exit 0
   warn 'left alone' "${dest/#$HOME/\~} -- jq is not installed"
   exit "$DOT_STATUS_WARN"
 fi
@@ -40,7 +40,6 @@ want=$(jq --arg home "$HOME" '.statusLine.command = $home + "/.claude/statusline
 
 kind=$(jq -r 'type' "$dest" 2>/dev/null) || kind='unparseable text'
 if [[ $kind != object ]]; then
-  ((ran)) || exit 0
   warn 'left alone' "${dest/#$HOME/\~} is $kind, not a JSON object"
   exit "$DOT_STATUS_WARN"
 fi
@@ -64,10 +63,12 @@ if [[ $DOT_DRY_RUN == 1 ]]; then
   exit 0
 fi
 
-tmp="$(mktemp "${dest}.XXXXXX")"
-chmod "$(stat -f '%Lp' "$dest")" "$tmp"
+file=$dest
+if [[ -L $dest ]]; then file=$(readlink -f "$dest"); fi
+tmp="$(mktemp "${file}.XXXXXX")"
+chmod "$(stat -f '%Lp' "$file")" "$tmp"
 
-if printf '%s\n' "$stripped" >"$tmp" && mv "$tmp" "$dest"; then
+if printf '%s\n' "$stripped" >"$tmp" && mv "$tmp" "$file"; then
   ok removed "this module's keys from ~/.claude/settings.json"
 else
   rm -f "$tmp"

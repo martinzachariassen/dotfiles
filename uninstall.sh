@@ -41,6 +41,17 @@ if [[ $DOT_DRY_RUN != 1 ]]; then
   [[ $answer == remove ]] || die 'Nothing was changed.'
 fi
 
+# Fetched before anything goes, so a network failure changes nothing.
+uninstaller=''
+if [[ $DOT_DRY_RUN != 1 ]] && brew_load; then
+  uninstaller=$(mktemp -t dotfiles-brew-uninstall)
+  if ! "${DOT_CURL_BIN:-curl}" -fsSL "$BREW_UNINSTALL" -o "$uninstaller" || [[ ! -s $uninstaller ]]; then
+    rm -f "$uninstaller"
+    die "Could not download Homebrew's uninstaller; nothing was changed." \
+      next 'check the network, then: bash uninstall.sh'
+  fi
+fi
+
 heading 'Modules' 'every one, enabled or not'
 while IFS= read -r name; do
   [[ -f "$(modules_dir "$name")/remove.sh" ]] || continue
@@ -81,14 +92,32 @@ else
 fi
 
 heading 'Logs'
-if [[ -n $(find "$DOT_STATE/logs" -mindepth 1 -name '*.log' -print -quit 2>/dev/null) ]]; then
+if [[ -n $(find "$DOT_STATE/logs" -mindepth 1 -maxdepth 1 -type f -name '*.log' -print -quit 2>/dev/null) ]]; then
   while IFS= read -r logfile; do
     fs_discard "$logfile"
-  done < <(find "$DOT_STATE/logs" -maxdepth 1 -type f -name '*.log' | sort)
-  [[ $DOT_DRY_RUN == 1 ]] || rmdir "$DOT_STATE/logs" 2>/dev/null || true
+  done < <(find "$DOT_STATE/logs" -mindepth 1 -maxdepth 1 -type f -name '*.log' | sort)
+  if [[ $DOT_DRY_RUN != 1 && -z $(find "$DOT_STATE/logs" -mindepth 1 -print -quit) ]]; then
+    rmdir "$DOT_STATE/logs"
+  fi
 else
   say logs 'none found'
 fi
+
+# True when the state directory holds anything but an empty backups/ and the
+# transcripts the Logs step removes.
+state_foreign() {
+  local entry
+  while IFS= read -r entry; do
+    case $entry in
+      "$DOT_STATE/backups" | "$DOT_STATE/logs") continue ;;
+    esac
+    if [[ $(dirname "$entry") == "$DOT_STATE/logs" && $entry == *.log && -f $entry && ! -L $entry ]]; then
+      continue
+    fi
+    return 0
+  done < <(find "$DOT_STATE" -mindepth 1)
+  return 1
+}
 
 heading 'Backups'
 if [[ -n $(find "$DOT_STATE/backups" -mindepth 1 -print -quit 2>/dev/null) ]]; then
@@ -98,11 +127,17 @@ if [[ -n $(find "$DOT_STATE/backups" -mindepth 1 -print -quit 2>/dev/null) ]]; t
 else
   say backups 'none to keep'
   if [[ -d $DOT_STATE ]]; then
-    if [[ -n $(find "$DOT_STATE" -mindepth 1 -not -path "$DOT_STATE/backups" -not -path "$DOT_STATE/logs*" -print -quit 2>/dev/null) ]]; then
+    if state_foreign; then
       warn 'left alone' "${DOT_STATE/#$HOME/\~} holds files this repo did not create"
     else
       info 'remove' "${DOT_STATE/#$HOME/\~}"
-      [[ $DOT_DRY_RUN == 1 ]] || rmdir "$DOT_STATE/backups" "$DOT_STATE" 2>/dev/null || true
+      if [[ $DOT_DRY_RUN != 1 ]]; then
+        for dir in "$DOT_STATE/logs" "$DOT_STATE/backups" "$DOT_STATE"; do
+          if [[ -d $dir ]]; then
+            rmdir "$dir" 2>/dev/null || fail 'not removed' "${dir/#$HOME/\~} -- it is not empty"
+          fi
+        done
+      fi
     fi
   fi
 fi
@@ -122,23 +157,22 @@ remove_applications() {
   local cask
   local -a casks
 
-  if [[ $DOT_DRY_RUN == 1 ]]; then
-    info services 'stop --all'
-  else
+  info services 'stop --all'
+  if [[ $DOT_DRY_RUN != 1 ]]; then
     brew services stop --all >/dev/null 2>&1 || true
   fi
 
   mapfile -t casks < <(brew list --cask 2>/dev/null)
   if ((${#casks[@]} == 0)); then
     say casks 'none installed'
-  elif [[ $DOT_DRY_RUN == 1 ]]; then
-    for cask in "${casks[@]}"; do
-      info 'uninstall' "$cask"
-    done
-    dim '--zap as well: application support, preferences and caches go too'
-  elif brew uninstall --cask --zap --force "${casks[@]}"; then
-    ok casks "removed $(ui_count "${#casks[@]}" application)"
-  else
+    return 0
+  fi
+  for cask in "${casks[@]}"; do
+    info 'uninstall' "$cask"
+  done
+  dim '--zap as well: application support, preferences and caches go too'
+  [[ $DOT_DRY_RUN != 1 ]] || return 0
+  if ! brew uninstall --cask --zap --force "${casks[@]}"; then
     while IFS= read -r cask; do
       fail casks "could not remove $cask -- remove it by hand, then re-run"
     done < <(brew list --cask 2>/dev/null)
@@ -179,18 +213,39 @@ if ((DOT_FAILURES > 0)); then
   die "$(ui_count "$DOT_FAILURES" problem) above -- stopping before Homebrew and the repo"
 fi
 
-if [[ $DOT_DRY_RUN == 1 ]]; then
-  # `== 0`, not `!`: shfmt 3.13 and 3.14 format `(( ! x ))` in opposite ways.
-  if ((have_brew == 0)); then
-    dim 'Homebrew is not installed; nothing to uninstall.'
-  elif read -r n_all n_foreign < <(brew_headcount); then
-    info "uninstall Homebrew and all $n_all formulae it manages"
-    ((n_foreign == 0)) ||
-      warn "$n_foreign of those are named by no Brewfile here -- they go too"
-  else
-    info 'uninstall Homebrew and every package it manages'
+# What goes with the checkout that exists nowhere else.
+repo_losses() {
+  local changed unpushed
+  git -C "$DOT_ROOT" rev-parse --git-dir >/dev/null 2>&1 || return 0
+  if ! changed=$(git -C "$DOT_ROOT" status --porcelain 2>/dev/null); then
+    warn uncommitted 'could not be checked -- git status failed'
+  elif [[ -n $changed ]]; then
+    warn uncommitted "$(ui_count "$(grep -c '' <<<"$changed")" file) changed in the checkout -- they go with it"
   fi
-  info 'remove' "$DOT_ROOT"
+  if ! unpushed=$(git -C "$DOT_ROOT" rev-list --count HEAD --not --remotes 2>/dev/null); then
+    warn unpushed 'could not be checked -- git rev-list failed'
+  elif ((unpushed > 0)); then
+    warn unpushed "$(ui_count "$unpushed" commit) on no remote -- they go with it"
+  fi
+}
+
+# `== 0`, not `!`: shfmt 3.13 and 3.14 format `(( ! x ))` in opposite ways.
+if ((have_brew == 0)); then
+  dim 'Homebrew is not installed; nothing to uninstall.'
+elif read -r n_all n_foreign < <(brew_headcount); then
+  info "uninstall Homebrew and all $n_all formulae it manages"
+  if ((n_foreign == 1)); then
+    warn '1 of those is named by no Brewfile here -- it goes too'
+  elif ((n_foreign > 1)); then
+    warn "$n_foreign of those are named by no Brewfile here -- they go too"
+  fi
+else
+  info 'uninstall Homebrew and every package it manages'
+fi
+repo_losses
+info 'remove' "$DOT_ROOT"
+
+if [[ $DOT_DRY_RUN == 1 ]]; then
   heading 'Dry run'
   dim 'Nothing was changed.'
   exit 0
@@ -209,7 +264,13 @@ if ((have_brew)); then
 echo
 echo "==> Uninstalling Homebrew (it will ask for your password)"
 # NONINTERACTIVE=1 implies --force: you already typed 'remove' once.
-NONINTERACTIVE=1 /bin/bash -c "\$(curl -fsSL $BREW_UNINSTALL)"
+if ! NONINTERACTIVE=1 /bin/bash "$uninstaller"; then
+  echo "Homebrew's uninstaller failed, so $DOT_ROOT was kept." >&2
+  echo "  Read its output above, then remove the checkout yourself." >&2
+  rm -f "$uninstaller" "\$0"
+  exit 1
+fi
+rm -f "$uninstaller"
 EOF
 fi
 

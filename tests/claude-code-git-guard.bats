@@ -101,3 +101,81 @@ allowed() {
   allowed 'rm -rf build'
   allowed 'gitk --all'
 }
+
+@test "git-guard: quoting and a leading backslash do not hide git or its flags" {
+  denied '"git" push --force'
+  denied "git push '--force'"
+  denied 'git push "--force"'
+  denied '\git push --force'
+  denied 'g""it push -f'
+}
+
+@test "git-guard: an abbreviated long option is the option it abbreviates" {
+  denied 'git commit --no-verif -m wip'
+  denied 'git push --forc'
+  denied 'git reset --har'
+  denied 'git clean --forc'
+  allowed 'git push --force-with-lease=feat/x'
+  allowed 'git clean --forc --dry'
+}
+
+@test "git-guard: a short flag inside a cluster still counts" {
+  denied 'git commit -nm wip'
+  denied 'git commit -anm wip'
+  allowed 'git commit -mn'
+  allowed 'git commit -m -n'
+}
+
+@test "git-guard: wrappers that take options do not hide the git behind them" {
+  denied 'env -i git push --force'
+  denied 'env -u HOME git push -f'
+  denied 'sudo -u me git push --force'
+  denied 'command -p git push --force'
+  denied 'nice -n 5 git push -f'
+  denied 'bash -c "git push --force"'
+  denied "sh -lc 'git reset --hard'"
+  denied 'eval git push -f'
+}
+
+@test "git-guard: a continuation, a subshell or a substitution is still read" {
+  denied "$(printf 'git push \\\n  --force')"
+  denied 'echo "$(git push -f)"'
+  denied 'x=`git reset --hard`'
+}
+
+@test "git-guard: every other way a push reaches main is denied" {
+  denied 'git push origin @' "$MAIN"
+  denied 'git push origin :main'
+  denied 'git push --mirror'
+  denied 'git push --all origin'
+  denied 'git push -o ci.skip origin' "$MAIN"
+  denied 'git push --push-option ci.skip origin' "$MAIN"
+  allowed 'git push -o ci.skip origin feat/x'
+}
+
+@test "git-guard: a here-document or here-string a shell reads is code" {
+  denied "$(printf '%s\n' 'bash <<EOF' 'git push --force' 'EOF')"
+  denied "$(printf '%s\n' 'sh <<-EOF' '	git reset --hard' '	EOF')"
+  denied "bash <<<'git push -f'"
+  allowed "$(printf '%s\n' 'cat <<EOF' 'git push --force' 'EOF')"
+}
+
+@test "git-guard: core.hooksPath pointed away is the same as --no-verify" {
+  denied 'git -c core.hooksPath=/dev/null commit -m wip'
+  allowed 'git -c user.name=x commit -m wip'
+}
+
+@test "git-guard: common commands that only look dangerous pass" {
+  allowed 'git commit -m "-n is not a flag here"'
+  allowed 'git log --format=%H -n 5'
+  allowed 'git push -u origin feat/x 2>&1 | tail -1'
+  allowed 'git status && git diff --stat'
+  allowed 'git fetch --all'
+  allowed 'git commit -F - <<EOF
+fix: the guard
+git push --force is refused
+EOF'
+  allowed 'printf "%s\n" "git push --force" > notes.txt'
+  allowed 'git clean -n -e build'
+  allowed 'git reset --soft HEAD~1'
+}

@@ -63,9 +63,14 @@ else
   fail config 'missing -- run: dot config --init'
 fi
 
-ok repo "${DOT_ROOT/#$HOME/\~}"
+repo=${DOT_ROOT/#$HOME/\~}
+# status would refresh .git/index otherwise, and doctor never writes.
+git() { command git --no-optional-locks "$@"; }
 
-if git -C "$DOT_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+if ! git -C "$DOT_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+  dim repo "$repo -- not a git checkout, so dot apply --pull cannot update it"
+else
+  ok repo "$repo"
   if [[ -n $(git -C "$DOT_ROOT" status --porcelain) ]]; then
     dim git 'uncommitted changes in the repo'
   else
@@ -77,7 +82,7 @@ if git -C "$DOT_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
     dim git 'no upstream branch'
   elif ! counts=$(git -C "$DOT_ROOT" rev-list --left-right --count 'HEAD...@{u}' 2>/dev/null) ||
     [[ ! $counts =~ ^[0-9]+[[:space:]]+[0-9]+$ ]]; then
-    warn git "could not compare with $upstream -- run: git -C $short status"
+    warn git "could not compare with $upstream -- run: git -C $repo status"
   else
     read -r ahead behind <<<"$counts"
     if ((ahead > 0 && behind > 0)); then

@@ -99,7 +99,7 @@ checkout_at() {
 
 @test "root: every character that survives quoting is refused" {
   local bad dir
-  for bad in 'dot"files' 'dot`id`files' 'dot$(id)files' 'back\slash'; do
+  for bad in 'dot"files' 'dot`id`files' 'dot$(id)files' 'back\slash' $'tab\tbed'; do
     dir=$(checkout_at "$bad")
     run env DOT_ROOT="$dir" bash -c 'source "$DOT_ROOT/lib/dot.sh"'
     [ "$status" -ne 0 ] || {
@@ -172,4 +172,19 @@ as_hook() {
   [ "$status" -ne 0 ]
   [[ $output == *"bash 5"* ]]
   [[ $output == *"brew install bash"* ]]
+}
+
+@test "a crash with no script file is still reported, not replaced by the trap's own error" {
+  run bash -c "set -euo pipefail; source '$DOT_ROOT/lib/dot.sh'; false"
+  [ "$status" -ne 0 ]
+  [[ $output != *"unbound variable"* ]]
+  [[ $output == *"false (exit 1)"* ]]
+}
+
+@test "two runs in the same second get different run ids" {
+  local a b
+  a=$(env -u DOT_RUN_ID bash -c "source '$DOT_ROOT/lib/dot.sh'; printf '%s' \"\$DOT_RUN_ID\"")
+  b=$(env -u DOT_RUN_ID bash -c "source '$DOT_ROOT/lib/dot.sh'; printf '%s' \"\$DOT_RUN_ID\"")
+  [ -n "$a" ]
+  [ "$a" != "$b" ]
 }

@@ -4,9 +4,10 @@ cfg_exists() { [[ -f $DOT_CONFIG ]]; }
 
 DOT_CONFIG_SCHEMA=1
 
-# dasel escapes every control byte, so a raw \x01 cannot be in the input.
+# One escape at a time, left to right: a placeholder for `\\` would collide
+# with whatever a `\u` escape decodes to.
 __cfg_json_str() {
-  local v=$1 c
+  local v=$1 out='' c
   case $v in
     null) return 0 ;;
     '"'*'"') ;;
@@ -16,20 +17,25 @@ __cfg_json_str() {
       ;;
   esac
   v=${v:1:${#v}-2}
-  v=${v//\\\\/$'\x01'}
-  v=${v//\\\"/\"}
-  v=${v//\\\//\/}
-  v=${v//\\b/$'\b'}
-  v=${v//\\f/$'\f'}
-  v=${v//\\n/$'\n'}
-  v=${v//\\r/$'\r'}
-  v=${v//\\t/$'\t'}
-  while [[ $v =~ \\u([0-9a-fA-F]{4}) ]]; do
-    printf -v c '%b' "\\u${BASH_REMATCH[1]}"
-    v=${v//"${BASH_REMATCH[0]}"/$c}
+  while [[ $v == *\\* ]]; do
+    out+=${v%%\\*}
+    v=${v#*\\}
+    case ${v:0:1} in
+      b) out+=$'\b' ;;
+      f) out+=$'\f' ;;
+      n) out+=$'\n' ;;
+      r) out+=$'\r' ;;
+      t) out+=$'\t' ;;
+      u)
+        printf -v c '%b' "\\u${v:1:4}"
+        out+=$c
+        v=${v:4}
+        ;;
+      *) out+=${v:0:1} ;;
+    esac
+    v=${v:1}
   done
-  v=${v//$'\x01'/\\}
-  printf '%s\n' "$v"
+  printf '%s\n' "$out$v"
 }
 
 __cfg_json_each() {
@@ -78,7 +84,7 @@ cfg_unchecked() { ((DOT_CFG_UNCHECKED)); }
 __cfg_taplo() {
   local taplo=${DOT_TAPLO_BIN:-taplo} status=0
   command -v "$taplo" >/dev/null 2>&1 || return 3
-  "$taplo" check "$DOT_CONFIG" >/dev/null 2>&1 || status=$?
+  "$taplo" check --no-auto-config "$DOT_CONFIG" >/dev/null 2>&1 || status=$?
   case $status in
     0) return 0 ;;
     1) return 1 ;;
@@ -95,7 +101,7 @@ cfg_parse_problems() {
   __cfg_taplo || status=$?
   case $status in
     1)
-      printf 'is not valid TOML -- see:  %s check %s\n' \
+      printf 'is not valid TOML -- see:  %s check --no-auto-config %s\n' \
         "${DOT_TAPLO_BIN:-taplo}" "$DOT_CONFIG"
       return 0
       ;;
@@ -114,11 +120,15 @@ cfg_parse_problems() {
     seen[$name]=1
   done < <(dasel -i toml -o yaml 'keys()' <"$DOT_CONFIG" 2>/dev/null | sed 's/^- //')
 
-  while IFS= read -r name; do
-    if [[ -z ${seen[$name]:-} ]]; then
-      printf 'declares [%s] but the parser cannot see it -- syntax error above that line\n' "$name"
-    fi
-  done < <(sed -n 's/^\[\[*\([A-Za-z0-9_-]\{1,\}\)[].].*/\1/p' "$DOT_CONFIG" | sort -u)
+  # Only for an older dasel taplo could not vouch for: a line inside a
+  # multi-line string can look like a table header.
+  if ((status != 0)); then
+    while IFS= read -r name; do
+      if [[ -z ${seen[$name]:-} ]]; then
+        printf 'declares [%s] but the parser cannot see it -- syntax error above that line\n' "$name"
+      fi
+    done < <(sed -n 's/^\[\[*\([A-Za-z0-9_-]\{1,\}\)[].].*/\1/p' "$DOT_CONFIG" | sort -u)
+  fi
 
   if [[ -n ${seen[modules]:-} ]] &&
     ! dasel -i toml -o yaml 'modules.enabled' <"$DOT_CONFIG" >/dev/null 2>&1; then
@@ -135,11 +145,17 @@ cfg_parse_problems() {
   fi
 }
 
-# One stray `"` in a value makes dasel drop every table below it.
+# One stray `"` in a value makes dasel drop every table below it, and TOML
+# refuses a raw control byte in a basic string.
 __cfg_quote() {
-  local v=$1
+  local v=$1 c esc
   v=${v//\\/\\\\}
   v=${v//\"/\\\"}
+  while [[ $v =~ [[:cntrl:]] ]]; do
+    c=${BASH_REMATCH[0]}
+    printf -v esc '\\u%04X' "'$c"
+    v=${v//"$c"/$esc}
+  done
   printf '"%s"' "$v"
 }
 
@@ -151,10 +167,8 @@ config_generate() {
     return 1
   fi
 
-  if [[ $DOT_DRY_RUN == 1 ]]; then
-    info write "${DOT_CONFIG/#$HOME/\~}"
-    return 0
-  fi
+  info write "${DOT_CONFIG/#$HOME/\~}"
+  [[ $DOT_DRY_RUN != 1 ]] || return 0
 
   mkdir -p "$(dirname "$DOT_CONFIG")"
   {
@@ -193,18 +207,18 @@ FOOTER
       printf '#\n# [settings.git]\n# signingkey = "ssh-ed25519 AAAA..."\n'
     fi
   } >"$DOT_CONFIG"
-
-  ok config "wrote ${DOT_CONFIG/#$HOME/\~}"
 }
 
 __cfg_enabled_span() {
   local -a lines
-  local i n start=0 end=0
+  local i n start=0 end=0 table=''
   mapfile -t lines <"$DOT_CONFIG"
   n=${#lines[@]}
 
   for ((i = 0; i < n; i++)); do
-    if [[ ${lines[i]} == 'enabled = [' ]]; then
+    if [[ ${lines[i]} =~ ^\[([^]]*)\][[:space:]]*(#.*)?$ ]]; then
+      table=${BASH_REMATCH[1]}
+    elif [[ $table == modules && ${lines[i]} == 'enabled = [' ]]; then
       start=$((i + 1))
       break
     fi
@@ -226,22 +240,34 @@ __cfg_enabled_span() {
 
 cfg_enabled_editable() { __cfg_enabled_span >/dev/null; }
 
+# The first argument is the post-condition: +name or -name in modules.enabled,
+# checked on the edited copy before it replaces anything.
 __cfg_write_lines() {
-  local tmp taplo=${DOT_TAPLO_BIN:-taplo}
-  tmp=$(mktemp "${DOT_CONFIG}.XXXXXX")
+  local want=$1 file tmp taplo=${DOT_TAPLO_BIN:-taplo} listed=0 wanted=0
+  shift
+  # Through a link the user's own file is the one edited; mv onto the link
+  # would replace it with a plain file.
+  file=$(readlink -f "$DOT_CONFIG") || return 1
+  tmp=$(mktemp "${file}.XXXXXX")
   # mktemp creates 0600, and `mv` would carry that onto the user's file.
-  chmod "$(stat -f '%Lp' "$DOT_CONFIG")" "$tmp"
+  chmod "$(stat -f '%Lp' "$file")" "$tmp"
 
   if ! printf '%s\n' "$@" >"$tmp"; then
     rm -f "$tmp"
     return 1
   fi
-  if command -v "$taplo" >/dev/null 2>&1 && ! "$taplo" check "$tmp" >/dev/null 2>&1; then
+  if command -v "$taplo" >/dev/null 2>&1 && ! "$taplo" check --no-auto-config "$tmp" >/dev/null 2>&1; then
+    rm -f "$tmp"
+    return 1
+  fi
+  if grep -qxF -- "${want:1}" <<<"$(toml_list "$tmp" 'modules.enabled')"; then listed=1; fi
+  if [[ ${want:0:1} == + ]]; then wanted=1; fi
+  if ((listed != wanted)); then
     rm -f "$tmp"
     return 1
   fi
   # `if`, never `... && mv`: set -e ignores a non-final member of an && list.
-  if mv "$tmp" "$DOT_CONFIG"; then
+  if mv "$tmp" "$file"; then
     return 0
   fi
   rm -f "$tmp"
@@ -262,7 +288,7 @@ cfg_module_add() {
     fi
   done
 
-  __cfg_write_lines "${lines[@]:0:at}" "  \"$name\"," "${lines[@]:at}"
+  __cfg_write_lines "+$name" "${lines[@]:0:at}" "  \"$name\"," "${lines[@]:at}"
 }
 
 cfg_module_remove() {
@@ -278,5 +304,5 @@ cfg_module_remove() {
     out+=("${lines[i]}")
   done
 
-  __cfg_write_lines "${out[@]}"
+  __cfg_write_lines "-$name" "${out[@]}"
 }
