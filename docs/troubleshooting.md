@@ -674,7 +674,9 @@ interactively, so on a new Mac run `claude` once first. See
 ```
 
 `<type>` is what `jq` read instead of an object, or `unparseable text`.
-Apply merges only into an object, and never rewrites a file it cannot read.
+Apply merges only into an object, and never rewrites a file it cannot read; a
+dry run says the same. A `settings.json` that is a symlink stays one, and the
+file it points at is edited.
 Fix the JSON, or move the file aside and let `dot apply` write a new one.
 
 From `dot remove` and `uninstall.sh`:
@@ -687,10 +689,11 @@ From `dot remove` and `uninstall.sh`:
 ▲ left alone   Claude Code plugins: <ids>
 ```
 
-The first two and the last appear only while `statusline.sh` is still linked
-from the module; a Mac that never enabled it hears nothing. The module's keys
-were not taken out of the file, and nothing else in it was touched. Install `jq` or fix the JSON, then run the removal again, or delete
-the keys by hand. See
+All of these appear only while `statusline.sh` is still linked from the
+module; a Mac that never enabled it hears nothing, and its file is not
+touched. The module's keys were not taken out of the file, and nothing else in
+it was touched. Install `jq` or fix the JSON, then run the removal again, or
+delete the keys by hand. See
 [merging into a file you own](../modules/claude-code/README.md#merging-into-a-file-you-own).
 
 ## containers
