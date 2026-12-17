@@ -5,8 +5,6 @@ setup() {
   setup_sandbox
 }
 
-teardown() { teardown_sandbox; }
-
 @test "bundle: a module with no Brewfile is success, not failure" {
   run brew_bundle "$DOT_TMP/nope/Brewfile" demo
   [ "$status" -eq 0 ]

@@ -22,19 +22,10 @@ setup() {
   chmod +x "$BIN/uname" "$BIN/id"
 }
 
-teardown() { teardown_sandbox; }
-
 bootstrap() {
   run env -i PATH="$BIN" HOME="$HOME" \
     DOTFILES_DIR="$DOT_TMP/checkout" \
-    "$@" "$BASH" "$DOT_ROOT/install.sh"
-}
-
-bootstrap_to_file() {
-  BOOT_LOG="$DOT_TMP/install.out"
-  env -i PATH="$BIN" HOME="$HOME" \
-    DOTFILES_DIR="$DOT_TMP/checkout" \
-    "$@" "$BASH" "$DOT_ROOT/install.sh" >"$BOOT_LOG" 2>&1 3>&- || true
+    "$@" "$BASH" "$DOT_ROOT/install.sh" 3>&-
 }
 
 assert_went_no_further() {
@@ -104,6 +95,7 @@ stub_cold_homebrew() {
   KEEPALIVE="$DOT_TMP/keepalive"
   KEEPALIVE_MAX=60
   mkdir -p "$BREW_PREFIX"
+  mkfifo "$KEEPALIVE.go"
 
   cat >"$BIN/sudo" <<EOF
 #!/bin/sh
@@ -114,6 +106,7 @@ case "\${1:-}" in
     [ -f "$KEEPALIVE" ] && read n <"$KEEPALIVE"
     n=\$((n + 1))
     printf '%s\n' "\$n" >"$KEEPALIVE"
+    if [ "\$n" -eq 1 ]; then echo go 1<>"$KEEPALIVE.go"; fi
     [ "\$n" -ge $KEEPALIVE_MAX ] && exit 1
     exit 0
     ;;
@@ -121,11 +114,11 @@ esac
 exit 0
 EOF
 
-  cat >"$BIN/curl" <<'EOF'
+  cat >"$BIN/curl" <<EOF
 #!/bin/sh
-printf '%s\n' \
-  'printf "installer NONINTERACTIVE=%s shell=%s\n" "$NONINTERACTIVE" "$BASH"' \
-  '/bin/sleep 0.5'
+printf '%s\\n' \\
+  'printf "installer NONINTERACTIVE=%s shell=%s\\n" "\$NONINTERACTIVE" "\$BASH"' \\
+  'exec 4<>"$KEEPALIVE.go"; read -t 5 -u 4 _ || :'
 EOF
   chmod +x "$BIN/sudo" "$BIN/curl"
 }
@@ -159,7 +152,7 @@ EOF
   stub_cold_homebrew
   stub_sleep
 
-  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX" STUB_SLEEP=0.2
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX" STUB_SLEEP=0.05
 
   [[ $(cat "$TRIPPED") == *"sudo -v"* ]]
   [[ $output == *"installer NONINTERACTIVE=1"* ]]
@@ -171,9 +164,8 @@ EOF
   stub_cold_homebrew
   stub_sleep
 
-  bootstrap_to_file DOTFILES_BREW_PREFIX="$BREW_PREFIX" STUB_SLEEP=0.05
-
-  /bin/sleep 4
+  # `run` returns only once every holder of its output is gone, keep-alive included.
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX" STUB_SLEEP=0.05
 
   local n
   n=$(cat "$KEEPALIVE" 2>/dev/null || echo 0)

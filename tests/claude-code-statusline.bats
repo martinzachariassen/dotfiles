@@ -9,8 +9,6 @@ setup() {
   mkdir -p "$WORK"
 }
 
-teardown() { teardown_sandbox; }
-
 render() {
   run env TMPDIR="$DOT_TMP" "$BASH" -c \
     '"$1" <<<"$2" | sed -E $'"'"'s/\x1b\\[[0-9;]*m//g; s/\x1b\\]8;;[^\x1b]*\x1b\\\\//g'"'" \

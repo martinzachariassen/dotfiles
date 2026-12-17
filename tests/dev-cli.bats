@@ -3,8 +3,6 @@
 load helper
 
 setup() { setup_sandbox; }
-teardown() { teardown_sandbox; }
-
 remove() {
   run env DOT_ROOT="$DOT_ROOT" HOME="$HOME" \
     XDG_DATA_HOME="$HOME/.local/share" \

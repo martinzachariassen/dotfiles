@@ -11,8 +11,6 @@ setup() {
   git init -q -b main "$MAIN"
 }
 
-teardown() { teardown_sandbox; }
-
 decide() {
   run "$BASH" -c 'jq -nc --arg c "$1" --arg d "$2" "{tool_input: {command: \$c}, cwd: \$d}" | "$3"' \
     _ "$1" "${2:-$FEATURE}" "$SCRIPT"

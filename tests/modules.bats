@@ -8,8 +8,6 @@ setup() {
   DOT_ROOT="$REPO"
 }
 
-teardown() { teardown_sandbox; }
-
 make_module() {
   local dir="$REPO/modules/$1"
   mkdir -p "$dir/home"

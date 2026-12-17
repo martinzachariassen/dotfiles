@@ -12,8 +12,6 @@ setup() {
   DOT_ROOT="$REPO"
 }
 
-teardown() { teardown_sandbox; }
-
 link_one() {
   modules_enabled_dirs() { printf '%s\n' "$MODULE"; }
   fs_link_tree "$MODULE"

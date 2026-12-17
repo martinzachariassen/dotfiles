@@ -3,8 +3,6 @@
 load helper
 
 setup() { setup_sandbox; }
-teardown() { teardown_sandbox; }
-
 dot() { run "$DOT_ROOT/bin/dot" "$@"; }
 
 @test "cli: no arguments prints the usage" {

@@ -9,7 +9,8 @@ SHFMT_FLAGS := -i 2 -ci
 
 .PHONY: check lint fmt fmt-check test brew-audit
 
-check: lint fmt-check test
+check:
+	@$(MAKE) --no-print-directory -j3 lint fmt-check test
 
 lint:
 	@echo "==> shellcheck"

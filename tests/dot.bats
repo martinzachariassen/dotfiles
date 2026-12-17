@@ -3,8 +3,6 @@
 load helper
 
 setup() { setup_sandbox; }
-teardown() { teardown_sandbox; }
-
 @test "a clean script that sources the library exits 0" {
   cat >"$DOT_TMP/clean.sh" <<EOF
 #!/usr/bin/env bash

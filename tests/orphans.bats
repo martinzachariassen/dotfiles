@@ -11,8 +11,6 @@ setup() {
   DOT_ROOT="$REPO"
 }
 
-teardown() { teardown_sandbox; }
-
 claim_one() {
   printf 'content\n' >"$MODULE/home/.config/demo/kept.conf"
   modules_enabled_dirs() { printf '%s\n' "$MODULE"; }

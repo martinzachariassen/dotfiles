@@ -3,8 +3,6 @@
 load helper
 
 setup() { setup_sandbox; }
-teardown() { teardown_sandbox; }
-
 brewfiles() {
   printf '%s\n' "$DOT_ROOT/core/Brewfile"
   find "$DOT_ROOT/modules" -name Brewfile -type f | sort
