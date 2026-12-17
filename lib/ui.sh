@@ -105,6 +105,10 @@ __ui_line() {
     printf '%s%s%s%s%s%s\n' "$__UI_RS" "$sev" "$__UI_FS" "$label" "$__UI_FS" "$*"
     return 0
   fi
+  # A group's renderer tallies its own; this is a change made between groups.
+  if [[ $sev == info && -n $__UI_TALLY ]]; then
+    printf '%s\t%s\n' "$label" "${*%% *}" >>"$__UI_TALLY"
+  fi
   __ui_render "$sev" "$label" "$*"
 }
 

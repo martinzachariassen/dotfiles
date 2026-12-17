@@ -63,7 +63,7 @@ in this order, since the later ones lean on the earlier ones.
    **1Password > Settings > Developer**, tick **Use the SSH agent** and
    **Integrate with 1Password CLI**. The first makes the agent socket exist,
    which `ssh`, `git push` and commit signing all need; the second lets `op`
-   resolve the API keys in `~/.config/op/env`. The SSH key has to be in the
+   resolve any API key you add to `~/.config/op/env`. The SSH key has to be in the
    **Development** vault. See [ssh](../modules/ssh/README.md) and
    [zsh](../modules/zsh/README.md#prerequisites).
 
