@@ -12,6 +12,11 @@ the menu bar apps that were installed and never opened.
 The casks in `Brewfile`: Raycast, Claude, Bruno, ZenNotes, Google Chrome,
 Spotify, Discord, Visual Studio Code, Stats, and the JetBrains Mono font.
 
+**The ZenNotes tap is trusted in the `Brewfile`.** Homebrew refuses a cask
+from a third-party tap until someone trusts it, and on a fresh Mac nobody has.
+`trusted: true` on that one line trusts that one cask, not the rest of
+`zennotes/tap`.
+
 ### What belongs here
 
 Things with a window or a menu bar item. CLIs go in `dev-cli`.
