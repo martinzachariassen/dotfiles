@@ -78,7 +78,9 @@ relative path, so editing `~/.config/git/config` edits the file in the repo.
 
 ```mermaid
 flowchart TD
-  A["destination path"] --> B{"is a symlink?"}
+  A["destination path"] --> I{"a parent resolves into the checkout?"}
+  I -- yes --> X["in-repo → refuse, skip the module's apply.sh"]
+  I -- no --> B{"is a symlink?"}
   B -- no --> C{"anything there?"}
   C -- no --> M["missing → link"]
   C -- yes --> K["clobbered → move to backups/, then link"]
@@ -89,20 +91,25 @@ flowchart TD
   T -- no --> V["wrong target → relink"]
 ```
 
-Two rules, and a bug in either loses files:
+Three rules, and a bug in any loses files:
 
 - **Directories are never symlinked, only traversed.** If `~/.config` were a
   link into the repo, one module would own the whole tree and every other
   tool's files would vanish.
 - **A real file in the way is moved, never overwritten** — to
-  `~/.local/state/dotfiles/backups/<timestamp>/`. After a collision it exists
+  `~/.local/state/dotfiles/backups/<run>/`. After a collision it exists
   in exactly one place. A real *directory* is moved the same way, whole, and
   both `apply` and `doctor` say "directory" rather than "file" so the report
-  matches the size of what just happened.
+  matches the size of what just happened. A backup path already taken by an
+  earlier copy is never written over; the file stays where it is.
+- **Nothing is written through a link into the checkout.** A stow-style
+  `~/.config/git -> <repo>/modules/git/home/.config/git` would make every write
+  at that path a write to the repo's own file, so `apply` refuses it as
+  `inside the repo` and skips that module's `apply.sh`.
 
 The same classifier drives linking and the drift report, so `dot doctor` names
 these states in the words you will actually see — `not linked`, `wrong target`,
-`real file`, `real directory`, `broken link`. It reports them; it never deletes
+`real file`, `real directory`, `broken link`, `inside the repo`. It reports them; it never deletes
 anything in your home directory on its own.
 
 ## Derive, never record
@@ -151,12 +158,17 @@ no `Brewfile` names?**
         add one to a module Brewfile and the next machine gets it too.
 ```
 
-That is `brew leaves --installed-on-request` and `brew list --cask`, minus
-every package named by **any** `Brewfile` in the repo — enabled or not, since
-`dot add work-apps` still brings back what a disabled module names, and reading
-only the enabled list would make a machine with one module switched off report
-that module's whole `Brewfile`. What is left exists nowhere but on this disk,
+That is `brew leaves --installed-on-request` and
+`brew list --cask --full-name`, minus every package named by **any** `Brewfile`
+in the repo — enabled or not, since `dot add work-apps` still brings back what
+a disabled module names, and reading only the enabled list would make a
+machine with one module switched off report that module's whole `Brewfile`. What is left exists nowhere but on this disk,
 and a rebuild would silently do without it.
+
+Both commands print a tap's package in full (`acme/tap/tool`) and a core one
+bare, so names are compared whole. `brew "acme/tap/tool"` never vouches for a
+core `tool` installed by hand; `homebrew/core/` and `homebrew/cask/` are the
+only prefixes dropped.
 
 It is `info`, never `warn`, and bumps no tally. Installing something by hand is
 not a defect and never becomes one; a line that is yellow on every machine
@@ -231,8 +243,10 @@ back the same way. `~/.claude/settings.json` is merged into with `jq`, and only
 the leaves still holding exactly what was written are ever taken back. A list
 of strings is a set: our rules join yours, and only ours leave.
 `config.toml` is the same trade: `dot add` and `dot remove` splice one line
-into one array and copy every other byte through, comments and spacing
-included.
+into one array, the `enabled` under `[modules]`, and copy every other byte
+through, comments and spacing included. The edited copy must parse and must
+list (or no longer list) the module before it replaces the file, and a
+symlinked config is edited at its target, so it stays a link.
 
 A file the repo *generates* is the same trade read the other way. `config.local`
 and `allowed_signers` both sit at conventional paths, so both carry a header
@@ -261,7 +275,7 @@ if anything failed, `3` from a *hook* that only warned. Warnings never change
 the status at the top level, so `dot doctor && …` survives an orphaned link.
 
 `apply`, `add` and `remove` each keep a transcript and say where at the end —
-`~/.local/state/dotfiles/logs/<timestamp>-<verb>.log`, one file per run, twenty
+`~/.local/state/dotfiles/logs/<run>-<verb>.log`, one file per run, twenty
 kept for the directory. Colour is stripped on the way into the file, so the log
 reads in an editor as well as in a pager. `config` hands the terminal to your
 editor and `doctor` changes nothing, so neither writes one. A dry run opens no
@@ -295,7 +309,7 @@ it reads the same:
   ✓ git            1 package · 2 links · identity: Martin Zachariasse…  0.3s
   ✓ macos-defaults 45 keys already set                                  0.2s
   ✓ ssh            2 packages · 2 links                                 0.2s
-  ✓ zsh            7 packages · 6 links                                 0.3s
+  ✓ zsh            7 packages · 6 links · ~/.config/op is 700           0.3s
 
 ── Plan ──────────────────────────────────────────────────────────── dry run
   → 1 change     1 cask
@@ -317,9 +331,10 @@ bar. The line is a frame: a whole line tagged with an escape sequence that draws
 nothing, moved over by the next with a cursor-up. Whole lines keep their place in
 the transcript's line-buffered stream, and the transcript's `sed` drops any line
 carrying the tag, so the log holds the `installed` line and never the frames.
-Without a terminal, or with `DOT_PROGRESS=0`, there are no frames; a
-`no output for 45s -- still running` line comes every `DOT_UI_HEARTBEAT`
-seconds (15 by default) instead.
+Without a terminal, with `TERM=dumb`, or with `DOT_PROGRESS=0`, there are no
+frames; a `no output for 45s -- still running` line comes every
+`DOT_UI_HEARTBEAT` seconds instead: a whole number, 15 when unset or anything
+else.
 
 In `dot doctor` a module that reports nothing wrong collapses to one line naming
 the checks that passed. One that does expands, showing only what needs
@@ -371,7 +386,9 @@ off; a locale that is not UTF-8, or `DOT_ASCII=1`, falls back to ASCII markers
 of the same width. `dot --help` lists all of these, with the enabled modules.
 One more is left out of it: `DOT_COLOR=1` or `DOT_COLOR=0` forces colour on or
 off, over both `NO_COLOR` and the check for a terminal. Without it, colour is
-on only when stdout is a terminal and `NO_COLOR` is unset.
+on only when stdout is a terminal, `TERM` is not `dumb` and `NO_COLOR` is
+unset. `DOT_COLUMNS` is read as a decimal width and clamped to 40..100; a
+heading too long for it shortens its note, then its title.
 
 ## Records
 
@@ -384,14 +401,22 @@ every record is `ok`, or expanded to the findings when not. A line *without*
 the marker is another program's output; it is shown, never hidden, and it keeps
 the group from collapsing over it.
 
-Reconciling the tallies happens in `ui_group` because only it sees both halves.
+Reconciling the tallies happens in the renderer, `ui_group` or `ui_live_group`,
+because only it sees both halves.
 A hook's `fail` and `warn` run in another process and never touch the driver's
 counters, while `fold_status` can add only one failure for a non-zero exit. So
 `fold_status` brackets the child with `foldopen`/`foldshut` records, and
 `ui_group` adds every finding inside that scope and takes the roll-up back
 **when that same child named the problem** — never because something else in
 the group failed, which would eat the only line naming a hook that died before
-it could print.
+it could print. `ui_live_group` runs in the background, so it writes what its
+folds change to a settle file, and `__apply_group` adds that to the driver's
+tallies with `ui_settle` once the renderer has been waited for.
+
+A record is recognised wherever it starts on a line: a hook whose last
+`printf` had no newline would otherwise glue the `foldshut` record to its
+text, and the group would show green over a failure. `__ui_lines` splits such a
+line before a record and keeps a last line that has no newline.
 
 The verdict's "in X of Y modules" is earned the same way: it is appended only
 when the grouped findings account for every counted one. Orphan links, the
@@ -435,12 +460,13 @@ What `bin/dot` does per verb, in order:
   config; `cfg_parse_problems`, `modules_require_known`, `modules_preflight`;
   the core group, then one group per enabled module through `module_apply`;
   `run_checks` unless it is a dry run; the `Done` or `Plan` section.
-- **`add`**: `__module_arg`, the transcript, `__module_gate` (config exists and
-  parses, the module exists, the `enabled` array is editable);
-  `core/Brewfile`; `cfg_module_add`; `modules_preflight`; one `module_apply`
-  group.
-- **`remove`**: the same gate, then one group running `module_remove` and an
-  `fs_unlink` for each of the module's links, then `cfg_module_remove` if the
+- **`add`**: `__module_arg`; `__module_gate` (config exists and parses, the
+  name is a module, every listed module exists, the `enabled` array is
+  editable, the module's hooks parse); the transcript; `core/Brewfile`;
+  `cfg_module_add`, announced first; one `module_apply` group.
+- **`remove`**: the same gate and transcript, then one group running
+  `module_remove` and an `fs_unlink` for each of the module's links (only a
+  link to the module's own file goes), then `cfg_module_remove` if the
   module was enabled and nothing failed.
 - **`config`**: `wizard_run` with `--init`, otherwise `$EDITOR`.
 - **`doctor`**: `__fetch` if asked, then `run_checks`: `__core_checks`, one
@@ -458,7 +484,7 @@ lib/modules.sh           module_apply       brew_bundle, then fs_link_tree, then
 lib/fs.sh                  fs_link_tree     one fs_link per line of fs_pairs;
                                             ok files <n> links if none changed
 lib/fs.sh                    fs_link        fs_classify: ok, missing, broken,
-                                            wrong-target or clobbered
+                                            wrong-target, clobbered or in-repo
                                ok           count it, print nothing
                                otherwise    info link|relink|backup, then,
                                             unless DOT_DRY_RUN: mv to the backup

@@ -122,6 +122,7 @@ with_git() {
 #!/usr/bin/env bash
 printf '%s\\n' "\$*" >>"$DOT_TMP/git-calls"
 case "\$*" in
+  *"rev-parse --git-dir"*) [[ -n "${GIT_NOT_A_REPO:-}" ]] && exit 128; echo .git ;;
   *"status --porcelain"*) printf '%s' "${GIT_DIRTY:-}" ;;
   *"pull --ff-only"*) echo "pulling"; exit ${GIT_PULL:-0} ;;
   *"fetch"*) exit ${GIT_FETCH:-0} ;;

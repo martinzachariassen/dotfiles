@@ -140,7 +140,8 @@ the next machine will not get them
 
 For each one to keep, add `brew "<name>"` for a formula or `cask "<name>"` for
 a cask to a module Brewfile, as in
-[Add a package](#add-a-package-to-an-existing-module), and commit. It is
+[Add a package](#add-a-package-to-an-existing-module), and commit. A name with
+slashes (`acme/tap/tool`) comes from a tap and goes in the Brewfile whole. It is
 already installed, so there is nothing to apply: the next `dot doctor` no
 longer lists it. One you do not want is `brew uninstall <name>`.
 
@@ -311,7 +312,7 @@ dot apply      # rewrites ~/.config/git/config.local
 When a real file is in the way of a link, `dot apply` prints
 `backup <path>  (real file in the way)`, moves it, and names the folder at the
 end of the run. The folder is `~/.local/state/dotfiles/backups/<run>/`, where
-`<run>` is the time of the run (`20261205-142301`), and the file keeps its path
+`<run>` is the time of the run and its process id (`20261205-142301-4821`), and the file keeps its path
 relative to `$HOME` below it.
 
 ```sh

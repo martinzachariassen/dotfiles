@@ -52,6 +52,10 @@ leftover this step prevents.
 The last two steps remove Homebrew (which owns the running bash) and the
 checkout (which holds the running script), so they hand off to a throwaway
 script under `/bin/bash` — the one shell still there once Homebrew is gone.
+Homebrew's uninstaller is downloaded before the first step, so a network
+failure changes nothing, and the checkout goes only once it has succeeded.
+The preview names any uncommitted file or unpushed commit in the checkout,
+since the last step takes them with it.
 
 ## Three things it will not do
 

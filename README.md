@@ -102,7 +102,7 @@ nothing to do is one line: what it found, and how long it took.
   ✓ git            1 package · 2 links · identity: Martin Zachariasse…  0.3s
   ✓ macos-defaults 45 keys already set                                  0.2s
   ✓ ssh            2 packages · 2 links                                 0.2s
-  ✓ zsh            7 packages · 6 links                                 0.3s
+  ✓ zsh            7 packages · 6 links · ~/.config/op is 700           0.3s
 
 ── Plan ──────────────────────────────────────────────────────────── dry run
   ✓ changes      none -- this Mac already matches the repo

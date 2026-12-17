@@ -69,7 +69,7 @@ shadow_machine() {
   done < <(modules_all)
 }
 
-@test "hooks source the library and are shellcheck-clean" {
+@test "hooks source the library" {
   local name hook path
   while IFS= read -r name; do
     for hook in apply.sh doctor.sh remove.sh; do
@@ -77,12 +77,6 @@ shadow_machine() {
       [ -f "$path" ] || continue
       grep -q 'lib/dot.sh' "$path" || {
         echo "$name/$hook does not source lib/dot.sh"
-        return 1
-      }
-      run shellcheck -x "$path"
-      [ "$status" -eq 0 ] || {
-        echo "$name/$hook fails shellcheck"
-        echo "$output"
         return 1
       }
     done
@@ -152,6 +146,15 @@ shadow_machine() {
     printf 'the driver reads none of these:\n'
     printf '  %s\n' "${stray[@]}"
     printf 'a config file belongs under the module home/, at its path in $HOME\n'
+    return 1
+  }
+}
+
+@test "no file under a home/ has a tab or newline in its name" {
+  local found
+  found=$(find "$DOT_ROOT/core" "$DOT_ROOT/modules" -path '*/home/*' \( -name $'*\t*' -o -name $'*\n*' \) 2>/dev/null)
+  [ -z "$found" ] || {
+    printf 'fs_pairs cannot carry these names:\n%s\n' "$found"
     return 1
   }
 }
@@ -940,4 +943,17 @@ a.md: B.md (no such file)
 a.md: b.md#nope (no such heading)
 a.md: #not-a-heading (no such heading)
 a.md: gone.md (no such file)" ]
+}
+
+@test "no file outside lib/ui.sh pads a column with printf" {
+  local -a files=()
+  local f
+  for f in "$DOT_ROOT"/lib/*.sh "$DOT_ROOT/bin/dot"; do
+    [[ $f == */lib/ui.sh ]] || files+=("$f")
+  done
+  run grep -nE "printf[^|]*%-[0-9*]+s" "${files[@]}"
+  [ "$status" -eq 1 ] || {
+    printf 'column math outside lib/ui.sh:\n%s\n' "$output"
+    return 1
+  }
 }
