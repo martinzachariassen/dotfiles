@@ -7,7 +7,9 @@ make check     # shellcheck, shfmt, bats
 That is the whole list, and exactly what CI runs — the commands live in the
 `Makefile` and nowhere else, so a workflow cannot grow a second copy free to
 disagree with the first. Individually: `make lint`, `make fmt` (rewrites
-files), `make test`.
+files), `make test`. `make test` runs one bats per test file, all at once and
+largest first, so the suite takes about as long as its slowest file. Every test
+has its own sandbox, which is what makes that safe.
 
 The tools are deliberately **not** in `core/Brewfile`, which is machinery only.
 They are the `dotfiles-dev` module, and its Brewfile stands alone:
@@ -32,7 +34,9 @@ request, so neither may fail a PR about something else.
   runs weekly and files an issue, and on the pull requests that touch a
   Brewfile, where the answer is the thing under review.
 - **`install-smoke`** runs `install.sh` for real on a fresh runner, on the same
-  clock plus `main` and the pull requests that touch the bootstrap.
+  clock plus `main` and the pull requests that touch the bootstrap. It runs it
+  under `/bin/bash`, the 3.2 that `curl | bash` gets, as `tests/install.bats`
+  also does with stubs.
 
 `install-smoke` cannot cover steps 1 and 2 — a hosted runner already has the
 Command Line Tools and Homebrew, so both take their "already installed" branch.
