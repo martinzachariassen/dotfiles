@@ -7,7 +7,9 @@ make check     # shellcheck, shfmt, bats
 That is the whole list, and exactly what CI runs — the commands live in the
 `Makefile` and nowhere else, so a workflow cannot grow a second copy free to
 disagree with the first. Individually: `make lint`, `make fmt` (rewrites
-files), `make test`.
+files), `make test`. `make test` runs one bats per test file, all at once and
+largest first, so the suite takes about as long as its slowest file. Every test
+has its own sandbox, which is what makes that safe.
 
 The tools are deliberately **not** in `core/Brewfile`, which is machinery only.
 They are the `dotfiles-dev` module, and its Brewfile stands alone:
