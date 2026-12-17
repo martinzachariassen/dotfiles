@@ -234,6 +234,8 @@ scripts bake into generated files. Move the checkout to a plain path.
 ```
 
 Commit or stash what `git status` shows, then run `dot apply --pull` again.
+Only changes to tracked files count: an untracked file survives a
+fast-forward, and `--pull` leaves it alone.
 
 ```
 ✗ pull: git could not fast-forward -- nothing was applied
@@ -262,7 +264,9 @@ The checkout has no `.git`. Clone it again, or install from the
     edit         ~/.config/dotfiles/config.toml
 ```
 
-`dot doctor` reports the same problems in the `core` group:
+`dot doctor` reports the same problems in the `core` group, and `dot config`
+reports them as warnings (`▲ config  ...`) once the editor closes, so a typo is
+found before the next `apply`:
 
 ```
 ✗ config       is not valid TOML -- see:  taplo check --no-auto-config <path to config.toml>
@@ -273,6 +277,22 @@ Run the `taplo check` command it names; it points at the line.
 `--no-auto-config` keeps a `.taplo.toml` in the directory you run it from out
 of the answer. The second
 form is dasel's own error, shown where `taplo` could not run.
+
+```
+▲ config       cannot be read until phase 1 installs dasel -- the plan stops here
+▲ config       could not be read -- dasel is not installed; run: dot apply
+✗ dasel is missing -- phase 1 did not complete
+    next         check the brew output above
+✗ add: dasel is missing, so the config cannot be read
+    next         dot apply
+```
+
+Every read of the config goes through `dasel`, which `core/Brewfile`
+installs. On a new Mac a dry run reaches the config before anything is
+installed, so the plan ends after phase 1 with the first line; run
+`dot apply`, then the dry run again. `dot doctor` says the second line instead
+of reporting problems it could not look for. A real `apply`, or `add` and
+`remove`, refuse: phase 1 should have installed it, so look at the brew output.
 
 ```
 ✗ config       declares [<table>] but the parser cannot see it -- syntax error above that line
@@ -321,6 +341,9 @@ See [`config lists <n> modules that do not exist`](#refusals-before-anything-run
 any shape other than the one the wizard writes: `enabled = [` alone on its
 line, one entry per line indented by two spaces with a trailing comma, and
 `]` alone. Blank lines and comments in between are fine.
+
+`dot remove` of a module the list does not name is the exception: it writes
+nothing to the list, so it goes ahead whatever the shape.
 
 ```toml
 enabled = [
@@ -516,8 +539,12 @@ looking rather than from a record:
   orphans        could not be checked -- the config does not parse
 ```
 
+```
+  orphans        could not be checked -- dasel is not installed
+```
+
 Which links are claimed is read from `enabled`, so with a config that does not
-parse the scan is not run; otherwise every link would look unclaimed. Fix the
+parse, or no `dasel` to read it, the scan is not run; otherwise every link would look unclaimed. Fix the
 config first ([the config does not parse](#the-config-does-not-parse)).
 
 ## A hook that stopped
@@ -534,6 +561,14 @@ there it follows the hook's own `✗` line too. The line above it says why: a [c
 hook. For `core` the lines are `core apply.sh failed` and
 `core checks failed`. How a hook's findings reach the driver:
 [records](architecture.md#records).
+
+```
+✗ <module>: checks stopped (exit <n>)
+```
+
+The driver's own checks for that group, not a hook, ended early. Whatever
+they printed before stopping is shown above the line; the rest of the run
+goes on. This is a bug in the repo, so the output is worth an issue.
 
 ## core
 
