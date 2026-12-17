@@ -47,10 +47,6 @@ kind=object
 if [[ -f $dest ]]; then kind=$(jq -r 'type' "$dest" 2>/dev/null) || kind='unparseable text'; fi
 
 if [[ $kind != object ]]; then
-  if [[ $DOT_DRY_RUN == 1 ]]; then
-    info write "${dest/#$HOME/\~} (every managed key)"
-    exit 0
-  fi
   fail settings "${dest/#$HOME/\~} is $kind, not a JSON object -- fix it or move it aside, then: dot apply"
   exit 1
 fi
@@ -69,16 +65,19 @@ fi
 info write "${dest/#$HOME/\~} ($changed)"
 if [[ $DOT_DRY_RUN == 1 ]]; then exit 0; fi
 
-mkdir -p "$(dirname "$dest")"
-[[ -f $dest ]] || printf '{}\n' >"$dest"
+# The user's own file, so a link there stays a link: edit where it points.
+file=$dest
+if [[ -L $dest ]]; then file=$(readlink -f "$dest"); fi
+mkdir -p "$(dirname "$file")"
+[[ -f $file ]] || printf '{}\n' >"$file"
 
-tmp="$(mktemp "${dest}.XXXXXX")"
+tmp="$(mktemp "${file}.XXXXXX")"
 # mktemp creates 0600, and `mv` would carry that onto the user's file.
-chmod "$(stat -f '%Lp' "$dest")" "$tmp"
+chmod "$(stat -f '%Lp' "$file")" "$tmp"
 
 # `if`, never `jq ... && mv` alone: set -e ignores a non-final member of an
 # && list, so a jq that dies mid-merge would report success.
-if ! { jq --argjson want "$want" "$merge"' merge($want)' "$dest" >"$tmp" && mv "$tmp" "$dest"; }; then
+if ! { jq --argjson want "$want" "$merge"' merge($want)' "$file" >"$tmp" && mv "$tmp" "$file"; }; then
   rm -f "$tmp"
   fail settings "jq could not rewrite ${dest/#$HOME/\~} -- it was left as it was"
   exit 1

@@ -70,8 +70,8 @@ only way to say "I need this too".
 
 For what a module's **own hooks** read and the user never edits in place:
 `claude-code/data/settings.json`, merged into `~/.claude/settings.json` with
-`jq`, and `macos-defaults/data/defaults.tsv`, the table apply writes, doctor
-compares and remove cuts its domain list from. Nothing links it, and
+`jq`, and `macos-defaults/data/defaults.tsv` and `locale.tsv`, the tables apply
+writes, doctor compares and remove cuts its domain list from. Nothing links them, and
 `contract.bats` proves so.
 
 A file the *user* should own goes under `home/` at its path in `$HOME`; a file

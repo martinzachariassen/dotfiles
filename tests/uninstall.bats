@@ -221,3 +221,137 @@ EOF
   [[ $output == *"kept"* ]]
   [ -f "$DOT_STATE/backups/20240101-000000/.zshrc" ]
 }
+
+# The real run deletes DOT_ROOT and hands off to Homebrew's uninstaller, so it
+# only ever runs on a copy, with curl and brew stubbed on PATH and as inputs.
+throwaway_checkout() {
+  CHECKOUT="$DOT_TMP/checkout"
+  mkdir -p "$CHECKOUT/modules" "$CHECKOUT/core"
+  cp -R "$BATS_TEST_DIRNAME/../lib" "$BATS_TEST_DIRNAME/../uninstall.sh" "$CHECKOUT/"
+  : >"$CHECKOUT/core/Brewfile"
+
+  STUBS="$DOT_TMP/stubs"
+  CALLS="$DOT_TMP/calls"
+  mkdir -p "$STUBS"
+  cat >"$STUBS/brew" <<STUB
+#!/bin/bash
+printf 'brew %s\n' "\$*" >>"$CALLS"
+case "\$1 \${2:-}" in
+  'shellenv ') printf 'export PATH="%s:\$PATH"\n' "$STUBS" ;;
+  'list --cask') printf '%s\n' \${STUB_CASKS:-} ;;
+  'list --formula') printf '%s\n' bash ;;
+esac
+exit 0
+STUB
+  cat >"$STUBS/curl" <<STUB
+#!/bin/bash
+printf 'curl %s\n' "\$*" >>"$CALLS"
+[ "\${STUB_CURL_FAILS:-}" = 1 ] && exit 22
+out=/dev/stdout
+while [ \$# -gt 0 ]; do
+  if [ "\$1" = -o ]; then out=\$2; fi
+  shift
+done
+printf '%s\n' "printf 'uninstaller ran\n' >>'$CALLS'" "exit \${STUB_UNINSTALLER_EXIT:-0}" >"\$out"
+STUB
+  chmod +x "$STUBS/brew" "$STUBS/curl"
+}
+
+real_uninstall() {
+  command -v python3 >/dev/null || skip 'no python3 to give the run a terminal'
+  run bash -c 'printf "remove\n" |
+    python3 -c "import pty,sys; sys.exit(pty.spawn(sys.argv[1:]) >> 8)" "$@"' _ \
+    env -i PATH="$STUBS:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
+    DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" "$@" \
+    "$BASH" "$CHECKOUT/uninstall.sh"
+  grep -q '^curl ' "$CALLS" || {
+    echo 'the curl stub was never called: this run may have reached the network'
+    return 1
+  }
+}
+
+@test "uninstall: a Homebrew uninstaller that cannot be downloaded changes nothing" {
+  throwaway_checkout
+  ln -s "$CHECKOUT/lib" "$HOME/.marker"
+  mkdir -p "$DOT_STATE/logs"
+  printf 'a past run\n' >"$DOT_STATE/logs/20240101-000000.log"
+
+  real_uninstall STUB_CURL_FAILS=1
+  [ "$status" -ne 0 ]
+  [ -L "$HOME/.marker" ]
+  [[ $output == *"Could not download Homebrew's uninstaller"* ]]
+  [[ $output != *"Done."* ]]
+  [ -d "$CHECKOUT" ]
+  [ -f "$DOT_STATE/logs/20240101-000000.log" ]
+  ! grep -q 'uninstaller ran' "$CALLS"
+}
+
+@test "uninstall: a failed Homebrew uninstaller keeps the checkout" {
+  throwaway_checkout
+
+  real_uninstall STUB_UNINSTALLER_EXIT=1
+  grep -q 'uninstaller ran' "$CALLS"
+  [[ $output == *"was kept"* ]]
+  [[ $output != *"Done."* ]]
+  [ -d "$CHECKOUT" ]
+}
+
+@test "uninstall: a real run says what its dry run said, line for line" {
+  throwaway_checkout
+  mkdir -p "$DOT_STATE/logs"
+  printf 'a past run\n' >"$DOT_STATE/logs/20240101-000000.log"
+
+  real_uninstall STUB_CASKS='firefox slack'
+  grep -q 'uninstaller ran' "$CALLS"
+  [[ $output == *"Done."* ]]
+  [ ! -e "$CHECKOUT" ]
+  [ ! -e "$DOT_STATE" ]
+
+  local preview real
+  preview=$(sed '/-- Dry run/,$d' <<<"$output" | sed -n '/-- Modules/,$p' | tr -d '\r')
+  real=$(sed '1,/-- Confirm/d' <<<"$output" | sed -n '/-- Modules/,$p' | sed '/==>/,$d' | tr -d '\r')
+  [ -n "$preview" ]
+  [ "$preview" = "$real" ] || {
+    diff <(printf '%s\n' "$preview") <(printf '%s\n' "$real") || :
+    return 1
+  }
+  [[ $real == *"uninstall"*"slack"* ]]
+  [[ $real == *"services"* ]]
+}
+
+@test "uninstall: uncommitted files and unpushed commits are named before they go" {
+  throwaway_checkout
+  git -C "$CHECKOUT" init -q
+  git -C "$CHECKOUT" -c user.name=t -c user.email=t@t add lib
+  git -C "$CHECKOUT" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm one
+  printf 'work\n' >"$CHECKOUT/notes.txt"
+
+  run env -i PATH="$STUBS:/usr/bin:/bin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
+    DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" \
+    "$BASH" "$CHECKOUT/uninstall.sh" --dry-run
+  [ "$status" -eq 0 ]
+  says uncommitted '3 files changed in the checkout -- they go with it'
+  says unpushed '1 commit on no remote -- they go with it'
+}
+
+@test "uninstall: a foreign file in logs/ keeps the state directory, and says so" {
+  DOT_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+  mkdir -p "$DOT_STATE/logs/old"
+  printf 'x\n' >"$DOT_STATE/logs/old/notes.log"
+
+  run env DOT_ROOT="$DOT_ROOT" bash "$DOT_ROOT/uninstall.sh" --dry-run
+  [ "$status" -eq 0 ]
+  says logs 'none found'
+  [[ $output == *"left alone"* ]]
+  ! says remove "${DOT_STATE/#$HOME/\~}"
+}
+
+@test "uninstall: one formula no Brewfile names is counted in the singular" {
+  throwaway_checkout
+
+  run env -i PATH="$STUBS:/usr/bin:/bin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
+    DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" \
+    "$BASH" "$CHECKOUT/uninstall.sh" --dry-run
+  [ "$status" -eq 0 ]
+  [[ $output == *"1 of those is named by no Brewfile here -- it goes too"* ]]
+}

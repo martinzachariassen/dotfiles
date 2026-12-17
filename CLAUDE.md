@@ -51,8 +51,9 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   `fs_unlink` or `fs_discard`.
 - **One owner of the output.** Only `lib/ui.sh` emits colour, a glyph or a
   column. Everything else calls `say`/`ok`/`info`/`warn`/`fail`/`die` with a
-  bare label. Every other shipped file is pure ASCII, and `make check` fails on
-  one em dash.
+  bare label. Every other shipped script is pure ASCII, and `make check` fails
+  on one em dash in one. Docs may hold glyphs: their sample output is pasted
+  from a real run.
 - **Exit status is derived, never propagated.** `fail` and `warn` bump tallies,
   and the EXIT trap converts them. A hook that only warned exits
   `DOT_STATUS_WARN`. Never `|| true` on a check.
@@ -95,13 +96,15 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   The tallies are shell variables.
 - **An apply group renders through a FIFO and a waited-for `&`,** never
   `> >(...)`. The module runs in the current shell for its tallies, and the
-  next group must not start beside the last one's lines.
+  next group must not start beside the last one's lines. What the renderer's
+  folds change comes back through a settle file, read by `ui_settle`.
 - **Every verb takes `-h`/`--help`** and acts on nothing when it does.
 - **`remove` order:** hook, then links, then config. The config write is the
   commit point.
 - **The transcript:**
   - only `apply`, `add` and `remove` write one, and never on a dry run;
-  - it opens after the argument parse;
+  - it opens after the argument parse and, for `add` and `remove`, after the
+    gate, so a refusal never rotates out a real log;
   - one file per run, twenty kept.
 - **No `read -p`**, since the transcript's `sed` holds back a partial line. Ask
   with `say`, then a bare `read`.
@@ -118,8 +121,12 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   separate processes. Once-per-run work lives in `bin/dot`. Cross-process state
   is an exported input (`DOT_RUN_ID`).
 - **`config.toml` is written once** (`config_generate`). The only other writers
-  are `cfg_module_add` and `cfg_module_remove`. They splice one line, validate
-  before the `mv`, and refuse an array not in the generated shape.
+  are `cfg_module_add` and `cfg_module_remove`. They splice one line into the
+  `enabled` array under `[modules]` and no other, check on the copy that the
+  name is (or is no longer) listed, validate before the `mv`, write through a
+  link to the user's own file, and refuse an array not in the generated shape.
+- **taplo always runs with `--no-auto-config`.** A `.taplo.toml` in the working
+  directory, as any Rust project has, can exclude the config and pass it.
 - **Older dasel does not validate** and exits 0 on a truncated file; 3.12
   refuses it with the line. `cfg_parse_problems` asks taplo first, then
   reports dasel's own error, then runs the heuristics for an older dasel.
@@ -129,9 +136,12 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - **The orphan scan reads every module, and only enabled ones claim.**
   `brew_unmanaged` also reads every Brewfile, with formulae and casks as two
   separate lists.
-- **The guard lives in the helper:** `fs_unlink` tests `-L`, and `fs_discard`
-  tests `-f`.
-- **The checkout path may not contain `"`, backtick, `$` or `\`.**
+- **The guard lives in the helper:** `fs_unlink` tests `-L` and, given the
+  source, that the link points at it; `fs_discard` tests `-f`. Each tests its
+  own write and `fail`s, since a hook in a group runs with errexit off.
+- **Nothing is linked through a parent that resolves into the checkout.**
+  `fs_classify` calls that `in-repo`, and the module's `apply.sh` is skipped.
+- **The checkout path may not contain `"`, backtick, `$`, `\`, tab or newline.**
   `core/apply.sh` and `uninstall.sh` bake it into scripts, and `core/doctor.sh`
   greps for it.
 
@@ -143,7 +153,11 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - **A package belongs in `core/Brewfile` only if the machinery runs it or every
   machine needs it.**
 - **The shim `~/.local/bin/dot` is generated, not linked.** Through a link,
-  `BASH_SOURCE` would point at `~/.local/bin`.
+  `BASH_SOURCE` would point at `~/.local/bin`. It is rewritten only over its own
+  header or a symlink, never written through one; anything else there goes to
+  the backups first.
+- **Doctor asks git with `--no-optional-locks`,** since `git status` otherwise
+  rewrites `.git/index`.
 - **Doctor checks only what fails silently.** Use `dim`, not `warn`, for
   something true on every machine.
 

@@ -417,6 +417,20 @@ with_runtimes() {
   [[ $dry == *"$(grep npmrc <<<"$output")"* ]]
 }
 
+@test "apply: a directory at ~/.npmrc fails, and nothing is written into it" {
+  with_mise 'exit 0'
+  mkdir "$HOME/.npmrc"
+
+  apply 1
+  local dry=$output
+  apply
+  [ "$status" -eq 1 ]
+  says npmrc '~/.npmrc is not a file -- it was left as it was'
+  [ -z "$(ls -A "$HOME/.npmrc")" ]
+  [ -z "$(find "$HOME" -maxdepth 1 -name '.npmrc.*')" ]
+  [ "$(grep npmrc <<<"$dry")" = "$(grep npmrc <<<"$output")" ]
+}
+
 @test "doctor: a ~/.npmrc without the release age is a failure that says how to fix it" {
   doctor
   [[ $output == *"does not set min-release-age -- run: dot apply"* ]]

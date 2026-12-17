@@ -116,6 +116,10 @@ says so and leaves every byte alone. `config.local` still points git at it —
 reading a file someone else maintains costs nothing — and `doctor.sh` then
 answers the only question that matters, whether it names the key you sign with.
 
+`config.local` gets the same answer. A hand-written one, or anything else at
+that path, is kept as it is and named, and the run writes nothing else: the
+identity and signing in `config.toml` are not applied until it is moved aside.
+
 Turning signing off again, or moving `signingkey` to a path after a run that
 wrote a file, **removes** the stale `allowed_signers` — the header is the proof
 it was ours. Nothing reads a file `config.local` no longer points at, so this
@@ -182,6 +186,7 @@ Both generated files are *written*, not linked, so the symlink sweep cannot see
 either. `remove.sh` greps for the generated-by header before deleting —
 `config.local` and `allowed_signers` are both conventional names, and a
 hand-written one may well predate this module. If the header is not there, the
-file is named and left alone. One function greps both, so the literal that
+file is left alone, and silently: a hand-written file says nothing about
+whether this module ever ran. One function greps both, so the literal that
 proves ownership exists once; `tests/git.bats` reads it back out of that line
 rather than keeping a third copy.

@@ -159,13 +159,26 @@ doctor() {
   [ "$(stat -f '%Lp' "$HOME/.config/op")" = 755 ]
 }
 
-@test "apply: a ~/.config/op already at 700 is left alone, silently" {
+@test "apply: a ~/.config/op already at 700 is left alone, with one ok line" {
   mkdir -p "$HOME/.config/op"
   chmod 700 "$HOME/.config/op"
 
   run "$BASH" "$DOT_ROOT/modules/zsh/apply.sh"
   [ "$status" -eq 0 ]
-  [ -z "$output" ]
+  [ "$(wc -l <<<"$output" | tr -d ' ')" = 1 ]
+  says op '~/.config/op is 700'
+}
+
+@test "apply: a dry run on a Mac with no ~/.config/op names the chmod the real run makes" {
+  run env DOT_DRY_RUN=1 "$BASH" "$DOT_ROOT/modules/zsh/apply.sh"
+  [ "$status" -eq 0 ]
+  local dry=$output
+  [ ! -e "$HOME/.config/op" ]
+
+  mkdir -p "$HOME/.config/op"
+  run "$BASH" "$DOT_ROOT/modules/zsh/apply.sh"
+  [ "$status" -eq 0 ]
+  [ "$dry" = "$output" ]
 }
 
 @test "apply: no ~/.config/op is not created" {

@@ -42,8 +42,3 @@ NSGlobalDomain	PMPrintingExpandedStateForPrint	bool	true	full print sheet
 
 com.apple.screencapture	disable-shadow	bool	true	no drop shadow around windows
 com.apple.screencapture	show-thumbnail	bool	false	the file is written now, not when a thumbnail times out
-
-NSGlobalDomain	AppleICUForce24HourTime	bool	true	13:00, never 1 PM
-NSGlobalDomain	AppleMetricUnits	bool	true	metric
-NSGlobalDomain	AppleMeasurementUnits	string	Centimeters	the string half of the same answer
-NSGlobalDomain	AppleTemperatureUnit	string	Celsius	degrees Celsius

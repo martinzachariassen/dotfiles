@@ -11,7 +11,8 @@ modules_all() {
   done
 }
 
-module_exists() { [[ -f $(module_manifest "$1") ]]; }
+# The shape first: `git/` and `../modules/git` reach a real manifest too.
+module_exists() { [[ $1 =~ ^[a-z][a-z0-9-]*$ && -f $(module_manifest "$1") ]]; }
 
 module_desc() { toml_get "$(module_manifest "$1")" 'description' "$1"; }
 
@@ -30,7 +31,7 @@ modules_enabled() {
   local name
   while IFS= read -r name; do
     if module_exists "$name"; then printf '%s\n' "$name"; fi
-  done < <(cfg_list 'modules.enabled') | sort
+  done < <(cfg_list 'modules.enabled') | sort -u
 }
 
 modules_unknown() {
@@ -41,12 +42,12 @@ modules_unknown() {
 }
 
 modules_require_known() {
-  local unknown available n
-  unknown=$(modules_unknown | tr '\n' ' ')
-  [[ -z ${unknown// /} ]] && return 0
+  local available
+  local -a unknown
+  mapfile -t unknown < <(modules_unknown)
+  ((${#unknown[@]})) || return 0
   available=$(modules_all | tr '\n' ' ')
-  n=$(wc -w <<<"$unknown" | tr -d ' ')
-  die "config lists $(ui_count "$n" module) that do not exist: ${unknown% }" \
+  die "config lists $(ui_count "${#unknown[@]}" module) that do not exist: ${unknown[*]}" \
     available "${available% }" \
     edit "${DOT_CONFIG/#$HOME/\~}"
 }
@@ -103,17 +104,20 @@ module_run_hook() {
 }
 
 module_apply() {
-  local name=$1 dir packaged=1
+  local name=$1 dir packaged=1 failures
   dir=$(modules_dir "$name")
 
   brew_bundle "$dir/Brewfile" "$name" || packaged=0
 
+  failures=$DOT_FAILURES
   fs_link_tree "$dir"
 
-  if ((packaged)); then
-    fold_status "$name: apply.sh failed" module_run_hook "$name" apply.sh
-  else
+  if ((! packaged)); then
     dim skipped "$name/apply.sh -- its packages are not installed"
+  elif ((DOT_FAILURES > failures)); then
+    dim skipped "$name/apply.sh -- its files did not link"
+  else
+    fold_status "$name: apply.sh failed" module_run_hook "$name" apply.sh
   fi
 }
 
@@ -121,9 +125,7 @@ module_doctor() {
   local name=$1 dir tracked=''
   dir=$(modules_dir "$name")
 
-  if [[ -d $dir/home ]]; then
-    tracked=$(find "$dir/home" -type f -print -quit)
-  fi
+  tracked=$(fs_pairs "$dir")
 
   brew_check "$dir/Brewfile" "$name"
 

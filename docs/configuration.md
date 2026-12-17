@@ -47,7 +47,8 @@ than a run reporting success having installed three modules of four:
   that error is reported. An older `dasel` does not validate: on a malformed
   line it stops, keeps what it read and exits `0`, silently dropping the rest
   of the file. Two heuristics catch that on a machine where `dot apply` has
-  never upgraded it.
+  never upgraded it; they run only when taplo could not vouch for the file,
+  because a line inside a multi-line string can look like a table header.
 - **`schema` must be one this checkout speaks.** Checked, not merely written: a
   version marker that guarantees nothing is worse than none, because it looks
   like a check.

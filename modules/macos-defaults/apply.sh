@@ -3,6 +3,7 @@ set -euo pipefail
 source "${DOT_ROOT:?}/lib/dot.sh"
 
 data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/defaults.tsv"
+locale="${DOT_MODULE_DIR:-$(dirname "$0")}/data/locale.tsv"
 handlers="${DOT_MODULE_DIR:-$(dirname "$0")}/data/handlers.tsv"
 duti=${DOT_DUTI_BIN:-duti}
 apps_dir=${DOT_APPS_DIR:-/Applications}
@@ -22,10 +23,12 @@ want() {
   if [[ $got != "$expect" ]]; then pending+=("$domain"$'\t'"$key"$'\t'"$type"$'\t'"$value"); fi
 }
 
-while IFS=$'\t' read -r domain key type value _; do
-  if [[ -z $domain || $domain == '#'* ]]; then continue; fi
-  want "$domain" "$key" "$type" "$value"
-done <"$data"
+for table in "$data" "$locale"; do
+  while IFS=$'\t' read -r domain key type value _; do
+    if [[ -z $domain || $domain == '#'* ]]; then continue; fi
+    want "$domain" "$key" "$type" "$value"
+  done <"$table"
+done
 
 dock_autohide=false
 if module_setting_bool macos-defaults dock_autohide true; then dock_autohide=true; fi
@@ -33,13 +36,15 @@ want com.apple.dock autohide bool "$dock_autohide"
 
 tilesize=$(module_setting macos-defaults dock_tilesize 48)
 # `defaults -int` stores non-numeric as 0, and tilesize 0 is a Dock with no icons.
-if [[ $tilesize =~ ^[0-9]+$ ]] && ((tilesize > 0)); then
-  want com.apple.dock tilesize int "$tilesize"
+if [[ $tilesize =~ ^[0-9]+$ ]] && ((10#$tilesize > 0)); then
+  # defaults reads back 10 for "010", so the unnormalised value never matches.
+  want com.apple.dock tilesize int "$((10#$tilesize))"
 else
   fail defaults "dock_tilesize '$tilesize' is not a positive number -- left as it was"
 fi
 
 screenshot_dir=$(module_setting macos-defaults screenshot_dir 'Pictures/Screenshots')
+if [[ $screenshot_dir == '~' ]]; then screenshot_dir=$HOME; fi
 screenshot_dir=${screenshot_dir/#\~\//$HOME/}
 [[ $screenshot_dir == /* ]] || screenshot_dir="$HOME/$screenshot_dir"
 want com.apple.screencapture location string "$screenshot_dir"

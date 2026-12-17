@@ -8,6 +8,7 @@ setup() {
   BIN="$DOT_TMP/bin"
   CALLS="$DOT_TMP/defaults-calls"
   TSV="$DOT_ROOT/modules/macos-defaults/data/defaults.tsv"
+  LOCALE="$DOT_ROOT/modules/macos-defaults/data/locale.tsv"
   mkdir -p "$BIN"
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"%s"\n' "$CALLS" >"$BIN/defaults"
   printf '#!/usr/bin/env bash\nexit 0\n' >"$BIN/killall"
@@ -65,7 +66,10 @@ remove() {
     "$BASH" "$DOT_ROOT/modules/macos-defaults/remove.sh"
 }
 
-rows() { grep -v '^[[:space:]]*\(#\|$\)' "$TSV"; }
+rows() { grep -hv '^[[:space:]]*\(#\|$\)' "$TSV" "$LOCALE"; }
+
+# Prints each row of a table that does not split into exactly five tab-separated fields.
+misshapen() { awk -F'\t' '!/^[[:space:]]*(#|$)/ && NF != 5 { print FILENAME ":" FNR ": " $0 }' "$@"; }
 
 with_store() {
   export DEFAULTS_STORE="$DOT_TMP/defaults-store"
@@ -74,7 +78,19 @@ with_store() {
   mkdir -p "$DEFAULTS_DIR"
   cat >"$BIN/defaults" <<'STUB'
 #!/usr/bin/env bash
-key_file() { printf '%s/%s' "$DEFAULTS_DIR" "$(printf '%s %s' "$1" "$2" | tr -c '[:alnum:]' '_')"; }
+key_file() {
+  local k="$1 $2"
+  printf '%s/%s' "$DEFAULTS_DIR" "${k//[^[:alnum:]]/_}"
+}
+lookup() {
+  local k v found=1
+  while IFS=$'\t' read -r k v; do
+    if [[ $1 == domain && $k == "$2 "* ]] || [[ $1 == key && $k == "$2" && -n $v ]]; then
+      found=0 last=$v
+    fi
+  done <"$DEFAULTS_STORE"
+  return $found
+}
 case $1 in
   write)
     value=$5
@@ -91,12 +107,13 @@ case $1 in
     # to tell "this key was never written" from "this domain did not answer".
     # It succeeds when the store knows the domain at all, in either shape.
     if [[ -z $3 ]]; then
-      p=$(printf '%s' "$2" | tr -c '[:alnum:]' '_')
+      p=${2//[^[:alnum:]]/_}
       compgen -G "$DEFAULTS_DIR/${p}_*" >/dev/null && exit 0
-      awk -F'\t' -v d="$2 " 'index($1, d) == 1 { f = 1 } END { exit !f }' "$DEFAULTS_STORE"
+      lookup domain "$2"
       exit
     fi
-    awk -F'\t' -v k="$2 $3" '$1 == k { v = $2 } END { if (v == "") exit 1; print v }' "$DEFAULTS_STORE"
+    lookup key "$2 $3" || exit 1
+    printf '%s\n' "$last"
     ;;
 esac
 STUB
@@ -193,6 +210,29 @@ wrote() { grep -qF "$1" "$CALLS"; }
   [[ $output != *written* ]]
 }
 
+@test "tilesize: a leading zero is written as the number defaults reads back" {
+  with_settings 'dock_tilesize = "010"'
+  apply
+  [ "$status" -eq 0 ]
+  wrote 'com.apple.dock tilesize -int 10'
+  ! wrote 'tilesize -int 010'
+}
+
+@test "tilesize: a leading zero with an 8 or 9 in it is decimal, not a bash error" {
+  with_settings 'dock_tilesize = "048"'
+  apply
+  [ "$status" -eq 0 ]
+  [[ $output != *"value too great"* ]]
+  wrote 'com.apple.dock tilesize -int 48'
+}
+
+@test "tilesize: 00 is still 0, and refused" {
+  with_settings 'dock_tilesize = "00"'
+  apply
+  [ "$status" -eq 1 ]
+  ! wrote 'tilesize'
+}
+
 @test "tilesize: 0 is refused as well" {
   with_settings 'dock_tilesize = 0'
   apply
@@ -229,6 +269,14 @@ wrote() { grep -qF "$1" "$CALLS"; }
   apply
   [ "$status" -eq 0 ]
   wrote "com.apple.screencapture location -string $HOME/Shots"
+  [ ! -e "$HOME/~" ]
+}
+
+@test "screenshots: a bare ~ is home, not a folder named ~" {
+  with_settings 'screenshot_dir = "~"'
+  apply
+  [ "$status" -eq 0 ]
+  wrote "com.apple.screencapture location -string $HOME"
   [ ! -e "$HOME/~" ]
 }
 
@@ -305,6 +353,31 @@ wrote() { grep -qF "$1" "$CALLS"; }
       return 1
     }
   done < <(rows)
+}
+
+@test "table: every row of every table has five tab-separated columns" {
+  local bad
+  bad=$(misshapen "$TSV" "$LOCALE" "$DOT_ROOT/modules/macos-defaults/data/handlers.tsv")
+  [ -z "$bad" ] || {
+    echo "$bad"
+    return 1
+  }
+}
+
+@test "table: the column check catches a row typed with spaces" {
+  printf 'com.microsoft.VSCode .md net.daringfireball.markdown Visual Studio Code why\n' >"$DOT_TMP/spaced.tsv"
+  [ -n "$(misshapen "$DOT_TMP/spaced.tsv")" ]
+}
+
+@test "table: the locale rows are only in locale.tsv, so remove.sh can tell them apart" {
+  local key
+  while IFS=$'\t' read -r _ key _ _ _; do
+    ! grep -qF "	$key	" "$TSV" || {
+      echo "$key is in both tables"
+      return 1
+    }
+  done < <(grep -v '^[[:space:]]*\(#\|$\)' "$LOCALE")
+  [ -n "$(grep -c . "$LOCALE")" ]
 }
 
 @test "table: the type column is one defaults understands" {
@@ -392,6 +465,27 @@ wrote() { grep -qF "$1" "$CALLS"; }
   remove
   [ "$status" -eq 0 ]
   [ -z "$output" ]
+}
+
+@test "remove: says nothing on a Mac whose region already wrote the units" {
+  with_store
+  with_settings '# nothing set'
+  with_updates_domain NSGlobalDomain AppleMetricUnits 1
+  with_updates_domain NSGlobalDomain AppleMeasurementUnits Centimeters
+  with_updates_domain NSGlobalDomain AppleTemperatureUnit Celsius
+  with_updates_domain NSGlobalDomain AppleICUForce24HourTime 1
+  remove
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "remove: still names the locale domain once the module has run" {
+  with_store
+  with_settings '# nothing set'
+  apply
+  remove
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  [[ $output == *NSGlobalDomain* ]]
 }
 
 @test "remove: changes nothing under a dry run" {
