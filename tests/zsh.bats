@@ -9,8 +9,6 @@ setup() {
   DSCL="$DOT_TMP/dscl"
   with_login_shell /bin/zsh
 }
-teardown() { teardown_sandbox; }
-
 with_login_shell() {
   if [[ -z $1 ]]; then
     printf '#!/usr/bin/env bash\nexit 1\n' >"$DSCL"

@@ -7,9 +7,10 @@ make check     # shellcheck, shfmt, bats
 That is the whole list, and exactly what CI runs — the commands live in the
 `Makefile` and nowhere else, so a workflow cannot grow a second copy free to
 disagree with the first. Individually: `make lint`, `make fmt` (rewrites
-files), `make test`. `make test` runs one bats per test file, all at once and
-largest first, so the suite takes about as long as its slowest file. Every test
-has its own sandbox, which is what makes that safe.
+files), `make test`. `make check` runs those three side by side, and
+`make test` runs one bats per test file, all at once and largest first, so the
+suite takes about as long as its slowest file. Every test has its own sandbox,
+which is what makes that safe.
 
 The tools are deliberately **not** in `core/Brewfile`, which is machinery only.
 They are the `dotfiles-dev` module, and its Brewfile stands alone:
@@ -81,7 +82,9 @@ checkout. So does `bin/dot`, which is why a
 tool that reaches outside `$HOME` — `brew`, `defaults`, `mise`, `git` — is
 shadowed by a stub on `PATH` rather than skipped. That is what makes an
 `apply.sh` nobody could run in CI reachable at all, and it keeps `dot apply
---pull` from pulling the checkout under test.
+--pull` from pulling the checkout under test. The sandbox is bats' own
+`$BATS_TEST_TMPDIR`, which bats removes, and the stubs every test shares are
+written once per run, since macOS charges each new script a first exec.
 
 - **Assert with `home_snapshot` diffs**, not lists of the paths you expect.
   A dry run is snapshot, run, snapshot.
@@ -89,7 +92,9 @@ shadowed by a stub on `PATH` rather than skipped. That is what makes an
   with a status bash owns, not to equal 3.
 - **No terminal and no sleeps.** `fzf` is stubbed or run with `--filter`; under
   bats a pty never gets its EOF and the run hangs (`wizard.bats` ends with a
-  note saying so). A test paced by sleeps fails on a loaded machine.
+  note saying so). A test paced by sleeps fails on a loaded machine. To wait
+  for something, have the child block on a FIFO until it has been seen
+  (`ui.bats`, `install.bats`), or stub `date` (`fs.bats`).
 - **The bug is the specification.** Shipped code drops the history behind a
   rule; a test keeps it, because a guard whose reason is not written down is
   the one the next person deletes.

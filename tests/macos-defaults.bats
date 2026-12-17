@@ -39,8 +39,6 @@ with_firewall() {
   chmod +x "$FW"
 }
 
-teardown() { teardown_sandbox; }
-
 with_settings() {
   printf 'schema = 1\n\n[modules]\nenabled = ["macos-defaults"]\n\n[settings.macos-defaults]\n%s\n' \
     "$1" >"$DOT_CONFIG"
@@ -76,11 +74,12 @@ with_store() {
   export DEFAULTS_DIR="$DOT_TMP/defaults-answers"
   : >"$DEFAULTS_STORE"
   mkdir -p "$DEFAULTS_DIR"
+  # Not env bash: env costs about 3 ms a call, and a test makes about 140.
   cat >"$BIN/defaults" <<'STUB'
-#!/usr/bin/env bash
+#!/bin/bash
 key_file() {
   local k="$1 $2"
-  printf '%s/%s' "$DEFAULTS_DIR" "${k//[^[:alnum:]]/_}"
+  printf -v f '%s/%s' "$DEFAULTS_DIR" "${k//[^[:alnum:]]/_}"
 }
 lookup() {
   local k v found=1
@@ -101,7 +100,7 @@ case $1 in
     printf '%s %s\t%s\n' "$2" "$3" "$value" >>"$DEFAULTS_STORE"
     ;;
   read)
-    f=$(key_file "$2" "$3")
+    key_file "$2" "$3"
     if [[ -f $f ]]; then cat "$f"; exit 0; fi
     # A read with no key is a read of the whole DOMAIN, which doctor.sh makes
     # to tell "this key was never written" from "this domain did not answer".

@@ -3,8 +3,6 @@
 load helper
 
 setup() { setup_sandbox; }
-teardown() { teardown_sandbox; }
-
 shadow_machine() {
   local shadow="$DOT_TMP/shadow" tool
   mkdir -p "$shadow"

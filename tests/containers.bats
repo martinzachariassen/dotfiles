@@ -8,8 +8,6 @@ setup() {
   mkdir -p "$PLUGINS"
 }
 
-teardown() { teardown_sandbox; }
-
 remove() {
   run env ${1:+PATH="$1"} ${DOT_BREW_BIN:+DOT_BREW_BIN="$DOT_BREW_BIN"} \
     DOT_ROOT="$DOT_ROOT" HOME="$HOME" \

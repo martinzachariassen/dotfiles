@@ -18,8 +18,6 @@ setup() {
   OTHER_KEY=$(cut -d' ' -f1,2 <"$DOT_TMP/other.pub")
 }
 
-teardown() { teardown_sandbox; }
-
 with_config() { config_generate "$1" "$2" 'git' "${3:-}" >/dev/null; }
 
 apply() {

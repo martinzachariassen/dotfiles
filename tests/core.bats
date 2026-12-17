@@ -3,8 +3,6 @@
 load helper
 
 setup() { setup_sandbox; }
-teardown() { teardown_sandbox; }
-
 with_xcode_select() {
   mkdir -p "$DOT_TMP/stub"
   printf '#!/usr/bin/env bash\n%s\n' "$1" >"$DOT_TMP/stub/xcode-select"

@@ -6,8 +6,6 @@ setup() {
   SINK="$DOT_TMP/sink"
 }
 
-teardown() { teardown_sandbox; }
-
 record() {
   export DOT_UI_RECORDS=1
   "$@" >"$SINK" 2>&1
@@ -314,11 +312,23 @@ EOF
   [ "$output" = 3m20s ]
 }
 
+# The child holds its output until the heartbeat has been seen, so no test sleeps.
+quote_across_heartbeat() {
+  mkfifo "$DOT_TMP/go"
+  run env DOT_UI_HEARTBEAT=1 GO="$DOT_TMP/go" HEAD="$1" bash -c '
+    source "$DOT_ROOT/lib/ui.sh"
+    { exec 3<>"$GO"; printf "%s" "$HEAD"; read -r -t 5 -u 3 _; printf "line\n"; } |
+      ui_quote |
+      while IFS= read -r l; do
+        printf "%s\n" "$l"
+        if [[ $l == *"still running"* ]]; then echo go 1<>"$GO"; fi
+      done'
+}
+
 @test "quoted output: a silent child gets a heartbeat before its first line" {
-  run env DOT_UI_HEARTBEAT=1 bash -c \
-    "source '$DOT_ROOT/lib/ui.sh'; { sleep 1.2; printf 'done\n'; } | ui_quote"
+  quote_across_heartbeat ''
   [[ $output == *'still running'* ]]
-  [[ $output == *'done'* ]]
+  [[ $output == *'line'* ]]
 }
 
 @test "quoted output: a child that keeps talking gets no heartbeat" {
@@ -328,8 +338,8 @@ EOF
 }
 
 @test "quoted output: a line split by a heartbeat prints whole, not truncated" {
-  run env DOT_UI_HEARTBEAT=1 bash -c \
-    "source '$DOT_ROOT/lib/ui.sh'; { printf 'slow-'; sleep 1.2; printf 'line\n'; } | ui_quote"
+  quote_across_heartbeat slow-
+  [[ $output == *'still running'* ]]
   [[ $output == *'slow-line'* ]]
 }
 

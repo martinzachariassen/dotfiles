@@ -22,8 +22,6 @@ dock_autohide = false
 dock_tilesize = 64
 EOF
 }
-teardown() { teardown_sandbox; }
-
 @test "get: reads a scalar without quotes" {
   run cfg_get 'user.name'
   [ "$output" = "Martin Zachariassen" ]

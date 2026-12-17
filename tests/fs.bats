@@ -3,8 +3,6 @@
 load helper
 
 setup() { setup_sandbox; }
-teardown() { teardown_sandbox; }
-
 @test "classify: missing when nothing is there" {
   run fs_classify /some/src "$HOME/.gitconfig"
   [ "$output" = "missing" ]
@@ -197,11 +195,18 @@ EOF
   echo "precious-one" >"$HOME/.gitconfig"
   echo "precious-two" >"$HOME/.gitignore"
 
-  fs_link "$m/home/.gitconfig" "$HOME/.gitconfig"
-  sleep 1.1
-  fs_link "$m/home/.gitignore" "$HOME/.gitignore"
+  mkdir "$DOT_TMP/clock"
+  printf '#!/bin/sh\necho tick >>"%s"\nwc -l <"%s" | tr -d " "\n' \
+    "$DOT_TMP/ticks" "$DOT_TMP/ticks" >"$DOT_TMP/clock/date"
+  chmod +x "$DOT_TMP/clock/date"
 
-  [ "$DOT_N_BACKED_UP" -eq 2 ]
+  run env -u DOT_RUN_ID PATH="$DOT_TMP/clock:$PATH" M="$m" bash -c \
+    'source "$DOT_ROOT/lib/dot.sh"
+     fs_link "$M/home/.gitconfig" "$HOME/.gitconfig"
+     fs_link "$M/home/.gitignore" "$HOME/.gitignore"
+     echo "backed up $DOT_N_BACKED_UP"'
+  [[ $output == *"backed up 2"* ]]
+  [ -s "$DOT_TMP/ticks" ]
   run bash -c "find '$DOT_STATE/backups' -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' '"
   [ "$output" = "1" ]
 }

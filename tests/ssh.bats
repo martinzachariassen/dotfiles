@@ -11,8 +11,6 @@ setup() {
   with_agent 0 '256 SHA256:aaaa SSH Key (ED25519)'
 }
 
-teardown() { teardown_sandbox; }
-
 with_agent() {
   printf '%s' "${2:+$2
 }" >"$DOT_TMP/agent-answer"

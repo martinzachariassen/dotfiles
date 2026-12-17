@@ -3,8 +3,6 @@
 load helper
 
 setup() { setup_sandbox; }
-teardown() { teardown_sandbox; }
-
 with_signed_in() {
   mkdir -p "$DOT_TMP/bin"
   printf '#!/usr/bin/env bash\nexit 0\n' >"$DOT_TMP/bin/security"

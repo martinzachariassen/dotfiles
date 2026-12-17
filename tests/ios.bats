@@ -18,8 +18,6 @@ setup() {
   chmod +x "$BIN/code" "$CLAUDE" "$XCODE/usr/bin/xcodebuild"
   selected "$XCODE"
 }
-teardown() { teardown_sandbox; }
-
 recorder() {
   printf '#!/usr/bin/env bash\necho "%s $*" >>"%s"\n' "$1" "$CALLS"
 }

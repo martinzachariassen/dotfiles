@@ -20,8 +20,6 @@ setup() {
   chmod +x "$CLAUDE"
 }
 
-teardown() { teardown_sandbox; }
-
 doctor() {
   run env PATH="$BIN:$PATH" DOT_ROOT="$DOT_ROOT" HOME="$HOME" \
     DOT_CONFIG="$DOT_CONFIG" DOT_STATE="$DOT_STATE" \

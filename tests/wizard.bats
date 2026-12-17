@@ -5,8 +5,6 @@ setup() {
   setup_sandbox
 }
 
-teardown() { teardown_sandbox; }
-
 in_strict_shell() {
   run bash -euo pipefail -c "source \"\$DOT_ROOT/lib/dot.sh\"; $1"
 }

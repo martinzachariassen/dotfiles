@@ -10,8 +10,6 @@ setup() {
   mkdir -p "$APPS" "$HOME/Library/Preferences"
 }
 
-teardown() { teardown_sandbox; }
-
 doctor() {
   run env HOME="$HOME" DOT_ROOT="$DOT_ROOT" DOT_APPS_DIR="$APPS" \
     "$BASH" "$DOCTOR"
