@@ -1143,6 +1143,27 @@ Warning: macOS <version> is older than 14.
 Not a refusal. Press Ctrl-C and update macOS first, or let it carry on.
 
 ```
+install.sh takes no arguments, and got: <words>
+  It always installs. To see what dot apply would do, clone the repo
+  and run: bin/dot apply --dry-run
+```
+
+`install.sh` has no options, not even `--dry-run`, so it stops before it
+touches anything rather than install for real. `bin/dot apply --dry-run` in a
+clone is the preview.
+
+```
+Could not download the Homebrew installer.
+  Check the network, then re-run this script.
+Homebrew's installer finished, but /opt/homebrew/bin/brew is not there.
+  Read its output above, then re-run this script.
+```
+
+Step 2 could not install Homebrew. The first is `curl` failing before it asked
+for your password. The second is the installer exiting without the `brew` that
+every later step needs; its own error is above.
+
+```
 Timed out waiting for Command Line Tools.
 Finish the dialog, then re-run this script.
 ```
