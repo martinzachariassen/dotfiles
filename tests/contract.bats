@@ -481,11 +481,13 @@ EOF
   [ "$(list "$dir/apply.sh")" = "$(list "$dir/remove.sh")" ]
 }
 
-@test "containers: doctor.sh and remove.sh agree on the colima VM path" {
+@test "containers: doctor.sh and remove.sh agree on the colima VM path, and remove.sh reads only it and the template link" {
   local dir="$DOT_ROOT/modules/containers"
   [ "$(grep -c 'HOME/\.colima/default' "$dir/doctor.sh")" -ge 1 ]
   [ "$(grep -c 'HOME/\.colima/default' "$dir/remove.sh")" -ge 1 ]
-  [ -z "$(grep -oE 'HOME/\.colima[a-z/._-]*' "$dir/remove.sh" | grep -v 'HOME/\.colima/default' || true)" ]
+  [ -f "$dir/home/.colima/_templates/default.yaml" ]
+  [ -z "$(grep -oE 'HOME/\.colima[a-z/._-]*' "$dir/remove.sh" |
+    grep -vxE 'HOME/\.colima/(default|_templates/default\.yaml)' || true)" ]
 }
 
 op_env_bad_lines() {

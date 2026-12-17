@@ -122,7 +122,7 @@ source "${DOT_ROOT:?}/lib/dot.sh"
   (`shim current`, `45 keys already set`). A hook that announces on every run
   opens its group on every run.
 - Warn-only hooks exit `DOT_STATUS_WARN`. Never `|| true`.
-- **`doctor.sh` never writes.** `colima status` creates `~/.colima` just by
+- **`doctor.sh` never writes.** `colima status` creates `~/.colima/_lima` just by
   being asked, and `mise ls` creates two directories under `~/.local`; both
   modules have a named test pinning their way around it.
 - **`remove.sh` reaches a path in `$HOME` through `fs_unlink` or `fs_discard`,

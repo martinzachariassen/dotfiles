@@ -83,7 +83,11 @@ Three things about that file:
 - **The other keys in it are colima's defaults, restated, and have to stay.**
   The template replaces the command's flag defaults rather than merging over
   them, so a file containing only `sshConfig` starts a VM with `cpu 0` and
-  `disk 0`. The file says which keys and why.
+  `disk 0`. colima 0.10.3 fills some gaps back in (`vmType`, `mountType`,
+  `hostname`, `portForwarder`, `rootDisk`, `autoActivate`, `binfmt`, the
+  Kubernetes version); the others start at zero. Most zeros equal colima's own
+  default. Two do not, so they are stated: `cpuType: host` and the
+  `host.docker.internal` entry in `network.dnsHosts`.
 - **`cpu: 4` and `memory: 8` are the deliberate exception.** Since the keys have
   to be in the file regardless, stating them costs nothing, and colima's stock
   2 GiB is enough to run a container but not to build one — the failure is a
@@ -129,8 +133,9 @@ two cannot quietly drift apart.
   one, is a warning naming `colima start`.
 - **The default profile has `sshConfig` off**, as above.
 - **`DOCKER_HOST` and the Testcontainers override are set** in the shell
-  running `dot doctor`, once a VM exists. While `~/.zshenv` is linked and the
-  values are not there yet, it says they arrive with your next shell.
+  running `dot doctor`, once a VM exists. While `~/.zshenv` is linked into
+  this repo and neither is set yet, it says they arrive with your next shell. A
+  value set to something else is named: a new shell would not fix that.
 
 `doctor.sh` asks `colima status` only once `~/.colima/default` proves a VM
 exists. That is not fussiness: **`colima status` creates `~/.colima/_lima` on a
@@ -149,6 +154,11 @@ what is left instead:
 ```sh
 colima delete    # yours to run, when you mean it
 ```
+
+The VM part needs proof first: the template link, still in place when
+`remove.sh` runs, since links go after the hook. Without it the module never
+ran here, so a VM on disk is someone else's: it is not stopped, and nothing is
+said about it.
 
 Without Homebrew on `PATH` the plugin links cannot be *proved* ours, since they
 point outside the repo, so they are named and left alone rather than removed on

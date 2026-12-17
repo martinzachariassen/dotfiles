@@ -25,7 +25,11 @@ if [[ -d $HOME/.colima/default ]]; then
   want_override='/var/run/docker.sock'
   if [[ ${DOCKER_HOST:-} == "$want_host" && ${TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE:-} == "$want_override" ]]; then
     ok DOCKER_HOST 'set for Testcontainers'
-  elif [[ -L $HOME/.zshenv ]]; then
+  elif [[ -n ${DOCKER_HOST:-} && $DOCKER_HOST != "$want_host" ]]; then
+    warn DOCKER_HOST "is $DOCKER_HOST, not $want_host -- something after ~/.zshenv sets it"
+  elif [[ -n ${TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE:-} && $TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE != "$want_override" ]]; then
+    warn DOCKER_HOST "TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE is $TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE, not $want_override"
+  elif [[ -L $HOME/.zshenv && $(readlink "$HOME/.zshenv") == "$DOT_ROOT/modules/zsh/home/.zshenv" ]]; then
     dim DOCKER_HOST 'arrives with your next shell'
   else
     warn DOCKER_HOST 'not set -- Testcontainers cannot find Docker (enable the zsh module)'

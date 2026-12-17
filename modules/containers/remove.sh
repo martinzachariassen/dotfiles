@@ -15,14 +15,20 @@ for plugin in docker-compose docker-buildx; do
   fi
 done
 
+# The template link is the proof this module ran; a VM without it is someone else's.
+template="$HOME/.colima/_templates/default.yaml"
+if [[ ! -L $template ||
+  $(readlink "$template") != "${DOT_MODULE_DIR:-$(dirname "$0")}/home/.colima/_templates/default.yaml" ]]; then
+  exit 0
+fi
+
 vm_on_disk=0
 # Tested before anything invokes colima: `colima status` creates ~/.colima/_lima.
 if [[ -d $HOME/.colima/default ]]; then vm_on_disk=1; fi
 
 if ((vm_on_disk)) && command -v colima >/dev/null 2>&1 && colima status >/dev/null 2>&1; then
-  if [[ $DOT_DRY_RUN == 1 ]]; then
-    info 'colima stop'
-  else
+  info 'colima stop'
+  if [[ $DOT_DRY_RUN != 1 ]]; then
     colima stop >/dev/null 2>&1 || warn 'colima would not stop; try: colima stop'
   fi
 fi
