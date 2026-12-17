@@ -89,19 +89,20 @@ nothing to do is one line: what it found, and how long it took.
     repo         ~/Developer/personal/dotfiles
     config       ~/.config/dotfiles/config.toml
   ✓ packages       5 packages                                           0.2s
-  ✓ read           config parses · 10 modules known · 21 hooks parse
+  ✓ read           config parses · 11 modules known · 24 hooks parse
 
-── Applying ────────────────────────────────────────────── core + 10 modules
+── Applying ────────────────────────────────────────────── core + 11 modules
   ✓ core           shim current                                         0.0s
-  ✓ apps           10 packages                                          0.2s
-  ✓ claude-code    2 packages · 16 links · settings.json holds all 9 …  0.4s
-  ✓ cmux           2 packages · 2 links                                 0.2s
+  ✓ apps           10 packages                                          0.3s
+  ✓ claude-code    2 packages · 13 links · 1 Claude Code plugin insta…  0.4s
+  ✓ cmux           2 packages · 2 links                                 0.3s
   ✓ containers     5 packages · 1 link                                  0.2s
-  ✓ dev-cli        10 packages · 4 links · ~/.npmrc holds 1 setting ·…  0.4s
+  ✓ dev-cli        10 packages · 4 links · ~/.npmrc holds 1 setting ·…  0.3s
   ✓ dotfiles-dev   4 packages                                           0.2s
   ✓ git            1 package · 2 links · identity: Martin Zachariasse…  0.3s
-  ✓ macos-defaults 45 keys already set                                  0.2s
-  ✓ ssh            2 packages · 2 links                                 0.2s
+  ✓ ios            9 packages · 1 link · 2 VS Code extensions install…  0.4s
+  ✓ macos-defaults 1 package · 45 keys already set                      0.6s
+  ✓ ssh            2 packages · 2 links                                 0.3s
   ✓ zsh            7 packages · 6 links · ~/.config/op is 700           0.3s
 
 ── Plan ──────────────────────────────────────────────────────────── dry run
@@ -117,36 +118,34 @@ same checks `dot doctor` runs.
 <details>
 <summary><strong>What a problem looks like</strong></summary>
 
-`dot doctor` on a machine that is missing one cask and has one stale link. A
-healthy module stays one line; a broken one expands, and the result repeats
-what needs attention.
+`dot doctor` on a machine where colima is stopped and one cask was installed
+by hand. A healthy module stays one line; one with a finding expands, and the
+result repeats what needs attention.
 
 ```
-── Checking ────────────────────────────────────────────── core + 10 modules
-  ✓ core           packages · xcode · homebrew · dot · PATH · config · repo
-  ✗ apps           GUI apps and fonts as casks, plus an opened-once check
-      ✗ packages     Cask discord is not installed -- run: dot apply
-  ✓ claude-code    packages · files · settings · auth
+── Checking ────────────────────────────────────────────── core + 11 modules
+  ✓ core           packages · xcode · homebrew · dot · PATH · config · repo…
+  ✓ apps           packages · Raycast · Stats
+  ✓ claude-code    packages · files · settings · auth · plugins
   ✓ cmux           packages · files
-  ✓ containers     packages · files · colima · DOCKER_HOST
+  ▲ containers     Docker via colima (a Linux VM, no Docker Desktop)
+      ▲ colima       not running (start it with: colima start)
   ✓ dev-cli        packages · files · runtimes · npmrc · gh · gcloud
   ✓ dotfiles-dev   packages
   ✓ git            packages · files
-  ✓ macos-defaults defaults · handlers · filevault · firewall · updates · browser
+  ✓ ios            packages · files · Xcode · runtimes · extensions · plugi…
+  ✓ macos-defaults packages · defaults · handlers · filevault · firewall · …
   ✓ ssh            packages · files
   ✓ zsh            packages · files · op
-  ▲ orphans        unclaimed -- no module ships these any more:
-        ~/.claude/skills/dotfiles-test/SKILL.md
-        rm them; there is nothing else to undo.
-  → unmanaged      2 packages no Brewfile names
-        Formula firebase-cli
+  ✓ orphans        none
+  → unmanaged      1 package no Brewfile names
         Cask curseforge
         add one to a module Brewfile and the next machine gets it too.
 
 ── Result ──────────────────────────────────────────────────────────────────
-  ✗ 1 problem, 1 warning
-      ✗ apps           packages: Cask discord is not installed -- run: dot apply
-  ✓ 10 modules clean
+  ▲ 1 warning in 1 of 12 modules
+      ▲ containers     colima: not running (start it with: colima start)
+  ✓ 11 modules clean
     Every check, including the ones that passed: dot doctor --verbose
 ```
 
