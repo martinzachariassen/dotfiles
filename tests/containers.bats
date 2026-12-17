@@ -17,8 +17,9 @@ remove() {
 }
 
 no_brew() {
-  mkdir -p "$DOT_TMP/empty"
-  DOT_BREW_BIN="$DOT_TMP/no-such-brew" remove "$DOT_TMP/empty"
+  mkdir -p "$DOT_TMP/nobrew"
+  ln -sf /usr/bin/readlink /usr/bin/dirname "$DOT_TMP/nobrew/"
+  DOT_BREW_BIN="$DOT_TMP/no-such-brew" remove "$DOT_TMP/nobrew"
 }
 
 apply() {
@@ -89,20 +90,41 @@ with_prefix() {
   [ ! -e "$PLUGINS/docker-compose" ]
 }
 
+with_template_link() {
+  mkdir -p "$HOME/.colima/_templates"
+  ln -s "$DOT_ROOT/modules/containers/home/.colima/_templates/default.yaml" \
+    "$HOME/.colima/_templates/default.yaml"
+}
+
 @test "remove: a link into Homebrew's prefix is taken back" {
   command -v brew >/dev/null 2>&1 || skip 'no Homebrew on this machine'
   local dir
   dir="$(brew --prefix)/lib/docker/cli-plugins"
   ln -s "$dir/docker-compose" "$PLUGINS/docker-compose"
+  with_template_link
 
   remove
-  [ ! -e "$PLUGINS/docker-compose" ]
+  [ ! -L "$PLUGINS/docker-compose" ]
+}
+
+@test "remove: without the template link, a plugin link into Homebrew's prefix is left alone" {
+  command -v brew >/dev/null 2>&1 || skip 'no Homebrew on this machine'
+  local dir
+  dir="$(brew --prefix)/lib/docker/cli-plugins"
+  ln -s "$dir/docker-compose" "$PLUGINS/docker-compose"
+  mkdir -p "$HOME/.colima/_templates"
+  printf 'theirs\n' >"$HOME/.colima/_templates/default.yaml"
+
+  remove
+  [ -L "$PLUGINS/docker-compose" ]
+  [ -z "$output" ]
 }
 
 @test "remove: a link Docker Desktop put there is left alone, silently" {
   command -v brew >/dev/null 2>&1 || skip 'no Homebrew on this machine'
   ln -s /Applications/Docker.app/Contents/Resources/cli-plugins/docker-buildx \
     "$PLUGINS/docker-buildx"
+  with_template_link
 
   remove
   [ -L "$PLUGINS/docker-buildx" ]
@@ -117,6 +139,7 @@ with_prefix() {
 
 @test "remove: with no Homebrew to prove ownership, the links are named" {
   ln -s /somewhere/docker-compose "$PLUGINS/docker-compose"
+  with_template_link
 
   no_brew
   [ "$status" -eq "$DOT_STATUS_WARN" ]
@@ -217,12 +240,6 @@ with_colima() {
   mkdir -p "$DOT_TMP/bin"
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"%s"\nexit 0\n' "$DOT_TMP/colima-calls" >"$DOT_TMP/bin/colima"
   chmod +x "$DOT_TMP/bin/colima"
-}
-
-with_template_link() {
-  mkdir -p "$HOME/.colima/_templates"
-  ln -s "$DOT_ROOT/modules/containers/home/.colima/_templates/default.yaml" \
-    "$HOME/.colima/_templates/default.yaml"
 }
 
 remove_vm() {

@@ -2,6 +2,14 @@
 set -euo pipefail
 source "${DOT_ROOT:?}/lib/dot.sh"
 
+# The template link is the proof this module ran; without it, the plugin links
+# and a VM are someone else's.
+template="$HOME/.colima/_templates/default.yaml"
+if [[ ! -L $template ||
+  $(readlink "$template") != "${DOT_MODULE_DIR:-$(dirname "$0")}/home/.colima/_templates/default.yaml" ]]; then
+  exit 0
+fi
+
 plugin_dir=''
 if brew_load; then plugin_dir="$(brew --prefix)/lib/docker/cli-plugins"; fi
 
@@ -14,13 +22,6 @@ for plugin in docker-compose docker-buildx; do
     fs_unlink "$link"
   fi
 done
-
-# The template link is the proof this module ran; a VM without it is someone else's.
-template="$HOME/.colima/_templates/default.yaml"
-if [[ ! -L $template ||
-  $(readlink "$template") != "${DOT_MODULE_DIR:-$(dirname "$0")}/home/.colima/_templates/default.yaml" ]]; then
-  exit 0
-fi
 
 vm_on_disk=0
 # Tested before anything invokes colima: `colima status` creates ~/.colima/_lima.
