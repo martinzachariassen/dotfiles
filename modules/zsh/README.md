@@ -50,18 +50,22 @@ op run --env-file="$HOME/.config/op/env" -- claude
 The value exists in that process and its children, nowhere else: not in `env`
 of the parent shell, not in a file, not in history.
 
+The file ships with no references: nothing this repo installs needs a key
+(Context7 is a Claude Code plugin and signs in on its own, see
+[claude-code](../claude-code/README.md)). It is there for the keys you add.
+
 ### Adding a key
 
 1. In the 1Password app, create an item in the **Development** vault: category
-   *API Credential*, a title with no spaces (`Context7`), the key in the
+   *API Credential*, a title with no spaces (`Example`), the key in the
    `credential` field. The app, not `op item create credential=...`, which puts
    the key in shell history and the process list.
-2. Check it resolves, without printing it: `op read "op://Development/Context7/credential" | wc -c`
+2. Check it resolves, without printing it: `op read "op://Development/Example/credential" | wc -c`
 3. Add one line to `home/.config/op/env`, the variable name being what the tool
    reads:
 
    ```
-   CONTEXT7_API_KEY=op://Development/Context7/credential
+   EXAMPLE_API_KEY=op://Development/Example/credential
    ```
 
 One item per service, so a key can be rotated or shared on its own.
