@@ -34,7 +34,9 @@ request, so neither may fail a PR about something else.
   runs weekly and files an issue, and on the pull requests that touch a
   Brewfile, where the answer is the thing under review.
 - **`install-smoke`** runs `install.sh` for real on a fresh runner, on the same
-  clock plus `main` and the pull requests that touch the bootstrap.
+  clock plus `main` and the pull requests that touch the bootstrap. It runs it
+  under `/bin/bash`, the 3.2 that `curl | bash` gets, as `tests/install.bats`
+  also does with stubs.
 
 `install-smoke` cannot cover steps 1 and 2 — a hosted runner already has the
 Command Line Tools and Homebrew, so both take their "already installed" branch.

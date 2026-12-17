@@ -186,3 +186,69 @@ EOF
     return 1
   }
 }
+
+@test "args: any argument is refused before anything runs" {
+  run env -i PATH="$BIN" HOME="$HOME" DOTFILES_DIR="$DOT_TMP/checkout" \
+    "$BASH" "$DOT_ROOT/install.sh" --dry-run
+  [[ $output == *"takes no arguments"* ]]
+  [[ $output == *"--dry-run"* ]]
+  assert_went_no_further
+}
+
+@test "cold: a Homebrew installer that cannot be downloaded stops the run" {
+  stub_clt_present
+  stub_cold_homebrew
+  stub_sleep
+  printf '#!/bin/sh\nexit 22\n' >"$BIN/curl"
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX"
+  [ "$status" -ne 0 ]
+  [[ $output == *"Could not download the Homebrew installer"* ]]
+  [[ $output != *"[3/5]"* ]]
+  [[ $(cat "$TRIPPED") != *"sudo -v"* ]]
+}
+
+@test "cold: an installer that leaves no brew behind stops the run" {
+  stub_clt_present
+  stub_cold_homebrew
+  stub_sleep
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX"
+  [ "$status" -ne 0 ]
+  [[ $output == *"$BREW_PREFIX/bin/brew is not there"* ]]
+  [[ $output != *"[3/5]"* ]]
+}
+
+stub_warm_machine() {
+  stub_clt_present
+  BREW_PREFIX="$DOT_TMP/brew"
+  mkdir -p "$BREW_PREFIX/bin" "$DOT_TMP/checkout/.git"
+  printf '#!/bin/sh\ncase $1 in --prefix) echo "%s" ;; esac\nexit 0\n' "$BREW_PREFIX" \
+    >"$BREW_PREFIX/bin/brew"
+  printf '#!/bin/sh\nexit 0\n' >"$BIN/git"
+  chmod +x "$BREW_PREFIX/bin/brew" "$BIN/git"
+  ln -sf "$BREW_PREFIX/bin/brew" "$BIN/brew"
+}
+
+@test "handoff: with no terminal it says what to run, instead of dying on /dev/tty" {
+  stub_warm_machine
+
+  run perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' \
+    env -i PATH="$BIN" HOME="$HOME" DOTFILES_DIR="$DOT_TMP/checkout" \
+    DOTFILES_BREW_PREFIX="$BREW_PREFIX" "$BASH" "$DOT_ROOT/install.sh" </dev/null
+  [ "$status" -eq 1 ]
+  [[ $output == *"[5/5]"* ]]
+  [[ $output == *"No terminal available"* ]]
+  [[ $output != *"Device not configured"* ]]
+}
+
+@test "bash 3.2: the script runs end to end under /bin/bash, which curl | bash uses" {
+  stub_warm_machine
+
+  run perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' \
+    env -i PATH="$BIN" HOME="$HOME" DOTFILES_DIR="$DOT_TMP/checkout" \
+    DOTFILES_BREW_PREFIX="$BREW_PREFIX" /bin/bash "$DOT_ROOT/install.sh" </dev/null
+  [[ $output == *"[5/5]"* ]]
+  [[ $output != *"syntax error"* ]]
+  [[ $output != *"unbound variable"* ]]
+}
