@@ -208,8 +208,9 @@ pull_apply() {
 @test "doctor: a clean machine still says so" {
   config_generate "A" "a@b.c" ""
   pass_core_checks
+  with_git
 
-  run "$DOT_ROOT/bin/dot" doctor
+  run env PATH="$DOT_TMP/stub:$PATH" "$DOT_ROOT/bin/dot" doctor
 
   [ "$status" -eq 0 ]
   [[ $output == *"Everything looks right"* ]]
@@ -231,6 +232,7 @@ EOF
 @test "doctor: a package no Brewfile names is reported, and is not a problem" {
   config_generate "A" "a@b.c" ""
   pass_core_checks
+  with_git
   with_brew fd curseforge
 
   run env PATH="$DOT_TMP/stub:$HOME/.local/bin:$PATH" "$DOT_ROOT/bin/dot" doctor
@@ -431,9 +433,7 @@ touch "%s"
 
 @test "apply: ends by running the doctor checks against what it produced" {
   config_generate "A" "a@b.c" ""
-  mkdir -p "$DOT_TMP/stub"
-  printf '#!/usr/bin/env bash\nexit 0\n' >"$DOT_TMP/stub/brew"
-  chmod +x "$DOT_TMP/stub/brew"
+  with_git
 
   run env PATH="$DOT_TMP/stub:$HOME/.local/bin:$PATH" "$DOT_ROOT/bin/dot" apply
   [ "$status" -eq 0 ]
@@ -496,11 +496,12 @@ touch "%s"
 @test "doctor: an orphan from a disabled module is counted as a warning, and status stays 0" {
   config_generate "A" "a@b.c" ""
   pass_core_checks
+  with_git
 
   mkdir -p "$HOME/.config/git"
   ln -s "$DOT_ROOT/modules/git/home/.config/git/ignore" "$HOME/.config/git/ignore"
 
-  run "$DOT_ROOT/bin/dot" doctor
+  run env PATH="$DOT_TMP/stub:$PATH" "$DOT_ROOT/bin/dot" doctor
 
   [ "$status" -eq 0 ]
   [[ $output == *"1 warning"* ]]

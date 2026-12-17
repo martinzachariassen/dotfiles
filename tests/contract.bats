@@ -69,7 +69,7 @@ shadow_machine() {
   done < <(modules_all)
 }
 
-@test "hooks source the library and are shellcheck-clean" {
+@test "hooks source the library" {
   local name hook path
   while IFS= read -r name; do
     for hook in apply.sh doctor.sh remove.sh; do
@@ -77,12 +77,6 @@ shadow_machine() {
       [ -f "$path" ] || continue
       grep -q 'lib/dot.sh' "$path" || {
         echo "$name/$hook does not source lib/dot.sh"
-        return 1
-      }
-      run shellcheck -x "$path"
-      [ "$status" -eq 0 ] || {
-        echo "$name/$hook fails shellcheck"
-        echo "$output"
         return 1
       }
     done

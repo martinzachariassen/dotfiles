@@ -23,9 +23,11 @@ fmt-check:
 	@echo "==> shfmt"
 	@shfmt -d $(SHFMT_FLAGS) $(FORMATTED)
 
+# Each file's output is held until it ends, so parallel files never interleave.
 test:
 	@echo "==> bats"
-	@bats tests/
+	@ls -S tests/*.bats | xargs -P "$$(sysctl -n hw.ncpu)" -n1 \
+		sh -c 'out=$$(bats "$$1" 2>&1); s=$$?; printf "%s\n" "$$out"; exit $$s' bats
 
 # Not part of `check`: it needs the network and its verdict changes with Homebrew.
 brew-audit:
