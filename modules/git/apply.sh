@@ -12,7 +12,8 @@ allow="$HOME/.config/git/allowed_signers"
 
 opsign=${DOT_OP_SSH_SIGN:-/Applications/1Password.app/Contents/MacOS/op-ssh-sign}
 
-code=${DOT_CODE_BIN:-/opt/homebrew/bin/code}
+code=${DOT_CODE_BIN:-}
+if [[ -z $code ]] && brew_load; then code="$(brew --prefix)/bin/code"; fi
 
 if [[ -z $name || -z $email ]]; then
   warn git 'user.name or user.email is empty in config.toml -- skipping config.local'

@@ -1,3 +1,2 @@
 # One reference to a missing item aborts `op run`, so add a line only once its
 # item exists.
-CONTEXT7_API_KEY=op://Development/Context7/credential

@@ -143,6 +143,64 @@ strict_dasel() {
   [[ $output == "is not valid TOML -- line 3"* ]]
 }
 
+# Every tool beside dasel stays reachable: bash, git and taplo share its directory.
+without_dasel() {
+  local real dir=$DOT_TMP/no-dasel f
+  real=$(dirname "$(command -v dasel)")
+  mkdir -p "$dir"
+  for f in "$real"/*; do
+    if [[ ${f##*/} != dasel ]]; then ln -s "$f" "$dir/"; fi
+  done
+  export PATH=${PATH//$real/$dir}
+  ! command -v dasel >/dev/null
+}
+
+@test "parse: without dasel a valid config has no problems, and is unreadable" {
+  without_dasel
+  run cfg_parse_problems
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  run cfg_readable
+  [ "$status" -ne 0 ]
+}
+
+@test "parse: without dasel taplo still catches invalid TOML" {
+  printf 'schema = 1\n[modules]\nenabled = [ "git" "zsh" ]\n' >"$DOT_CONFIG"
+  without_dasel
+  run cfg_parse_problems
+  [[ $output == "is not valid TOML"* ]]
+}
+
+@test "parse: a dry run on a Mac without dasel stops after phase 1, not on a parse error" {
+  without_dasel
+  run "$DOT_ROOT/bin/dot" apply --dry-run
+  [ "$status" -eq 0 ]
+  [[ $output == *"the plan stops here"* ]]
+  [[ $output != *"did not parse"* ]]
+}
+
+@test "parse: a real apply without dasel after phase 1 refuses" {
+  without_dasel
+  run "$DOT_ROOT/bin/dot" apply
+  [ "$status" -ne 0 ]
+  [[ $output == *"dasel is missing -- phase 1 did not complete"* ]]
+}
+
+@test "parse: add without dasel refuses rather than calling the config broken" {
+  without_dasel
+  run "$DOT_ROOT/bin/dot" add git --dry-run
+  [ "$status" -ne 0 ]
+  [[ $output == *"add: dasel is missing"* ]]
+  [[ $output != *"did not parse"* ]]
+}
+
+@test "parse: doctor without dasel warns that it could not read the config" {
+  without_dasel
+  run bash "$DOT_ROOT/core/doctor.sh"
+  [[ $output == *"could not be read -- dasel is not installed"* ]]
+  [[ $output != *"no \`schema\` key"* ]]
+}
+
 @test "parse: a clean config reports no problems" {
   run cfg_parse_problems
   [ "$status" -eq 0 ]
@@ -281,6 +339,7 @@ strict_dasel() {
 @test "generate: refuses to overwrite an existing config" {
   run config_generate "A" "a@b.c" "git"
   [ "$status" -ne 0 ]
+  [[ $output == *"already exists -- delete it first to regenerate"* ]]
   run cfg_get 'user.name'
   [ "$output" = "Martin Zachariassen" ]
 }

@@ -105,6 +105,7 @@ dock_tilesize     = 48
 screenshot_dir    = "Pictures/Screenshots"
 macos_auto_update = false
 browser           = "com.google.chrome"
+security_checks   = true
 ```
 
 | Key | Default | Notes |
@@ -114,6 +115,7 @@ browser           = "com.google.chrome"
 | `screenshot_dir` | `Pictures/Screenshots` | relative to `$HOME` unless absolute; `~` and a leading `~/` are expanded, not taken literally; created if missing |
 | `macos_auto_update` | `false` | not written at all — only *checked*; anything but `true` is `false`; see [software update](#software-update-split-six-ways) |
 | `browser` | `"com.google.chrome"` | not written at all — only *checked*; `""` silences it; see [the default browser](#the-default-browser) |
+| `security_checks` | `true` | not written at all; anything but `true` is `false`, and silences FileVault, the firewall and all six software update keys; see [what it reports and cannot write](#what-it-reports-and-cannot-write) |
 
 A bad value is a `fail`, not a `die`: one wrong field must not cost the rest of
 the run.
@@ -151,6 +153,12 @@ repo ever looks at. Reading both needs no root and no unlock:
 A tool that answers nothing is a **warning**, never silence: a question that
 could not be asked is not a healthy answer, the same three-state rule
 `brew_missing` exists to keep.
+
+None of this can be fixed from here, so it can be turned off:
+`security_checks = false` drops FileVault, the firewall and the
+[software update](#software-update-split-six-ways) keys from the report. A
+managed Mac whose security settings belong to someone else is the case it is
+for.
 
 ### Software update, split six ways
 

@@ -131,6 +131,17 @@ gitcfg() { git config --file "$DEST" --get "$1"; }
   [ "$(gitcfg core.editor)" = "$code --wait" ]
 }
 
+@test "editor: without DOT_CODE_BIN, code is found under Homebrew's prefix" {
+  with_config 'Ada' 'ada@example.com'
+  mkdir -p "$DOT_TMP/homebrew/bin"
+  printf '#!/usr/bin/env bash\n' >"$DOT_TMP/homebrew/bin/code"
+  chmod +x "$DOT_TMP/homebrew/bin/code"
+
+  apply 0 "$OPSIGN" ''
+  [ "$status" -eq 0 ]
+  [ "$(gitcfg core.editor)" = "$DOT_TMP/homebrew/bin/code --wait" ]
+}
+
 @test "verify: a real signature verifies against the file apply wrote" {
   with_config 'Ada' 'ada@example.com' "$KEY"
   apply

@@ -80,6 +80,9 @@ DOT_CFG_UNCHECKED=0
 
 cfg_unchecked() { ((DOT_CFG_UNCHECKED)); }
 
+# Phase 1 installs dasel, so a dry run on a new Mac reaches here without it.
+cfg_readable() { command -v dasel >/dev/null 2>&1; }
+
 # Only taplo's documented exit 1 means invalid; a panic exits 101.
 __cfg_taplo() {
   local taplo=${DOT_TAPLO_BIN:-taplo} status=0
@@ -107,6 +110,10 @@ cfg_parse_problems() {
       ;;
     2) DOT_CFG_UNCHECKED=1 ;;
   esac
+
+  # What dasel cannot read is unknown, not broken: every caller asks
+  # cfg_readable before it trusts this silence.
+  cfg_readable || return 0
 
   if ! keys=$(dasel -i toml -o yaml 'keys()' <"$DOT_CONFIG" 2>&1) &&
     [[ $keys == *'error reading input: '* ]]; then
@@ -162,6 +169,8 @@ __cfg_quote() {
 config_generate() {
   local name=$1 email=$2 modules=$3 signingkey=${4:-} line
 
+  # Both callers check first, but this is what stands between any new caller
+  # and the user's own file.
   if cfg_exists; then
     fail config "${DOT_CONFIG/#$HOME/\~} already exists -- delete it first to regenerate"
     return 1
