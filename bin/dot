@@ -175,7 +175,8 @@ __pull() {
   info pull "git pull --ff-only in $repo"
   if [[ $DOT_DRY_RUN == 1 ]]; then return 0; fi
 
-  dirty=$(git -C "$DOT_ROOT" status --porcelain) ||
+  # Untracked files survive a fast-forward; only changes to tracked ones block it.
+  dirty=$(git -C "$DOT_ROOT" status --porcelain --untracked-files=no) ||
     die 'pull: the repo is not a git checkout' repo "$repo"
   [[ -z $dirty ]] ||
     die 'pull: the repo has uncommitted changes -- not pulling over them' \
@@ -227,6 +228,15 @@ cmd_apply() {
       die 'fzf is missing -- phase 1 did not complete' \
         next 'check the brew output above'
     wizard_run
+  fi
+
+  if ! cfg_readable; then
+    [[ $DOT_DRY_RUN == 1 ]] ||
+      die 'dasel is missing -- phase 1 did not complete' \
+        next 'check the brew output above'
+    warn config 'cannot be read until phase 1 installs dasel -- the plan stops here'
+    __run_end
+    return 0
   fi
 
   local problems
@@ -299,22 +309,27 @@ __apply_core() {
   fold_status 'core apply.sh failed' "$BASH" "$DOT_ROOT/core/apply.sh"
 }
 
+# Globals, not locals: a die inside the group leaves them for the EXIT trap.
+__DOT_GROUP_FIFO=''
+__DOT_GROUP_SETTLE=''
+
 # A FIFO and `&`, not `> >(...)`: the renderer must be waited for, or the next
 # group starts beside its lines, and $! does not reliably name a substitution.
 __apply_group() {
-  local name=$1 note=$2 status=0 renderer fifo settle
+  local name=$1 note=$2 status=0 renderer
   shift 2
-  fifo=$(mktemp -u "${TMPDIR:-/tmp}/dot-group.XXXXXX")
-  settle=$(mktemp "${TMPDIR:-/tmp}/dot-settle.XXXXXX")
-  mkfifo "$fifo"
-  ui_live_group "$name" "$note" "$settle" <"$fifo" &
+  __DOT_GROUP_FIFO=$(mktemp -u "${TMPDIR:-/tmp}/dot-group.XXXXXX")
+  __DOT_GROUP_SETTLE=$(mktemp "${TMPDIR:-/tmp}/dot-settle.XXXXXX")
+  mkfifo "$__DOT_GROUP_FIFO"
+  ui_live_group "$name" "$note" "$__DOT_GROUP_SETTLE" <"$__DOT_GROUP_FIFO" &
   renderer=$!
   export DOT_UI_RECORDS=1
-  "$@" >"$fifo" 2>&1 || status=$?
+  "$@" >"$__DOT_GROUP_FIFO" 2>&1 || status=$?
   unset DOT_UI_RECORDS
   wait "$renderer"
-  rm -f "$fifo"
-  ui_settle "$settle"
+  rm -f "$__DOT_GROUP_FIFO"
+  ui_settle "$__DOT_GROUP_SETTLE"
+  __DOT_GROUP_FIFO='' __DOT_GROUP_SETTLE=''
   return "$status"
 }
 
@@ -383,6 +398,7 @@ __module_gate() {
   cfg_exists ||
     die 'There is no config yet' \
       config "${DOT_CONFIG/#$HOME/\~}" next 'dot config --init'
+  cfg_readable || die "$verb: dasel is missing, so the config cannot be read" next 'dot apply'
 
   problems=$(cfg_parse_problems)
   [[ -z $problems ]] ||
@@ -516,10 +532,11 @@ __checks_sink=''
 
 # Exported, not a `VAR=x fn` prefix: on a function that depends on POSIX mode.
 __check_group() {
-  local name=$1 note=$2
+  local name=$1 note=$2 status=0
   shift 2
   export DOT_UI_RECORDS=1
-  "$@" >"$__checks_sink" 2>&1
+  "$@" >"$__checks_sink" 2>&1 || status=$?
+  if ((status)); then fail "$name: checks stopped (exit $status)" 2>>"$__checks_sink"; fi
   unset DOT_UI_RECORDS
   ui_group "$name" "$note" "$__checks_sink"
 }
@@ -553,6 +570,7 @@ run_checks() {
     __check_group "$name" "$(module_desc "$name")" module_doctor "$name"
   done
   rm -f "$__checks_sink"
+  __checks_sink=''
 
   if [[ -n ${DOT_UI_HIDE_CLEAN:-} ]] && ((DOT_GROUPS_CLEAN > 0)); then
     ok "$DOT_GROUPS_CLEAN of $DOT_GROUPS_TOTAL clean"
@@ -567,6 +585,10 @@ __orphan_report() {
   local -A bymod=()
   local -a order=()
   # What is claimed is read from the config; without it every link looks unclaimed.
+  if ! cfg_readable; then
+    __ui_render dim orphans 'could not be checked -- dasel is not installed' "$__UI_GROUP_W"
+    return 0
+  fi
   if [[ -n $(cfg_parse_problems) ]]; then
     __ui_render dim orphans 'could not be checked -- the config does not parse' "$__UI_GROUP_W"
     return 0
