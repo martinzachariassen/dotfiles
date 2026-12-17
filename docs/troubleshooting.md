@@ -254,7 +254,9 @@ The checkout has no `.git`. Clone it again, or install from the
     edit         ~/.config/dotfiles/config.toml
 ```
 
-`dot doctor` reports the same problems in the `core` group:
+`dot doctor` reports the same problems in the `core` group, and `dot config`
+reports them as warnings (`▲ config  ...`) once the editor closes, so a typo is
+found before the next `apply`:
 
 ```
 ✗ config       is not valid TOML -- see:  taplo check --no-auto-config <path to config.toml>

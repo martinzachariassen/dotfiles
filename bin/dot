@@ -151,8 +151,9 @@ __help() {
       ;;
     config)
       heading 'dot config' '[--init]'
-      say 'Opens config.toml in $EDITOR. With --init and no config yet, the picker'
-      say 'asks for a profile and modules, and writes it.'
+      say 'Opens config.toml in $EDITOR, and checks it once the editor closes. With'
+      say '--init and no config yet, the picker asks for a profile and modules, and'
+      say 'writes it.'
       ;;
     doctor)
       heading 'dot doctor' '[--verbose] [--fetch]'
@@ -500,6 +501,13 @@ cmd_config() {
   # Unquoted: $EDITOR carries arguments (`code --wait`).
   # shellcheck disable=SC2086
   ${EDITOR:-vi} "$DOT_CONFIG"
+
+  local problems problem
+  problems=$(cfg_parse_problems)
+  if [[ -n $problems ]]; then
+    while IFS= read -r problem; do warn config "$problem"; done <<<"$problems"
+    dim 'dot apply will refuse it as it is -- fix it with: dot config'
+  fi
 }
 
 # Captured by a redirect in this shell, never `$(...)`: a subshell drops the

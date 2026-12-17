@@ -402,6 +402,17 @@ touch "%s"
   [ "$output" = "EDITED[$DOT_CONFIG]" ]
 }
 
+@test "config: a config left broken by the editor is reported when it closes" {
+  config_generate "A" "a@b.c" ""
+  printf '#!/usr/bin/env bash\nprintf "enabled = [\\n" >>"$1"\n' >"$DOT_TMP/breaking-editor"
+  chmod +x "$DOT_TMP/breaking-editor"
+
+  EDITOR="$DOT_TMP/breaking-editor" dot config
+  [ "$status" -eq 0 ]
+  [[ $output == *"config"*"not valid TOML"* ]]
+  [[ $output == *"fix it with: dot config"* ]]
+}
+
 @test "apply: a dry run on a fresh machine does not run the wizard" {
   mkdir -p "$DOT_TMP/stub"
   printf '#!/usr/bin/env bash\necho WIZARD-RAN\n' >"$DOT_TMP/stub/fzf"
