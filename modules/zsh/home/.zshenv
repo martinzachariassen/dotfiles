@@ -1,6 +1,7 @@
 export ZDOTDIR="${XDG_CONFIG_HOME:-$HOME/.config}/zsh"
 
-if [[ -x /opt/homebrew/bin/code ]]; then
+# Runs before path.zsh evals brew shellenv, so the prefix is only known when inherited.
+if [[ -x ${HOMEBREW_PREFIX:-/opt/homebrew}/bin/code ]]; then
   # Without --wait `code` returns at once and git commits an empty message.
   export EDITOR='code --wait'
   export VISUAL="$EDITOR"
