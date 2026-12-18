@@ -2,8 +2,112 @@
 
 All notable changes to this repo. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
-[Semantic Versioning](https://semver.org/). Below 1.0.0 a minor bump may change
-behaviour.
+[Semantic Versioning](https://semver.org/). What a major bump protects is in
+[design](docs/design.md#what-does-a-major-version-protect).
+
+## [1.0.0] - 2026-12-17
+
+The first stable release. From here a change to the verbs and their options,
+the exit codes, `schema = 1`, the `[settings.<module>]` keys or the documented
+`DOT_*` inputs is a major bump. `main` stays the release channel; tags mark
+changelog points.
+
+### Added
+
+- `claude-code`: the Context7 plugin is installed, checked and named on remove,
+  instead of registered by hand on one machine. Its server needs a one-time
+  sign-in through `/mcp`.
+- `claude-code`: every interactive session connects to Remote Control, so it
+  can be reached from the Claude mobile app.
+- `claude-code`: Claude Code asks before every package install, in auto mode
+  too, bypass mode is turned off, and its Read tool is kept out of `~/.npmrc`.
+  A list of strings in `settings.json` is a set: ours join the user's, doctor
+  checks only ours, and remove takes back only ours.
+- The wizard asks for a GitHub username and reads the name, noreply email and
+  signing key from GitHub's public API. The repo carries no identity, so a
+  fork commits as its own owner. A lookup GitHub cannot answer leaves the
+  identity empty with a warning.
+- `dev-cli`: npm, uv, bun and pip install only releases at least seven days
+  old. `~/.npmrc` is edited a line at a time, never linked, so a token
+  `npm login` writes never lands in the repo.
+- `dev-cli`: npm 12 is pinned, so dependency install scripts stay off until
+  approved.
+- `dev-cli`: `dot doctor` checks each runtime against the version `mise.lock`
+  pins, not only that one is installed.
+- `macos-defaults`: `security_checks = false` silences the FileVault, firewall
+  and software update checks, which this repo cannot fix.
+- `dot config` checks `config.toml` once the editor closes and warns about each
+  problem.
+
+### Changed
+
+- `git` and `zsh` find VS Code through the Homebrew prefix instead of
+  `/opt/homebrew`.
+- CI jobs time out at 25 to 30 minutes and run on a pinned `macos-26` image.
+  Dependabot keeps the GitHub Actions current.
+- The test suite runs one bats per file in parallel, waits on FIFOs instead of
+  sleeping, and runs lint beside it: `make check` went from about 117 s to
+  72 s.
+
+### Removed
+
+- `zsh`: the Context7 key in `op/env`. The plugin needs none, and on a Mac
+  without that 1Password item every `op run` aborted.
+
+### Fixed
+
+- `apps`: the ZenNotes tap is trusted, so `brew bundle` no longer fails on a
+  fresh Mac. A test holds every `tap/name` entry to `trusted: true`.
+- `fs`: nothing is linked through a directory that resolves into the checkout,
+  a failed `mkdir`, `mv` or `ln` is a failure instead of a change, a backup
+  path that holds an earlier copy is refused, and `dot remove` leaves a link
+  that points elsewhere alone.
+- `dot add` and `dot remove` read everything before writing: an unknown module
+  in the list, a name like `./git`, or a hook that does not parse is refused
+  before the config or a link is touched. A refusal no longer rotates out a
+  real transcript, and two runs in one second no longer share one.
+- `dot add` and `dot remove` count the config edit, so a dry run no longer ends
+  on "this Mac already matches the repo" after announcing one.
+- `dot remove` no longer refuses a hand-written `enabled` list it would not
+  edit.
+- `dot apply --pull` ignores untracked files.
+- The config splice edits only the top-level `enabled` array, writes through a
+  symlinked `config.toml`, and taplo runs with `--no-auto-config`, so a
+  `.taplo.toml` in the working directory can no longer exclude the config.
+- A missing dasel is "could not check", not a broken config: a dry run on a new
+  Mac no longer dies with "The config did not parse".
+- dasel 3.12's own error is reported for malformed TOML. Names with emoji or
+  control characters survive the trip into `config.toml` and git.
+- `dot doctor` reaches its verdict on a Mac without Homebrew, a hook that
+  crashed with status 3 is a failure, a crash inside a check group is shown
+  instead of swallowed, and two failures in one apply hook count as two.
+- Temp files are removed on every exit, not only a normal finish.
+- `DOT_UI_HEARTBEAT`, `DOT_COLUMNS` and `TERM=dumb` are validated instead of
+  spinning, dying in arithmetic or reading as octal.
+- `brew`: a bundle that died mid-install no longer marks its last package
+  installed, every `brew bundle check` wording is read, and tap names are
+  compared whole.
+- `install.sh` refuses arguments, stops on a failed Homebrew install, and opens
+  the terminal for the handoff.
+- `uninstall.sh` fetches Homebrew's uninstaller before removing anything, and
+  its preview names uncommitted files and unpushed commits in the checkout.
+- `core`: a foreign `~/.local/bin/dot` goes to the backups instead of being
+  overwritten, and doctor no longer rewrites `.git/index`.
+- `claude-code`: a linked `settings.json` stays a link, and remove leaves the
+  file alone on a Mac where the module never ran.
+- `claude-code`: `git-guard` splits the command the way the shell does, so
+  quoting, wrappers, abbreviated options and `bash -c` no longer slip a
+  force-push past it. The status line no longer evaluates strings as
+  arithmetic.
+- `git`: a hand-written `config.local` is kept.
+- `dev-cli`: a linked, unreadable or CRLF `~/.npmrc` is edited safely, and a
+  directory there is refused.
+- `macos-defaults`: remove stays silent on a fresh Mac set up in Norwegian, and
+  `dock_tilesize` and `screenshot_dir` read `010` and `~` the way they look.
+- `containers`: remove needs proof the module ran before it stops colima or
+  unlinks the docker plugins, and doctor names a `DOCKER_HOST` set elsewhere.
+- Tests shadow `brew` in every sandbox and no longer depend on the real
+  checkout.
 
 ## [0.3.1] - 2026-12-06
 
@@ -154,6 +258,7 @@ behaviour.
 - The first tagged release of the Mac setup: the `install.sh` bootstrap, the
   `dot` verbs, eleven modules and the test suite that holds their contract.
 
+[1.0.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.3.1...v1.0.0
 [0.3.1]: https://github.com/martinzachariassen/dotfiles/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.1.2...v0.2.0
