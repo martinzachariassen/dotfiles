@@ -5,7 +5,7 @@ All notable changes to this repo. The format follows
 [Semantic Versioning](https://semver.org/). What a major bump protects is in
 [design](docs/design.md#what-does-a-major-version-protect).
 
-## [1.0.0] - 2026-12-17
+## [1.0.0] - 2026-12-18
 
 The first stable release. From here a change to the verbs and their options,
 the exit codes, `schema = 1`, the `[settings.<module>]` keys or the documented
