@@ -10,7 +10,7 @@ the menu bar apps that were installed and never opened.
 ## What it manages
 
 The casks in `Brewfile`: Raycast, Claude, Bruno, ZenNotes, Google Chrome,
-Spotify, Discord, Visual Studio Code, Stats, and the JetBrains Mono font.
+Spotify, Visual Studio Code, Stats, and the JetBrains Mono font.
 
 **The ZenNotes tap is trusted in the `Brewfile`.** Homebrew refuses a cask
 from a third-party tap until someone trusts it, and on a fresh Mac nobody has.
