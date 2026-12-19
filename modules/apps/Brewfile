@@ -4,7 +4,6 @@ cask "bruno"
 cask "zennotes/tap/zennotes", trusted: true
 cask "google-chrome"
 cask "spotify"
-cask "discord"
 cask "visual-studio-code"
 
 cask "stats"
