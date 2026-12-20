@@ -5,6 +5,13 @@ All notable changes to this repo. The format follows
 [Semantic Versioning](https://semver.org/). What a major bump protects is in
 [design](docs/design.md#what-does-a-major-version-protect).
 
+## [Unreleased]
+
+### Added
+
+- `claude-code`: a `keep-awake` hook keeps the Mac and its display awake while
+  a session is open, so the screen does not lock under a long run.
+
 ## [1.0.0] - 2026-12-18
 
 The first stable release. From here a change to the verbs and their options,
