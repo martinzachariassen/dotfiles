@@ -12,7 +12,8 @@ it. Paths like `modules/<name>/Brewfile` are relative to the checkout,
 [Turn a module on or off](#turn-a-module-on-or-off-on-one-machine) ·
 [Change the git identity](#change-the-git-identity-on-one-machine) ·
 [Get back a backed-up file](#get-back-a-file-that-apply-moved-to-backups) ·
-[Keep a local override](#keep-a-machine-local-override)
+[Keep a local override](#keep-a-machine-local-override) ·
+[Let the Mac sleep](#let-the-mac-sleep-with-claude-code-open)
 
 **Change what the repo installs**
 [Add a package](#add-a-package-to-an-existing-module) ·
@@ -291,6 +292,27 @@ works too, but skips `remove.sh`, so `dot doctor` then reports what was left
 and prints the commands to finish it. `macos-defaults` is the exception that
 nothing undoes. See
 [enabling and disabling](configuration.md#enabling-and-disabling).
+
+## Let the Mac sleep with Claude Code open
+
+The `claude-code` module keeps the Mac and its display awake for as long as a
+session is open, idle or not
+([how it works](../modules/claude-code/README.md#keeping-the-mac-awake)). To
+sleep now, close the lid or pick Sleep in the Apple menu.
+
+To let it sleep by itself again, end every session with `/exit`. To keep the
+sessions, stop only what the hook started:
+
+```sh
+pkill -f '^caffeinate -di -w'
+```
+
+That lasts until a session starts, resumes, is cleared or is compacted.
+Something else may still hold the Mac awake; this names it:
+
+```sh
+pmset -g assertions
+```
 
 ## Change the git identity on one machine
 

@@ -83,8 +83,8 @@ the data file changes nothing.
 
 The current set lives in [`data/settings.json`](data/settings.json): the status
 line, theme, output style, cleanup period, spinner tips, notification toggles,
-`permissions.defaultMode`, Remote Control at startup, the `git-guard` hook,
-and the install guard below.
+`permissions.defaultMode`, Remote Control at startup, the `git-guard` and
+`keep-awake` hooks, and the install guard below.
 Add one there and all three hooks pick it up — there is no second list to
 update, and no count here to go stale.
 
@@ -150,6 +150,7 @@ Next to the skills, linked the same way:
 | `CLAUDE.md` | the global instructions every session reads: language, code style, verification, git; a project's own `CLAUDE.md` overrides it |
 | `agents/check-runner.md` | runs a project's checks in its own context on a small model and returns only the failures; `ci-fix`, `review-fix` and `release` hand their check step to it |
 | `hooks/git-guard.sh` | a `PreToolUse` hook that denies force-push, `--no-verify` (and `core.hooksPath` pointed away), a push to `main` or `master` (including `--mirror` and `--all`), `reset --hard` and `clean -f` |
+| `hooks/keep-awake.sh` | a `SessionStart` hook that keeps the Mac and its display awake while the session lives |
 | `statusline.sh` | the status line; see below |
 | `themes/catppuccin-latte.json` | the theme `data/settings.json` selects |
 
@@ -170,6 +171,49 @@ linearly, so a long commit message stays well inside the hook's 10-second
 timeout. It binds Claude, not you: a push the guard refuses is one you can
 still run yourself. `tests/claude-code-git-guard.bats` pins both directions --
 what it must deny, and the ordinary work it must let through.
+
+### Keeping the Mac awake
+
+`hooks/keep-awake.sh` runs when a session starts, resumes, is cleared or is
+compacted. It walks up from itself to the `claude` process and starts macOS's
+own `caffeinate` on it, unless one is already there:
+
+| Part | Does |
+|---|---|
+| `-i` | the system does not idle-sleep |
+| `-d` | the display does not idle-sleep, so the screen does not lock by itself |
+| `-w <pid>` | it ends when that `claude` process does |
+
+Claude Code runs a `caffeinate -i` of its own while it works. That keeps the
+Mac running but lets the display sleep and the screen lock, and work that needs
+an unlocked Mac then stops. `-d` is what this hook adds.
+
+It follows the session, not the work: an open session that does nothing still
+keeps the display on, on battery too. What happens when:
+
+| You | The Mac | Claude |
+|---|---|---|
+| leave a session open | stays awake, display on, unlocked | works on |
+| lock the screen (Ctrl-Cmd-Q) | stays awake, locked | works on, with the limits below |
+| close the lid, or pick Sleep in the Apple menu | sleeps | pauses until it wakes |
+| log out | ends your programs | ends |
+| end every session | follows your own Energy and Lock Screen settings again | |
+
+A closed lid with a display and power connected does not sleep. How to let the
+Mac sleep is in [how-to](../../docs/how-to.md#let-the-mac-sleep-with-claude-code-open).
+
+**Locking the screen is fine, with limits.** They are the same whether you lock
+it or it locks by itself:
+
+- **1Password cannot ask you.** A commit signature, an SSH connection or an
+  `op` call that needs your approval or Touch ID fails until you unlock. Signing
+  has failed this way with 1Password's own "lock when the device locks" off.
+- **Some files cannot be written.** macOS refuses files with complete data
+  protection while the screen is locked, so tests that write them fail.
+- **Apps cannot be clicked.** Work that drives the screen needs it unlocked.
+
+For a long run that commits or does any of this, leave the screen unlocked and
+the lid open, somewhere you trust.
 
 ### The status line
 
@@ -287,9 +331,9 @@ plugin itself.
 - **`chmod` before `mv`.** `mktemp` is `0600` and `mv` carries that onto the
   destination, so a `settings.json` you kept at `0644` came back private after
   every apply.
-- **`.hooks.PreToolUse` is one leaf.** A leaf stops at the first non-object,
-  and a list of objects is not a set, so apply owns the whole `PreToolUse`
-  list. A hook of your own on that event goes in a
+- **`.hooks.PreToolUse` and `.hooks.SessionStart` are one leaf each.** A leaf
+  stops at the first non-object, and a list of objects is not a set, so apply
+  owns the whole list. A hook of your own on either event goes in a
   project's `.claude/settings.json`; in this file `doctor` reports it as drift
   and the next apply overwrites it.
 - **`if`, never `jq … && mv`.** `set -e` ignores a non-final member of an `&&`
