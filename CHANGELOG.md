@@ -12,6 +12,12 @@ All notable changes to this repo. The format follows
 - `claude-code`: a `keep-awake` hook keeps the Mac and its display awake while
   a session is open, so the screen does not lock under a long run.
 
+### Fixed
+
+- `install.sh`: a download cut short runs nothing, Command Line Tools a macOS
+  upgrade removed are installed again, and each step that fails says so and
+  what to do.
+
 ## [1.0.0] - 2026-12-18
 
 The first stable release. From here a change to the verbs and their options,
