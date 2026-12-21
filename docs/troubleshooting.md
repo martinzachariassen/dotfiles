@@ -1284,7 +1284,7 @@ Usually Xcode's licence, which has to be accepted again after an update.
 
 ```
 Could not clone <repo>.
-  Read git's output above, then re-run this script.
+  Read the output above, then re-run this script.
 ```
 
 The network, or a `DOTFILES_REPO` that does not exist.
@@ -1294,16 +1294,51 @@ The network, or a `DOTFILES_REPO` that does not exist.
   See them:      git -C <checkout> status
   Then re-run this, or install from what you have:
     <checkout>/bin/dot apply
-Could not fast-forward <checkout> -- it has local commits, or the
-branch has diverged from the remote.
-  Inspect:       git -C <checkout> log --oneline --graph -20
-  Or install from what you have:
+```
+
+Commit or stash them. Only changes to tracked files count, as for
+[--pull](#dot-apply---pull-refuses).
+
+```
+git could not update <checkout>; its reason is above.
+  It is not on a branch that follows the remote. To go back to one:
+    git -C <checkout> switch main
+  It has commits the remote does not:
+    git -C <checkout> log --oneline --graph -20
+  Then re-run this, or install from what you have:
     <checkout>/bin/dot apply
 ```
 
-A checkout is already there and cannot be pulled cleanly. These are the same
-causes as [--pull refuses](#dot-apply---pull-refuses), and the same fixes.
+`git pull --ff-only` failed. One of the two middle parts is printed when it is
+the cause; with neither, read git's own error above, often the network.
 `install.sh` prints the full path here, not `~`.
+
+```
+git cannot read <checkout>; its reason is above.
+  Fix that, then re-run this script.
+```
+
+The checkout is damaged, or belongs to another user. If nothing in it is
+yours to keep, move it aside and run the installer again.
+
+```
+<checkout> is a git repo, but not a complete checkout of this one.
+  Move it aside, or set DOTFILES_DIR to another path, then re-run
+  this script.
+    Note: this checkout follows <remote>, and is used as it is.
+```
+
+The first is some other repo at the path, or a clone that never finished. The
+note is not a refusal: `origin` is not the repo `install.sh` would have
+cloned, which is right for a fork.
+
+```
+The repo cannot live at a path with " ` $ \ tab or newline in it:
+  <checkout>
+  Set DOTFILES_DIR to another path, then re-run this script.
+```
+
+The path is written into generated scripts, where these cannot be quoted.
 
 ```
 <checkout> exists and is not a git checkout. Move it aside first.

@@ -16,6 +16,12 @@ clt_ready() {
   clt=$(xcode-select -p 2>/dev/null) && [ -x "$clt/usr/bin/git" ]
 }
 
+# One spelling for the https, ssh and scp forms of a remote, without credentials.
+repo_name() {
+  printf '%s\n' "$1" | sed -E -e 's#^[a-z+]+://##' -e 's#^[^/@]*@##' \
+    -e 's#^([^/:]+):#\1/#' -e 's#/+$##' -e 's#\.git$##'
+}
+
 # Called on the last line, so a download cut short runs nothing.
 main() {
   if [ "$#" -gt 0 ]; then
@@ -24,6 +30,24 @@ main() {
     echo "  and run: bin/dot apply --dry-run" >&2
     exit 1
   fi
+
+  case $REPO_DIR in
+    /*) ;;
+    *) REPO_DIR=$PWD/$REPO_DIR ;;
+  esac
+  REPO_DIR=${REPO_DIR%/}
+  # The same characters the library refuses, asked before anything is installed.
+  case $REPO_DIR in
+    *[\"\`\$\\]* | *$'\t'* | *$'\n'*)
+      echo "The repo cannot live at a path with \" \` \$ \\ tab or newline in it:" >&2
+      echo "  $REPO_DIR" >&2
+      echo "  Set DOTFILES_DIR to another path, then re-run this script." >&2
+      exit 1
+      ;;
+  esac
+  # As they have to be typed, since a path may hold spaces.
+  repo_q=$(printf '%q' "$REPO_DIR")
+  dot_q=$(printf '%q' "$REPO_DIR/bin/dot")
 
   echo "==> dotfiles bootstrap"
   echo "    repo: $REPO_URL"
@@ -168,33 +192,56 @@ main() {
     exit 1
   fi
 
-  if [ -d "$REPO_DIR/.git" ]; then
+  if [ -e "$REPO_DIR/.git" ]; then
     step 4 "Updating existing checkout"
 
-    if [ -n "$(git -C "$REPO_DIR" status --porcelain)" ]; then
-      echo "$REPO_DIR has uncommitted changes, so it cannot be updated." >&2
-      echo "  See them:      git -C $REPO_DIR status" >&2
-      echo "  Then re-run this, or install from what you have:" >&2
-      echo "    $REPO_DIR/bin/dot apply" >&2
+    if [ ! -f "$REPO_DIR/bin/dot" ]; then
+      echo "$REPO_DIR is a git repo, but not a complete checkout of this one." >&2
+      echo "  Move it aside, or set DOTFILES_DIR to another path, then re-run" >&2
+      echo "  this script." >&2
       exit 1
+    fi
+    if ! dirty=$(git -C "$REPO_DIR" status --porcelain --untracked-files=no); then
+      echo "git cannot read $REPO_DIR; its reason is above." >&2
+      echo "  Fix that, then re-run this script." >&2
+      exit 1
+    fi
+    if [ -n "$dirty" ]; then
+      echo "$REPO_DIR has uncommitted changes, so it cannot be updated." >&2
+      echo "  See them:      git -C $repo_q status" >&2
+      echo "  Then re-run this, or install from what you have:" >&2
+      echo "    $dot_q apply" >&2
+      exit 1
+    fi
+    origin=$(repo_name "$(git -C "$REPO_DIR" remote get-url origin 2>/dev/null || true)")
+    if [ -n "$origin" ] && [ "$origin" != "$(repo_name "$REPO_URL")" ]; then
+      echo "    Note: this checkout follows $origin, and is used as it is." >&2
     fi
     if ! git -C "$REPO_DIR" pull --ff-only; then
-      echo "Could not fast-forward $REPO_DIR -- it has local commits, or the" >&2
-      echo "branch has diverged from the remote." >&2
-      echo "  Inspect:       git -C $REPO_DIR log --oneline --graph -20" >&2
-      echo "  Or install from what you have:" >&2
-      echo "    $REPO_DIR/bin/dot apply" >&2
+      echo "git could not update $REPO_DIR; its reason is above." >&2
+      if ! ahead=$(git -C "$REPO_DIR" rev-list --count '@{upstream}..HEAD' 2>/dev/null); then
+        echo "  It is not on a branch that follows the remote. To go back to one:" >&2
+        echo "    git -C $repo_q switch main" >&2
+      elif [ "${ahead:-0}" -gt 0 ]; then
+        echo "  It has commits the remote does not:" >&2
+        echo "    git -C $repo_q log --oneline --graph -20" >&2
+      fi
+      echo "  Then re-run this, or install from what you have:" >&2
+      echo "    $dot_q apply" >&2
       exit 1
     fi
-  elif [ -e "$REPO_DIR" ]; then
+  # rmdir takes only an empty directory, which is as good as none.
+  elif [ -L "$REPO_DIR" ] || { [ -e "$REPO_DIR" ] && ! rmdir "$REPO_DIR" 2>/dev/null; }; then
     echo "$REPO_DIR exists and is not a git checkout. Move it aside first." >&2
     exit 1
   else
     step 4 "Cloning"
     mkdir -p "$(dirname "$REPO_DIR")"
-    if ! git clone "$REPO_URL" "$REPO_DIR"; then
+    # Moved into place whole: a clone killed halfway would pass for a checkout.
+    partial=$REPO_DIR.partial.$$
+    if ! git clone "$REPO_URL" "$partial" || ! mv "$partial" "$REPO_DIR"; then
       echo "Could not clone $REPO_URL." >&2
-      echo "  Read git's output above, then re-run this script." >&2
+      echo "  Read the output above, then re-run this script." >&2
       exit 1
     fi
   fi
@@ -210,7 +257,7 @@ main() {
   if ! { : </dev/tty; } 2>/dev/null; then
     echo "No terminal available, so the setup wizard cannot ask anything." >&2
     echo "Run this instead, from a terminal:" >&2
-    echo "  $REPO_DIR/bin/dot apply" >&2
+    echo "  $dot_q apply" >&2
     exit 1
   fi
 
