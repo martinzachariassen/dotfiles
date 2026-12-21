@@ -17,6 +17,9 @@ All notable changes to this repo. The format follows
 - `install.sh`: a download cut short runs nothing, Command Line Tools a macOS
   upgrade removed are installed again, and each step that fails says so and
   what to do.
+- `install.sh`: an untracked file no longer blocks an update, another repo at
+  the path is refused instead of pulled and run, and a failed `git pull` is no
+  longer always blamed on local commits.
 
 ## [1.0.0] - 2026-12-18
 
