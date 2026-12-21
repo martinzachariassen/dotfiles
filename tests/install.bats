@@ -133,6 +133,9 @@ stub_cold_homebrew() {
   KEEPALIVE_MAX=60
   mkdir -p "$BREW_PREFIX"
   mkfifo "$KEEPALIVE.go"
+  # Held open: a fifo nobody has open drops what was written to it, and the
+  # keep-alive may signal before the installer listens.
+  exec {KEEPALIVE_FD}<>"$KEEPALIVE.go"
 
   cat >"$BIN/sudo" <<EOF
 #!/bin/sh
@@ -143,7 +146,10 @@ case "\${1:-}" in
     [ -f "$KEEPALIVE" ] && read n <"$KEEPALIVE"
     n=\$((n + 1))
     printf '%s\n' "\$n" >"$KEEPALIVE"
-    if [ "\$n" -eq 1 ]; then echo go 1<>"$KEEPALIVE.go"; fi
+    if [ "\$n" -eq 1 ]; then
+      echo "\$PPID" >"$KEEPALIVE.pid"
+      echo go 1<>"$KEEPALIVE.go"
+    fi
     [ "\$n" -ge $KEEPALIVE_MAX ] && exit 1
     exit 0
     ;;
@@ -201,10 +207,13 @@ EOF
   stub_cold_homebrew
   stub_sleep
 
-  # `run` returns only once every holder of its output is gone, keep-alive included.
   bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX" STUB_SLEEP=0.05
 
-  local n
+  # The loop does not hold the output of `run`, so one left behind is still
+  # counting here. It ends when killed, or at the wall.
+  local n pid
+  pid=$(cat "$KEEPALIVE.pid" 2>/dev/null || true)
+  while [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; do :; done
   n=$(cat "$KEEPALIVE" 2>/dev/null || echo 0)
   [ "$n" -gt 0 ] || {
     echo 'the keep-alive never ran; this test would prove nothing'
