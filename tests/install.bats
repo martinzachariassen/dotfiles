@@ -19,7 +19,14 @@ setup() {
   printf '#!/bin/sh\ncase ${1:-} in -s) echo "${STUB_OS:-Darwin}";; -m) echo "${STUB_ARCH:-arm64}";; esac\n' \
     >"$BIN/uname"
   printf '#!/bin/sh\necho "${STUB_UID:-501}"\n' >"$BIN/id"
-  chmod +x "$BIN/uname" "$BIN/id"
+  printf '#!/bin/sh\necho "${STUB_ARM64:-0}"\n' >"$BIN/sysctl"
+  chmod +x "$BIN/uname" "$BIN/id" "$BIN/sysctl"
+  stub_git_runs
+}
+
+stub_git_runs() {
+  printf '#!/bin/sh\n[ "$1" = --version ] && exit 0\nprintf "%%s\\n" "git $*" >>"%s"\nexit 1\n' \
+    "$TRIPPED" >"$BIN/git"
 }
 
 bootstrap() {
@@ -69,7 +76,7 @@ stub_sleep() {
 }
 
 stub_clt_present() {
-  printf '#!/bin/sh\nexit 0\n' >"$BIN/xcode-select"
+  printf '#!/bin/sh\necho "%s"\n' "$BATS_RUN_TMPDIR/stubs/CommandLineTools" >"$BIN/xcode-select"
   chmod +x "$BIN/xcode-select"
 }
 
@@ -84,7 +91,7 @@ n=0
 [ -f "$DOT_TMP/clt" ] && read n <"$DOT_TMP/clt"
 n=\$((n + 1))
 printf '%s\n' "\$n" >"$DOT_TMP/clt"
-[ "\$n" -gt $1 ] && exit 0
+[ "\$n" -gt $1 ] && { echo "$BATS_RUN_TMPDIR/stubs/CommandLineTools"; exit 0; }
 exit 1
 EOF
   chmod +x "$BIN/xcode-select"
@@ -218,7 +225,8 @@ stub_warm_machine() {
   printf '#!/bin/sh\ncase $1 in --prefix) echo "%s" ;; esac\nexit 0\n' "$BREW_PREFIX" \
     >"$BREW_PREFIX/bin/brew"
   printf '#!/bin/sh\nexit 0\n' >"$BIN/git"
-  chmod +x "$BREW_PREFIX/bin/brew" "$BIN/git"
+  printf '#!/bin/sh\nprintf "HANDOFF %%s\\n" "$*"\n' >"$BREW_PREFIX/bin/bash"
+  chmod +x "$BREW_PREFIX/bin/brew" "$BREW_PREFIX/bin/bash" "$BIN/git"
   ln -sf "$BREW_PREFIX/bin/brew" "$BIN/brew"
 }
 
@@ -243,4 +251,153 @@ stub_warm_machine() {
   [[ $output == *"[5/5]"* ]]
   [[ $output != *"syntax error"* ]]
   [[ $output != *"unbound variable"* ]]
+}
+
+@test "guard: a Rosetta terminal is told apart from an Intel Mac" {
+  bootstrap STUB_ARCH=x86_64 STUB_ARM64=1
+  [[ $output == *"runs under Rosetta"* ]]
+  [[ $output != *"Apple Silicon only"* ]]
+  assert_went_no_further
+}
+
+@test "download: install.sh cut short anywhere runs no command" {
+  local size n out ran=''
+  size=$(wc -c <"$DOT_ROOT/install.sh")
+  rm "$BIN/git"
+  for ((n = 1; n < size - 12; n += 211)); do
+    head -c "$n" "$DOT_ROOT/install.sh" >"$DOT_TMP/cut"
+    # Not `run`: a cut word exits 127, and its warning about that needs fd 3.
+    out=$(env -i PATH="$BIN" HOME="$HOME" DOTFILES_DIR="$DOT_TMP/checkout" \
+      /bin/bash "$DOT_TMP/cut" 2>&1 3>&-) || true
+    if [[ $out == *"==>"* || -e $TRIPPED ]]; then ran+=" $n"; fi
+  done
+  [ -z "$ran" ] || {
+    echo "cut at these bytes it still ran:$ran"
+    return 1
+  }
+}
+
+@test "download: a command that reads stdin does not swallow the rest of the script" {
+  stub_warm_machine
+  printf '#!/bin/sh\ncat >/dev/null\n' >"$BREW_PREFIX/bin/brew"
+  ln -s /bin/cat "$BIN/cat"
+
+  run perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' \
+    env -i PATH="$BIN" HOME="$HOME" DOTFILES_DIR="$DOT_TMP/checkout" \
+    DOTFILES_BREW_PREFIX="$BREW_PREFIX" /bin/bash <"$DOT_ROOT/install.sh"
+  [[ $output == *"[5/5]"* ]]
+}
+
+@test "tools: a path whose tools are gone does not count as installed" {
+  stub_warm_machine
+  stub_sleep
+  printf '#!/bin/sh\n[ "$1" = -p ] && echo "%s"\nexit 0\n' "$DOT_TMP/gone" >"$BIN/xcode-select"
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX"
+  [ "$status" -eq 1 ]
+  [[ $output == *"Installing Xcode Command Line Tools"* ]]
+  [[ $output == *"xcode-select --reset"* ]]
+  [[ $output != *"[2/5]"* ]]
+}
+
+@test "tools: an installer that cannot start says why, and does not wait" {
+  printf '#!/bin/sh\n[ "$1" = -p ] && exit 2\necho "not available from the server" >&2\nexit 1\n' \
+    >"$BIN/xcode-select"
+
+  bootstrap
+  [ "$status" -eq 1 ]
+  [[ $output == *"not available from the server"* ]]
+  assert_went_no_further
+}
+
+@test "tools: a git that does not run stops the run with its reason" {
+  stub_warm_machine
+  printf '#!/bin/sh\necho "You have not agreed to the licence" >&2\nexit 69\n' >"$BIN/git"
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX"
+  [ "$status" -eq 1 ]
+  [[ $output == *"You have not agreed"* ]]
+  [[ $output == *"xcodebuild -license"* ]]
+  [[ $output != *"[2/5]"* ]]
+}
+
+@test "homebrew: a refused sudo says what is needed, and downloads nothing to run" {
+  stub_clt_present
+  stub_cold_homebrew
+  printf '#!/bin/sh\nexit 1\n' >"$BIN/sudo"
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX"
+  [ "$status" -eq 1 ]
+  [[ $output == *"administrator account"* ]]
+  [[ $output != *"installer NONINTERACTIVE"* ]]
+}
+
+@test "homebrew: an installer that fails is named" {
+  stub_clt_present
+  stub_cold_homebrew
+  stub_sleep
+  printf '#!/bin/sh\necho "exit 4"\n' >"$BIN/curl"
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX"
+  [ "$status" -eq 1 ]
+  [[ $output == *"Homebrew's installer failed"* ]]
+}
+
+@test "homebrew: the keep-alive leaves nothing holding the output open" {
+  stub_clt_present
+  stub_cold_homebrew
+  printf '#!/bin/sh\nexit 0\n' >"$BIN/sudo"
+  # The installer waits on the fifo, so the run cannot end before sleep has looked.
+  cat >"$BIN/sleep" <<EOF
+#!/bin/sh
+seen=free
+[ -p /dev/stdout ] && seen=held
+echo "\$seen" >"$DOT_TMP/stdout-is"
+echo go 1<>"$KEEPALIVE.go"
+exec /bin/sleep 1
+EOF
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX"
+  [ "$(cat "$DOT_TMP/stdout-is")" = free ]
+}
+
+@test "homebrew: a brew that does not run stops the run" {
+  stub_warm_machine
+  printf '#!/bin/sh\necho "brew.sh: Permission denied" >&2\nexit 126\n' >"$BREW_PREFIX/bin/brew"
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX"
+  [ "$status" -eq 1 ]
+  [[ $output == *"does not run"* ]]
+  [[ $output != *"[3/5]"* ]]
+}
+
+@test "bash 5: a failed install says to re-run" {
+  stub_warm_machine
+  printf '#!/bin/sh\ncase $1 in list | install) exit 1 ;; esac\n' >"$BREW_PREFIX/bin/brew"
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX"
+  [ "$status" -eq 1 ]
+  [[ $output == *"could not install bash"* ]]
+  [[ $output != *"[4/5]"* ]]
+}
+
+@test "bash 5: installed but not linked is told apart from missing" {
+  stub_warm_machine
+  rm "$BREW_PREFIX/bin/bash"
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX"
+  [ "$status" -eq 1 ]
+  [[ $output == *"brew link bash"* ]]
+  [[ $output != *"[4/5]"* ]]
+}
+
+@test "clone: a failure names the repo and says to re-run" {
+  stub_warm_machine
+  rm -r "$DOT_TMP/checkout"
+  ln -s /usr/bin/dirname /bin/mkdir "$BIN/"
+  printf '#!/bin/sh\n[ "$1" = clone ] && exit 128\nexit 0\n' >"$BIN/git"
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX" DOTFILES_REPO=https://example.invalid/x.git
+  [ "$status" -eq 1 ]
+  [[ $output == *"Could not clone https://example.invalid/x.git"* ]]
 }

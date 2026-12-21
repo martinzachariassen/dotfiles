@@ -1202,6 +1202,15 @@ The repo targets one kind of machine: an Apple Silicon Mac, as your own user.
 Run it again without `sudo`.
 
 ```
+This terminal runs under Rosetta, so this Mac looks like an Intel one.
+  Turn off "Open using Rosetta" for it, or run: arch -arm64 /bin/bash
+  Then re-run this script.
+```
+
+The Mac is fine, the terminal app is not. The setting is in Finder, under Get
+Info on the app.
+
+```
 Warning: macOS <version> is older than 14.
   Homebrew has no prebuilt bottles for it, so every package compiles
   from source. Expect hours, and expect some of it to fail.
@@ -1223,21 +1232,62 @@ clone is the preview.
 ```
 Could not download the Homebrew installer.
   Check the network, then re-run this script.
+Homebrew needs your password, and an administrator account.
+  Nothing was installed by this step; re-run this script to try again.
+Homebrew's installer failed.
+  Read its output above, then re-run this script.
 Homebrew's installer finished, but /opt/homebrew/bin/brew is not there.
   Read its output above, then re-run this script.
 ```
 
 Step 2 could not install Homebrew. The first is `curl` failing before it asked
-for your password. The second is the installer exiting without the `brew` that
-every later step needs; its own error is above.
+for your password. The second is `sudo` refusing: a wrong password, or an
+account that is not an administrator. The last two are Homebrew's own installer
+failing, or exiting without the `brew` that every later step needs.
 
 ```
+/opt/homebrew/bin/brew is there, but does not run.
+  Fix what it says above, then re-run this script.
+Homebrew could not install bash.
+  Read its output above, then re-run this script.
+bash 5 is installed, but /opt/homebrew/bin/bash is not there.
+  Link it with: brew link bash
+  Then re-run this script.
+```
+
+Homebrew is installed but broken, or belongs to another user on this Mac.
+`brew doctor` names most causes.
+
+```
+Could not start the Command Line Tools installer:
+  <what xcode-select said>
+  Look in System Settings > General > Software Update, or point back to
+  the default tools with: sudo xcode-select --reset
+  Then re-run this script.
 Timed out waiting for Command Line Tools.
-Finish the dialog, then re-run this script.
+  Finish the dialog, then re-run this script. If it has finished, run
+  this first: sudo xcode-select --reset
 ```
 
-The Command Line Tools dialog was still open after 30 minutes. Click Install,
-wait for it to finish, then run the installer again.
+The tools are missing, or `xcode-select` points at a folder a macOS upgrade
+removed. In the second case the dialog was still open after 30 minutes, or the
+tools were installed somewhere `xcode-select` does not look.
+
+```
+The Command Line Tools are installed, but git does not run:
+  <what git said>
+  If it is the licence, accept it with: sudo xcodebuild -license
+  Then re-run this script.
+```
+
+Usually Xcode's licence, which has to be accepted again after an update.
+
+```
+Could not clone <repo>.
+  Read git's output above, then re-run this script.
+```
+
+The network, or a `DOTFILES_REPO` that does not exist.
 
 ```
 <checkout> has uncommitted changes, so it cannot be updated.
