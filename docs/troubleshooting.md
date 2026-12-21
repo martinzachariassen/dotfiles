@@ -127,7 +127,7 @@ after fixing the cause, re-running the same command is safe.
 There is no `config.toml`. `dot config --init` runs the wizard and writes it.
 `dot apply` runs the wizard by itself, except in two cases: a dry run prints
 the line above, and a run with no terminal prints
-`There is no config yet, and no terminal to ask`.
+`There is no config yet, and no terminal to ask`, as does `dot config --init`.
 
 ```
 ✗ The config already exists
@@ -161,13 +161,21 @@ verb. `dot config --init` stops before it gets there, so seeing this one means
 a config appeared while the picker was open. Nothing was written over it.
 
 ```
-✗ fzf is missing -- phase 1 did not complete
-    next         check the brew output above
+✗ fzf is missing, and the wizard needs it
+    next         brew install fzf
+✗ dasel is missing, and the wizard needs it
+    next         brew install dasel
 ```
 
-The wizard is an `fzf` picker, and `fzf` comes from `core/Brewfile`, which
-did not install. `dot config --init` prints `fzf is missing` with
-`next  dot apply` for the same cause.
+The wizard is an `fzf` picker and reads the profiles with `dasel`. Both come
+from `core/Brewfile`, so a core package did not install.
+
+```
+✗ fzf failed, so nothing was asked -- its reason is above
+```
+
+`fzf` started and stopped with an error, which it prints itself. Nothing was
+written. Run it by hand, `printf 'a\nb\n' | fzf`, to see it alone.
 
 ```
 ✗ Homebrew is not installed

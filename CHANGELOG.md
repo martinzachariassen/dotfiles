@@ -23,6 +23,10 @@ All notable changes to this repo. The format follows
 - The wizard writes `config.toml` whole or not at all, checks that it can be
   written before the first question, and an empty or old config is met with
   advice that works.
+- The wizard no longer installs the module under the cursor when none is
+  selected, no longer takes an Enter typed while GitHub was asked as the final
+  yes, ignores your own `FZF_DEFAULT_OPTS`, and tells an `fzf` that failed from
+  a cancel. `dot config --init` refuses without a terminal or `dasel`.
 
 ## [1.0.0] - 2026-12-18
 
