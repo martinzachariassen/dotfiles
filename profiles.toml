@@ -1,4 +1,4 @@
 [profiles]
 personal = ["git", "ssh", "zsh", "dev-cli", "apps", "cmux", "containers", "macos-defaults", "claude-code", "ios", "dotfiles-dev"]
 work = ["git", "ssh", "zsh", "dev-cli", "apps", "cmux", "containers", "macos-defaults", "work-apps", "dotfiles-dev"]
-minimal = ["git", "ssh", "zsh"]
+minimal = ["git", "zsh"]
