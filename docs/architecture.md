@@ -386,7 +386,8 @@ of the same width. `dot --help` lists all of these, with the enabled modules.
 One more is left out of it: `DOT_COLOR=1` or `DOT_COLOR=0` forces colour on or
 off, over both `NO_COLOR` and the check for a terminal. Without it, colour is
 on only when stdout is a terminal, `TERM` is not `dumb` and `NO_COLOR` is
-unset. `DOT_COLUMNS` is read as a decimal width and clamped to 40..100; a
+unset. The width is the terminal's own, or 80 when stdout is not one.
+`DOT_COLUMNS` overrides it with a decimal width. Both are clamped to 40..100; a
 heading too long for it shortens its note, then its title.
 
 ## Records

@@ -31,6 +31,8 @@ All notable changes to this repo. The format follows
   GitHub does not answer, keeps your name when only the signing keys fail, and
   asks again at an answer that is neither yes nor no.
 - An ECDSA or `sk-` signing key no longer makes every commit fail.
+- Output is laid out for the terminal's own width, up to 100 columns, instead of
+  always 80.
 
 ### Changed
 

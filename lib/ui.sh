@@ -56,8 +56,12 @@ if [[ -n ${DOT_COLUMNS:-} ]]; then
   __UI_COLS=$DOT_COLUMNS
 elif [[ -n ${COLUMNS:-} ]]; then
   __UI_COLS=$COLUMNS
+elif [[ -t 1 ]]; then
+  # Inside `$(...)` stdout is a pipe, and tput measures stderr instead. With that
+  # sent to /dev/null too it answers 80 in every terminal.
+  __UI_COLS=$({ tput cols 2>/dev/tty; } 2>/dev/null) || __UI_COLS=80
 else
-  __UI_COLS=$(tput cols 2>/dev/null) || __UI_COLS=80
+  __UI_COLS=80
 fi
 [[ $__UI_COLS =~ ^[0-9]{1,4}$ ]] || __UI_COLS=80
 __UI_COLS=$((10#$__UI_COLS))
