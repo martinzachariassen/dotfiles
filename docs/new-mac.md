@@ -46,9 +46,10 @@ does not manage.
 Follow the [quick start](../README.md#quick-start): one `curl | bash`, the
 wizard (unless a config is already in place), then the first `dot apply` runs
 on its own. The wizard asks for your GitHub username and takes the signing key
-from the keys registered there as *signing* keys; see
-[identity](configuration.md#identity). Then open a new terminal
-window, so the shell picks up `~/.local/bin` and the `dot` shim.
+from the keys registered there as *signing* keys. Answer yes when it asks
+whether the key is in 1Password; see [identity](configuration.md#identity).
+Then open a new terminal window, so the shell picks up `~/.local/bin` and the
+`dot` shim.
 
 ## The manual steps
 

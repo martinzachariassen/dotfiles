@@ -93,6 +93,10 @@ and writes an empty list. There is no "custom" profile — hand-assembling a
 module list is what the config file is for. Profiles are a first-run
 convenience only; `dot apply` never reads `profiles.toml`.
 
+`minimal` leaves out [`ssh`](../modules/ssh/README.md), which points every host
+at 1Password's agent and does nothing useful without it. Tick it in the picker,
+or run `dot add ssh` later.
+
 ## Identity
 
 The repo holds no identity. The wizard asks for a **GitHub username** and reads
@@ -102,11 +106,17 @@ the rest from GitHub's public API, without signing in:
 |---|---|
 | `[user] name` | the profile's name, or the username when the profile has none |
 | `[user] email` | `<id>+<username>@users.noreply.github.com` |
-| `[settings.git] signingkey` | the account's SSH *signing* keys; with several, you pick one |
+| `[settings.git] signingkey` | the account's SSH *signing* keys; with several, you pick one, and you confirm that it is in 1Password |
 
 The wizard shows the name and email it found and asks whether it is you; no, an
 unknown username, an organisation, or no usable answer from GitHub all ask for
 the username again. A blank answer writes no identity.
+
+When it found a signing key, it then asks whether that key is in 1Password.
+GitHub cannot say where the private half lives, and
+[`git` signs through 1Password](../modules/git/README.md#commit-signing-all-three-keys-or-none),
+so with the key anywhere else every commit would fail. No leaves signing off
+and keeps the name and email.
 
 Only `ssh-ed25519` and `ssh-rsa` keys are offered: git takes the other types
 for the path of a key file. With several, the picker shows each key's title and

@@ -264,6 +264,12 @@ __wizard_identity() {
       esac
       if [[ $state != ok ]]; then
         dim 'to sign later: dot config, set signingkey under [settings.git], then dot apply'
+      elif [[ -n $__WIZARD_KEY ]]; then
+        say signing "$(__wizard_key_short "$__WIZARD_KEY")"
+        dim 'Signing goes through 1Password. If the key is not in it, every commit fails.'
+        if ! __wizard_yes 'Is this key in 1Password, and should it sign your commits?'; then
+          __WIZARD_KEY=''
+        fi
       fi
       return 0
     else
