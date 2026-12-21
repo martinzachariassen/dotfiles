@@ -103,7 +103,8 @@ nothing can sign with is no use — and only when `signingkey` holds a **literal
 public key**. Git also accepts a *path* there, and a path copied into this file
 produces something `ssh-keygen` refuses to read, which git reports as a failed
 verification rather than as the bad config it is. That case warns and leaves
-signing alone.
+signing alone. An `ecdsa-` or `sk-` key is the other way round: git takes the key
+itself for a path, every commit would fail, so signing stays off with a warning.
 
 `tests/git.bats` signs a payload with a real key and verifies it against the
 generated file, then does it again with a *different* key and requires that to
@@ -149,7 +150,7 @@ signingkey = "ssh-ed25519 AAAA..."   # the PUBLIC half; omit to disable signing
 
 | Key | Default | Notes |
 | --- | --- | --- |
-| `signingkey` | empty: signing off | a path rather than a literal key signs but cannot verify, and warns |
+| `signingkey` | empty: signing off | a path rather than a literal key signs but cannot verify, and warns; an `ecdsa-` or `sk-` key turns signing off, and warns |
 | `[user] name`, `email` | none | either one empty: no `config.local` is written, and apply warns |
 
 `[user]` is the shared table, read with `cfg_get` — the one exception to a hook

@@ -498,3 +498,21 @@ gitcfg() { git config --file "$DEST" --get "$1"; }
   [[ $output == *"remove"* ]]
   [ "$(home_snapshot)" = "$before" ]
 }
+
+@test "signing: a key type git takes for a path never turns signing on" {
+  local key
+  for key in 'ecdsa-sha2-nistp256 AAAA' 'sk-ssh-ed25519@openssh.com AAAA'; do
+    rm -f "$DOT_CONFIG"
+    with_config 'Ada' 'ada@example.com' "$key"
+    apply
+    [ "$status" -eq "$DOT_STATUS_WARN" ]
+    [[ $output == *"cannot sign with a ${key%% *} key"* ]]
+    [ "$(gitcfg user.name)" = Ada ]
+    run gitcfg commit.gpgsign
+    [ -z "$output" ]
+    doctor
+    [ "$status" -eq "$DOT_STATUS_WARN" ]
+    [[ $output == *"cannot sign with a ${key%% *} key"* ]]
+    [[ $output != *"1Password"* ]]
+  done
+}

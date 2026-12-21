@@ -161,6 +161,16 @@ verb. `dot config --init` stops before it gets there, so seeing this one means
 a config appeared while the picker was open. Nothing was written over it.
 
 ```
+Cancelled -- no config was written.
+  next         dot config --init
+```
+
+You answered no, or pressed Esc or Ctrl-C in a picker. Nothing was written, and
+the exit status is `1`, so a script does not take it for an install. The
+command to start again is printed with its full path while `dot` is not on
+`PATH`.
+
+```
 ✗ fzf is missing, and the wizard needs it
     next         brew install fzf
 ✗ dasel is missing, and the wizard needs it
@@ -913,15 +923,23 @@ The module's `min-release-age` line is still in it. Fix the permissions
 From the wizard:
 
 ```
-▲ wizard       no usable answer from GitHub -- identity left empty
-  fill in [user] by hand afterwards: dot config
+No usable answer from GitHub. Try again, or leave it blank for no identity.
 ```
 
-The username lookup timed out, was refused (GitHub's API refuses when its
-rate limit is spent), or got an answer that was not a user record or a list of
-signing keys. The
-config is written without an identity; fill in `[user]` and
-`[settings.git] signingkey` with `dot config`, then `dot apply`. See
+The lookup timed out, was refused (GitHub's API refuses when its rate limit is
+spent), or got an answer that was not a user record. The wizard asks again. A
+blank answer writes the config without an identity; fill in `[user]` with
+`dot config` later, then `dot apply`.
+
+```
+▲ wizard       GitHub did not list your signing keys -- commits will not be signed
+▲ wizard       none of your signing keys on GitHub is an ssh-ed25519 or ssh-rsa key -- commits will not be signed
+  to sign later: dot config, set signingkey under [settings.git], then dot apply
+```
+
+Your name and email are kept. The first is a failed request for the key list
+alone. The second is an account that holds only ECDSA or hardware (`sk-`)
+keys, which git cannot sign with here. See
 [identity](configuration.md#identity).
 
 ```
@@ -954,6 +972,15 @@ The module's Brewfile installs 1Password before this hook runs, so this means
 then `dot apply`. Until then `dot doctor` says
 `signingkey is set but signing is off -- 1Password was not installed when this was written`.
 See [commit signing](../modules/git/README.md#commit-signing-all-three-keys-or-none).
+
+```
+▲ git          commit signing off -- git cannot sign with a <type> key written like this
+  use an ssh-ed25519 or ssh-rsa key as signingkey in config.toml
+```
+
+Git reads `signingkey` as a key only when it starts with `ssh-`, and takes an
+`ecdsa-` or `sk-` key for the path of a file. Signing with one would fail every
+commit, so it stays off. `dot doctor` prints the same line.
 
 ```
 ▲ git          signature verification off -- signingkey is not a literal public key

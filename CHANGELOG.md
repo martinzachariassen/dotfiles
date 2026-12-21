@@ -27,6 +27,14 @@ All notable changes to this repo. The format follows
   selected, no longer takes an Enter typed while GitHub was asked as the final
   yes, ignores your own `FZF_DEFAULT_OPTS`, and tells an `fzf` that failed from
   a cancel. `dot config --init` refuses without a terminal or `dasel`.
+- The wizard asks whether the GitHub user it found is you, tries again when
+  GitHub does not answer, keeps your name when only the signing keys fail, and
+  asks again at an answer that is neither yes nor no.
+- An ECDSA or `sk-` signing key no longer makes every commit fail.
+
+### Changed
+
+- A cancelled wizard exits 1 instead of 0, and names the command to start again.
 
 ## [1.0.0] - 2026-12-18
 

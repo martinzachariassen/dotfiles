@@ -222,7 +222,7 @@ cmd_apply() {
         config "${DOT_CONFIG/#$HOME/\~}" next 'dot config --init'
     fi
     wizard_require
-    wizard_run
+    wizard_run apply
   fi
 
   if ! cfg_readable; then

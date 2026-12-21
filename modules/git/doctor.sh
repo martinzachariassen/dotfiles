@@ -26,6 +26,9 @@ fi
 
 if [[ -z $signingkey ]]; then
   dim git 'commit signing off -- no signingkey in config.toml'
+elif [[ $signingkey == ecdsa-*' '* || $signingkey == sk-*' '* ]]; then
+  warn git "commit signing off -- git cannot sign with a ${signingkey%% *} key written like this"
+  dim 'use an ssh-ed25519 or ssh-rsa key as signingkey in config.toml'
 else
   if grep -q '^\[commit\]' "$dest"; then
     ok git 'commit signing configured'
@@ -42,7 +45,7 @@ fi
 allow=$(git config --file "$dest" --get gpg.ssh.allowedSignersFile 2>/dev/null || true)
 if [[ -n $signingkey ]] && grep -q '^\[commit\]' "$dest"; then
   if [[ -z $allow ]]; then
-    if [[ $signingkey == ssh-*' '* || $signingkey == sk-*' '* ]]; then
+    if [[ $signingkey == ssh-*' '* ]]; then
       warn git 'signing is on but nothing verifies it -- run: dot apply'
       dim 'git log --show-signature answers "No signature" for your own commits'
     else

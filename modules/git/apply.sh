@@ -28,7 +28,12 @@ if [[ -e $dest || -L $dest ]] &&
 fi
 
 sign=0
-if [[ -n $signingkey ]]; then
+if [[ $signingkey == ecdsa-*' '* || $signingkey == sk-*' '* ]]; then
+  # Git reads only `ssh-...` as a key and takes these for a path to one, so every
+  # commit would fail.
+  warn git "commit signing off -- git cannot sign with a ${signingkey%% *} key written like this"
+  dim 'use an ssh-ed25519 or ssh-rsa key as signingkey in config.toml'
+elif [[ -n $signingkey ]]; then
   # `gpgsign = true` with no reachable signer aborts every commit.
   if [[ -x $opsign ]]; then
     sign=1
@@ -41,7 +46,7 @@ verify=0
 if ((sign)); then
   # allowed_signers needs a literal key; a path there makes ssh-keygen refuse the
   # file, which git reports as a failed verification.
-  if [[ $signingkey == ssh-*' '* || $signingkey == sk-*' '* ]]; then
+  if [[ $signingkey == ssh-*' '* ]]; then
     verify=1
   else
     warn git 'signature verification off -- signingkey is not a literal public key'
