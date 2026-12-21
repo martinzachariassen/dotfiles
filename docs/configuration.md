@@ -93,6 +93,10 @@ and writes an empty list. There is no "custom" profile — hand-assembling a
 module list is what the config file is for. Profiles are a first-run
 convenience only; `dot apply` never reads `profiles.toml`.
 
+`minimal` leaves out [`ssh`](../modules/ssh/README.md), which points every host
+at 1Password's agent and does nothing useful without it. Tick it in the picker,
+or run `dot add ssh` later.
+
 ## Identity
 
 The repo holds no identity. The wizard asks for a **GitHub username** and reads
