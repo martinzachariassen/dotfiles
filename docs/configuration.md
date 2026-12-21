@@ -104,11 +104,15 @@ the rest from GitHub's public API, without signing in:
 | `[user] email` | `<id>+<username>@users.noreply.github.com` |
 | `[settings.git] signingkey` | the account's SSH *signing* keys; with several, you pick one |
 
-The review step shows all three before anything is written, and says
-`signing none` when there is no key, including after Esc in the key picker. A
-blank answer writes no identity, and an unknown username is asked again. If
-GitHub gives no usable answer, the wizard warns and leaves the identity empty,
-to be filled in by hand with `dot config`. A key registered on GitHub only as
+The wizard shows the name and email it found and asks whether it is you; no, an
+unknown username, an organisation, or no usable answer from GitHub all ask for
+the username again. A blank answer writes no identity.
+
+Only `ssh-ed25519` and `ssh-rsa` keys are offered: git takes the other types
+for the path of a key file. With several, the picker shows each key's title and
+last characters, and a `none` row. The review says `signing none` when there is
+no key. When only the key list cannot be read, the name and email are kept and
+the wizard warns that commits will not be signed. A key registered on GitHub only as
 an *authentication* key is not found: add it as a signing key there too, or
 leave signing off. Control characters in a name become spaces.
 

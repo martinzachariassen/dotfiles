@@ -3,8 +3,12 @@
 DOT_PROFILES="$DOT_ROOT/profiles.toml"
 
 __wizard_cancel() {
+  local dot=dot
   say 'Cancelled -- no config was written.'
-  exit 0
+  # The shim is not there yet on a first run, nor on this shell's PATH.
+  if ! command -v dot >/dev/null 2>&1; then dot=$(printf '%q' "$DOT_ROOT/bin/dot"); fi
+  dim next "$dot ${__WIZARD_VERB:-config --init}"
+  exit 1
 }
 
 __wizard_fzf_opts() {
@@ -160,8 +164,18 @@ __wizard_login_ok() {
   [[ $1 =~ ^[A-Za-z0-9-]{1,39}$ ]]
 }
 
+# Every key of one type starts alike, so the end is what tells two apart.
+__wizard_key_short() {
+  local type=${1%% *} body=${1#* }
+  body=${body%% *}
+  if ((${#body} > 12)); then body=...${body: -12}; fi
+  printf '%s %s\n' "$type" "$body"
+}
+
+# Prints name, email, what became of the signing key, and the key. Returns 1
+# for no such user, 2 for no usable answer, 3 for an organisation, 4 for a cancel.
 wizard_github() {
-  local login=$1 user keys id name list titles key status=0
+  local login=$1 user keys id name type list titles row rows='' state=ok key=''
   local -a opts
   __wizard_login_ok "$login" || return 1
 
@@ -170,53 +184,109 @@ wizard_github() {
   login=$(__wizard_json "$user" 'login') || return 2
   if [[ ! $id =~ ^[0-9]+$ ]] || ! __wizard_login_ok "$login"; then return 2; fi
   name=$(__wizard_json "$user" 'name') || return 2
+  type=$(__wizard_json "$user" 'type') || type=''
+  [[ $type != Organization ]] || return 3
 
-  keys=$(__wizard_fetch "https://api.github.com/users/$login/ssh_signing_keys") || status=$?
-  ((status == 0)) || return 2
-  list=$(__wizard_json_list "$keys" 'map(key)') || return 2
-  titles=$(__wizard_json_list "$keys" 'map(title)') || titles=$list
-  keys=$(paste <(printf '%s\n' "$titles") <(printf '%s\n' "$list") | grep $'\t.' || true)
-  if (($(grep -c . <<<"$keys") > 1)); then
-    mapfile -t opts < <(__wizard_fzf_opts)
-    keys=$(__wizard_fzf "${opts[@]}" --delimiter=$'\t' --with-nth=1 --prompt='Signing key > ' \
-      --header='Several signing keys on GitHub. Pick the one this Mac signs with. Esc = none.' \
-      <<<"$keys") || return 2
+  if keys=$(__wizard_fetch "https://api.github.com/users/$login/ssh_signing_keys?per_page=100") &&
+    list=$(__wizard_json_list "$keys" 'map(key)'); then
+    titles=$(__wizard_json_list "$keys" 'map(title)') || titles=$list
+    keys=$(paste <(printf '%s\n' "$titles") <(printf '%s\n' "$list") | grep $'\t.' || true)
+    # Git takes any other type for the path of a key file, and every commit fails.
+    list=$(grep $'\tssh-' <<<"$keys" || true)
+    if [[ -n $keys && -z $list ]]; then state=unusable; fi
+    key=${list#*$'\t'}
+  else
+    state=failed list=''
   fi
-  key=${keys#*$'\t'}
 
-  printf '%s\t%s\t%s\n' "${name:-$login}" "$id+$login@users.noreply.github.com" "$key"
+  if (($(grep -c . <<<"$list") > 1)); then
+    mapfile -t opts < <(__wizard_fzf_opts)
+    while IFS= read -r row; do
+      key=${row#*$'\t'}
+      rows+="${row%%$'\t'*}  $(__wizard_key_short "$key")"$'\t'"$key"$'\n'
+    done <<<"$list"
+    row=$(__wizard_fzf "${opts[@]}" --delimiter=$'\t' --with-nth=1 --prompt='Signing key > ' \
+      --header='Several signing keys on GitHub. Pick the one this Mac signs with.' \
+      <<<"${rows}none -- do not sign commits"$'\t') || return 2
+    [[ -n $row ]] || return 4
+    key=${row#*$'\t'}
+  fi
+
+  printf '%s\t%s\t%s\t%s\n' "${name:-$login}" "$id+$login@users.noreply.github.com" "$state" "$key"
+}
+
+# Asks until the answer is one, so a slip of the finger throws nothing away.
+__wizard_yes() {
+  local reply
+  while :; do
+    # A line of output, not a read prompt, and an Enter typed while GitHub was
+    # asked must not answer it.
+    say "$1 [Y/n]"
+    if [[ -t 0 ]]; then
+      while read -r -t 0.01 _; do :; done
+    fi
+    # A bare read trips errexit on Ctrl-D, and falling through would read
+    # end-of-input as yes.
+    read -r reply || __wizard_cancel
+    reply=${reply//[[:space:]]/}
+    case ${reply,,} in
+      '' | y | yes) return 0 ;;
+      n | no) return 1 ;;
+      *) say 'Answer y or n.' ;;
+    esac
+  done
 }
 
 __wizard_identity() {
-  local login found
+  local login found state
   __WIZARD_NAME='' __WIZARD_EMAIL='' __WIZARD_KEY=''
   while :; do
     say 'GitHub username (blank = no identity):'
     read -r login || __wizard_cancel
     login=${login//[[:space:]]/}
     login=${login#@}
-    [[ -z $login ]] && return 0
-    say 'Asking GitHub...'
+    if [[ -z $login ]]; then
+      dim 'No identity. To add one later: dot config, fill in [user], then dot apply'
+      return 0
+    fi
     if ! __wizard_login_ok "$login"; then
       say "'$login' is not a GitHub username. Try again."
-    elif found=$(wizard_github "$login"); then
-      IFS=$'\t' read -r __WIZARD_NAME __WIZARD_EMAIL __WIZARD_KEY <<<"$found"
+      continue
+    fi
+    say 'Asking GitHub...'
+    if found=$(wizard_github "$login"); then
+      IFS=$'\t' read -r __WIZARD_NAME __WIZARD_EMAIL state __WIZARD_KEY <<<"$found"
+      say found "$__WIZARD_NAME <$__WIZARD_EMAIL>"
+      if ! __wizard_yes 'Is this you?'; then
+        __WIZARD_NAME='' __WIZARD_EMAIL='' __WIZARD_KEY=''
+        continue
+      fi
+      case $state in
+        failed) warn wizard 'GitHub did not list your signing keys -- commits will not be signed' ;;
+        unusable) warn wizard 'none of your signing keys on GitHub is an ssh-ed25519 or ssh-rsa key -- commits will not be signed' ;;
+      esac
+      if [[ $state != ok ]]; then
+        dim 'to sign later: dot config, set signingkey under [settings.git], then dot apply'
+      fi
       return 0
     else
       case $? in
         1) say "No GitHub user named '$login'. Try again." ;;
+        3) say "'$login' is an organisation, not a person. Try again." ;;
+        4) __wizard_cancel ;;
         *)
-          warn wizard 'no usable answer from GitHub -- identity left empty'
-          dim 'fill in [user] by hand afterwards: dot config'
-          return 0
+          say 'No usable answer from GitHub. Try again, or leave it blank for no identity.'
+          dim 'It refuses for up to an hour after too many lookups from one network.'
           ;;
       esac
     fi
   done
 }
 
+# Under `dot apply` the answer also starts the install, so the question says so.
 wizard_run() {
-  local profiles profile modules name email signingkey reply packages files problem
+  __WIZARD_VERB=${1:-config --init}
+  local profiles profile modules name email signingkey packages files problem
   local -a opts
   mapfile -t opts < <(__wizard_fzf_opts)
 
@@ -261,26 +331,22 @@ wizard_run() {
   fi
   say identity "${name:-(unset)} <${email:-(unset)}>"
   if [[ -n $signingkey ]]; then
-    say signing "${signingkey:0:36}..."
+    say signing "$(__wizard_key_short "$signingkey")"
   else
     say signing 'none -- commits will not be signed'
   fi
   say config "${DOT_CONFIG/#$HOME/\~}"
-  dim 'Nothing has been written yet. `dot apply` is what installs and links.'
-
   printf '\n'
-  say 'Write this config? [Y/n]'
-  # An Enter typed while GitHub was asked would answer this with yes.
-  if [[ -t 0 ]]; then
-    while read -r -t 0.01 _; do :; done
+  if [[ $__WIZARD_VERB == apply ]]; then
+    dim 'Nothing has been written yet. Yes also installs the packages and links the files.'
+    __wizard_yes 'Write this config and apply it now?' || __wizard_cancel
+  else
+    dim 'Nothing has been written yet. `dot apply` is what installs and links.'
+    __wizard_yes 'Write this config?' || __wizard_cancel
   fi
-  # A bare read trips errexit on Ctrl-D, and falling through would read
-  # end-of-input as yes.
-  read -r reply || __wizard_cancel
-  [[ ${reply:-y} == [Yy]* ]] || __wizard_cancel
 
   config_generate "$name" "$email" "$modules" "$signingkey" || exit 1
-  if [[ -n $modules ]]; then
+  if [[ -n $modules || $__WIZARD_VERB == apply ]]; then
     dim 'Edit it any time with `dot config`.'
   else
     dim "Add modules to ${DOT_CONFIG/#$HOME/\~}, then run: dot apply"

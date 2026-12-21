@@ -15,6 +15,7 @@ fake_github() {
 #!/usr/bin/env bash
 for url; do :; done
 printf '%s\\n' "\$url" >>"$DOT_TMP/curl-calls"
+url=\${url%%\?*}
 file="$DOT_TMP/github/\${url#https://api.github.com/}.json"
 if [[ -f \$file ]]; then cat "\$file"; printf '\\n200'; else printf '{}\\n404'; fi
 EOF
@@ -184,7 +185,7 @@ github_user() {
     wizard_run < <(printf "\\n")
     echo REACHED-THE-END
   '
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 1 ]
   [[ $output == *"Cancelled"* ]]
   [[ $output != *"REACHED-THE-END"* ]]
   [ ! -f "$DOT_CONFIG" ]
@@ -213,7 +214,7 @@ EOF
 @test "identity: a GitHub username yields the name, the noreply email and the signing key" {
   github_user ada '"Ada Lovelace"' '[{"title": "laptop", "key": "ssh-ed25519 AAAAKEY"}]'
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'ada\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\n')
   [ "$status" -eq 0 ]
   [ "$(cfg_get 'user.name')" = "Ada Lovelace" ]
   [ "$(cfg_get 'user.email')" = "42+ada@users.noreply.github.com" ]
@@ -228,7 +229,7 @@ EOF
 @test "identity: a profile with no name falls back to the login" {
   github_user ada null
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'ada\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\n')
   [ "$status" -eq 0 ]
   [ "$(cfg_get 'user.name')" = "ada" ]
 }
@@ -236,7 +237,7 @@ EOF
 @test "identity: no signing key on GitHub leaves signing off" {
   github_user ada '"Ada"'
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'ada\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\n')
   [ "$status" -eq 0 ]
   [ -z "$(cfg_get 'settings["git"].signingkey')" ]
   grep -q '# signingkey = "ssh-ed25519 AAAA\.\.\."' "$DOT_CONFIG"
@@ -248,7 +249,7 @@ EOF
   fzf() {
     if [[ $* == *Signing* ]]; then grep '^desk top'; else printf 'none\n'; fi
   }
-  run wizard_run < <(printf 'ada\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\n')
   [ "$status" -eq 0 ]
   [ "$(cfg_get 'settings["git"].signingkey')" = "ssh-ed25519 AAAATWO" ]
 }
@@ -266,17 +267,17 @@ EOF
 @test "identity: an unknown user is asked for again" {
   github_user ada '"Ada"'
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'nobody\nada\ny\n')
+  run wizard_run < <(printf 'nobody\nada\ny\ny\n')
   [ "$status" -eq 0 ]
   [[ $output == *"No GitHub user named 'nobody'"* ]]
   [ "$(cfg_get 'user.name')" = "Ada" ]
 }
 
-@test "identity: GitHub out of reach leaves the identity empty and warns, never guesses" {
+@test "identity: GitHub out of reach asks again, and a blank answer goes on without one" {
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'ada\ny\n')
+  run wizard_run < <(printf 'ada\n\ny\n')
   [ "$status" -eq 0 ]
-  [[ $output == *"no usable answer from GitHub"* ]]
+  [[ $output == *"No usable answer from GitHub"* ]]
   [ -z "$(cfg_get 'user.name')" ]
   [ -z "$(cfg_get 'user.email')" ]
   [ -z "$(cfg_get 'settings["git"].signingkey')" ]
@@ -303,7 +304,7 @@ EOF
 @test "identity: a name beyond ASCII reaches config.toml as itself" {
   github_user ada '"Åse Ø 😀"'
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'ada\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\n')
   [ "$status" -eq 0 ]
   grep -qxF 'name  = "Åse Ø 😀"' "$DOT_CONFIG"
   [ "$(cfg_get 'user.name')" = "Åse Ø 😀" ]
@@ -312,7 +313,7 @@ EOF
 @test "identity: quotes, backslash and # in a name survive the round trip" {
   github_user ada '"A \"Q\" O'"'"'N \\ #1;"'
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'ada\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\n')
   [ "$status" -eq 0 ]
   [ "$(cfg_get 'user.name')" = "A \"Q\" O'N \\ #1;" ]
 }
@@ -320,7 +321,7 @@ EOF
 @test "identity: a control character in a name becomes a space and costs nothing else" {
   github_user ada '"Ada\nLove\tlace"' '[{"title": "t", "key": "ssh-ed25519 AAAAKEY"}]'
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'ada\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\n')
   [ "$status" -eq 0 ]
   [ "$(cfg_get 'user.name')" = "Ada Love lace" ]
   [ "$(cfg_get 'user.email')" = "42+ada@users.noreply.github.com" ]
@@ -337,7 +338,7 @@ EOF
 @test "identity: a newline in a key title keeps each title with its own key" {
   github_user ada '"A"' \
     '[{"title": "a\nb", "key": "ssh-ed25519 AAAAONE"}, {"title": "c", "key": "ssh-ed25519 AAAATWO"}]'
-  fzf() { grep $'^c\t'; }
+  fzf() { grep '^c '; }
   run wizard_github ada
   [ "$status" -eq 0 ]
   [ "${output##*$'\t'}" = "ssh-ed25519 AAAATWO" ]
@@ -351,18 +352,71 @@ EOF
   [ ! -e "$DOT_TMP/fzf-called" ]
 }
 
-@test "identity: Esc in the key picker writes no key, and the review says so" {
+two_keys() {
   github_user ada '"Ada"' \
-    '[{"title": "one", "key": "ssh-ed25519 AAAAONE"}, {"title": "two", "key": "ssh-ed25519 AAAATWO"}]'
-  fzf() {
-    if [[ $* == *Signing* ]]; then return 130; fi
-    printf 'none\n'
-  }
-  run wizard_run < <(printf 'ada\ny\n')
+    '[{"title": "same", "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAone"}, {"title": "same", "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAtwo"}]'
+}
+
+@test "identity: 'none' in the key picker writes no key, and the review says so" {
+  two_keys
+  fzf() { if [[ $* == *Signing* ]]; then grep '^none'; else printf 'none\n'; fi; }
+  run wizard_run < <(printf 'ada\ny\ny\n')
   [ "$status" -eq 0 ]
   says signing 'none -- commits will not be signed'
   [ -z "$(cfg_get 'settings["git"].signingkey')" ]
   [ "$(cfg_get 'user.email')" = "42+ada@users.noreply.github.com" ]
+}
+
+@test "identity: Esc or Ctrl-C in the key picker cancels, as in every other picker" {
+  two_keys
+  fzf() {
+    if [[ $* == *Signing* ]]; then return 130; fi
+    printf 'none\n'
+  }
+  run wizard_run < <(printf 'ada\ny\ny\n')
+  [ "$status" -eq 1 ]
+  [[ $output == *"Cancelled"* ]]
+  [ ! -f "$DOT_CONFIG" ]
+}
+
+@test "identity: two keys of one type can be told apart, in the picker and the review" {
+  two_keys
+  fzf() { if [[ $* == *Signing* ]]; then tee "$DOT_TMP/rows" | sed -n 2p; else printf 'none\n'; fi; }
+  run wizard_run < <(printf 'ada\ny\ny\n')
+  [ "$(cut -f1 "$DOT_TMP/rows" | sort -u | wc -l)" -eq 3 ]
+  [[ $output == *"signing "*"two"* ]]
+}
+
+@test "identity: a key type git takes for a path is never offered" {
+  github_user ada '"Ada"' '[{"title": "a", "key": "ecdsa-sha2-nistp256 AAAA"}, {"title": "b", "key": "ssh-rsa AAAAR"}]'
+  fzf() { printf 'none\n'; }
+  run wizard_github ada
+  [ "${output##*$'\t'}" = 'ssh-rsa AAAAR' ]
+
+  github_user ada '"Ada"' '[{"title": "a", "key": "sk-ssh-ed25519@openssh.com AAAA"}]'
+  run wizard_run < <(printf 'ada\ny\ny\n')
+  [[ $output == *"commits will not be signed"* ]]
+  [ "$(cfg_get 'user.name')" = Ada ]
+  [ -z "$(cfg_get 'settings["git"].signingkey')" ]
+}
+
+@test "identity: 'not me' asks for the username again and keeps the modules" {
+  github_user adaa '"Somebody Else"'
+  github_user ada '"Ada"'
+  fzf() { if [[ $* == *Modules* ]]; then printf 'git\tgit\n'; else printf 'minimal\n'; fi; }
+  run wizard_run < <(printf 'adaa\nn\nada\ny\ny\n')
+  [ "$status" -eq 0 ]
+  [ "$(cfg_get 'user.name')" = Ada ]
+  [ "$(cfg_list modules.enabled)" = git ]
+}
+
+@test "identity: an organisation is not a person" {
+  github_user acme '"Acme"'
+  printf '{"login": "acme", "id": 9, "name": "Acme", "type": "Organization"}\n' >"$DOT_TMP/github/users/acme.json"
+  fzf() { printf 'none\n'; }
+  run wizard_run < <(printf 'acme\n\ny\n')
+  [[ $output == *"is an organisation"* ]]
+  [ -z "$(cfg_get 'user.name')" ]
 }
 
 @test "identity: the login GitHub returns, not the one typed, goes into the email and the key URL" {
@@ -372,7 +426,7 @@ for url; do :; done
 printf '%s\n' "\$url" >>"$DOT_TMP/curl-calls"
 case \$url in
   */users/ADA) printf '{"login": "ada", "id": 42, "name": "A"}\n200' ;;
-  */users/ada/ssh_signing_keys) printf '[]\n200' ;;
+  */users/ada/ssh_signing_keys\?*) printf '[]\n200' ;;
   *) printf '{}\n404' ;;
 esac
 EOF
@@ -380,7 +434,7 @@ EOF
   DOT_CURL_BIN="$DOT_TMP/curl" run wizard_github ADA
   [ "$status" -eq 0 ]
   [[ $output == *$'\t42+ada@users.noreply.github.com\t'* ]]
-  grep -qx 'https://api.github.com/users/ada/ssh_signing_keys' "$DOT_TMP/curl-calls"
+  grep -qF 'https://api.github.com/users/ada/ssh_signing_keys' "$DOT_TMP/curl-calls"
 }
 
 @test "identity: a returned login that is not one is no answer, not a user" {
@@ -410,25 +464,29 @@ EOF
   done
 }
 
-@test "identity: a key list that fails or cannot be read is no answer, never no key" {
+@test "identity: a key list that fails or cannot be read keeps the name, and says signing is off" {
   local body
+  fzf() { printf 'none\n'; }
   for body in MISSING '{"message": "x"}' 'not json' ''; do
-    github_user ada '"A"'
+    rm -f "$DOT_CONFIG"
+    github_user ada '"Ada"'
     if [[ $body == MISSING ]]; then
       rm "$DOT_TMP/github/users/ada/ssh_signing_keys.json"
     else
       printf '%s\n' "$body" >"$DOT_TMP/github/users/ada/ssh_signing_keys.json"
     fi
-    run wizard_github ada
-    [ "$status" -eq 2 ]
-    [ -z "$output" ]
+    run wizard_run < <(printf 'ada\ny\ny\n')
+    [ "$status" -eq 0 ]
+    [[ $output == *"did not list your signing keys"* ]]
+    [ "$(cfg_get 'user.name')" = Ada ]
+    [ -z "$(cfg_get 'settings["git"].signingkey')" ]
   done
 }
 
 @test "identity: the typed answer loses its spaces, carriage return and leading @" {
   github_user ada '"Ada"'
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf '  @ada\r\ny\n')
+  run wizard_run < <(printf '  @ada\r\ny\ny\n')
   [ "$status" -eq 0 ]
   [ "$(cfg_get 'user.name')" = "Ada" ]
 }
@@ -436,7 +494,7 @@ EOF
 @test "identity: an answer that cannot be a username is asked again and never sent" {
   github_user ada '"Ada"'
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'a/b\nada\ny\n')
+  run wizard_run < <(printf 'a/b\nada\ny\ny\n')
   [ "$status" -eq 0 ]
   [[ $output == *"'a/b' is not a GitHub username"* ]]
   ! grep -q 'a/b' "$DOT_TMP/curl-calls"
@@ -458,7 +516,7 @@ EOF
     wizard_run </dev/null
     echo REACHED-THE-END
   '
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 1 ]
   [[ $output == *"Cancelled"* ]]
   [[ $output != *"REACHED-THE-END"* ]]
   [ ! -f "$DOT_CONFIG" ]
@@ -696,4 +754,38 @@ picker_args() {
   [[ $output == *"already exists -- move it aside first"* ]]
   [[ $output != *"wizard.sh:"* ]]
   [ "$(cat "$DOT_CONFIG")" = mine ]
+}
+
+@test "confirm: anything but yes or no is asked again, and no cancels" {
+  fzf() { printf 'none\n'; }
+  run wizard_run < <(printf '\nja\nyikes\n YES \n')
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'Answer y or n' <<<"$output")" -eq 2 ]
+  [ -f "$DOT_CONFIG" ]
+
+  rm "$DOT_CONFIG"
+  run wizard_run < <(printf '\nn\n')
+  [ "$status" -eq 1 ]
+  [ ! -f "$DOT_CONFIG" ]
+}
+
+@test "confirm: under apply the question says that it installs" {
+  fzf() { printf 'none\n'; }
+  run wizard_run apply < <(printf '\ny\n')
+  [[ $output == *'Write this config and apply it now? [Y/n]'* ]]
+  [[ $output != *'then run: dot apply'* ]]
+}
+
+@test "cancel: names a command that can be typed, with or without dot on PATH" {
+  local PATH=$PATH
+  fzf() { return 130; }
+  mkdir "$DOT_TMP/on"
+  printf '#!/bin/sh\n' >"$DOT_TMP/on/dot"
+  chmod +x "$DOT_TMP/on/dot"
+  PATH="$DOT_TMP/on:$PATH" run wizard_run apply
+  says next 'dot apply'
+
+  command() { [[ $* != '-v dot' ]] && builtin command "$@"; }
+  run wizard_run apply
+  says next "$DOT_ROOT/bin/dot apply"
 }
