@@ -35,8 +35,8 @@ license is MIT and most config files stand on their own.
 - **`uninstall.sh` removes all of Homebrew**, including packages you had before
   you found this repo. To leave without that, see [Back out](#back-out).
 - **`ssh` expects 1Password.** It points every host at 1Password's SSH agent.
-  Without 1Password, leave the module off. It is in all the profiles, `minimal`
-  included, so untick it in the wizard.
+  Without 1Password, leave the module off: untick it in the wizard if the
+  profile you start from includes it.
 
 ## Fork and install
 
