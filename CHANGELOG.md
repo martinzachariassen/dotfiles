@@ -7,10 +7,26 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-21
+
+Mostly the first run: an installer and a wizard that survive bad networks,
+interruptions and slips of the finger, from a hunt that tried to break them
+([#116](https://github.com/martinzachariassen/dotfiles/issues/116)).
+
 ### Added
 
 - `claude-code`: a `keep-awake` hook keeps the Mac and its display awake while
   a session is open, so the screen does not lock under a long run.
+
+### Changed
+
+- A cancelled wizard exits 1 instead of 0, and names the command to start again.
+- `dot doctor` reports `~/.local/bin` missing from `PATH` as a warning, so a
+  config without the `zsh` module no longer ends every run in an error.
+
+### Removed
+
+- `apps`: Discord. A copy already installed stays until you remove it.
 
 ### Fixed
 
@@ -35,8 +51,6 @@ All notable changes to this repo. The format follows
   always 80.
 - Next steps are printed with the full path to `bin/dot` until `dot` is on
   `PATH`, and a first apply ends by asking for a new terminal.
-- A config without the `zsh` module no longer ends every run in an error over
-  `PATH`; it is a warning.
 - Two applies at once no longer report links as failed.
 - An empty `~/.config/git/config.local` is written again instead of kept.
 - A package, extension or plugin that failed to install is not counted as a
@@ -45,10 +59,6 @@ All notable changes to this repo. The format follows
   that names it, before anything is changed.
 - `bin/dot` uses the checkout it is in, whatever `CDPATH` and `DOT_ROOT` say, and
   `--pull` no longer calls every git error "not a git checkout".
-
-### Changed
-
-- A cancelled wizard exits 1 instead of 0, and names the command to start again.
 
 ## [1.0.0] - 2026-12-18
 
@@ -303,6 +313,7 @@ changelog points.
 - The first tagged release of the Mac setup: the `install.sh` bootstrap, the
   `dot` verbs, eleven modules and the test suite that holds their contract.
 
+[1.1.0]: https://github.com/martinzachariassen/dotfiles/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.3.1...v1.0.0
 [0.3.1]: https://github.com/martinzachariassen/dotfiles/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.2.0...v0.3.0
