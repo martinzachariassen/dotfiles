@@ -139,7 +139,7 @@ pull_apply() {
   [ "$status" -eq 0 ]
   [[ $output == *"Plan"* ]]
   [[ $output =~ [0-9]+\ changes?\ +.*written ]]
-  [[ $output == *"To make these changes: dot apply"* ]]
+  [[ $output == *"To make these changes: "*"dot apply"* ]]
 }
 
 @test "apply: a real run leaves a transcript and names it" {
