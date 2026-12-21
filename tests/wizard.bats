@@ -214,7 +214,7 @@ EOF
 @test "identity: a GitHub username yields the name, the noreply email and the signing key" {
   github_user ada '"Ada Lovelace"' '[{"title": "laptop", "key": "ssh-ed25519 AAAAKEY"}]'
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'ada\ny\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\ny\n')
   [ "$status" -eq 0 ]
   [ "$(cfg_get 'user.name')" = "Ada Lovelace" ]
   [ "$(cfg_get 'user.email')" = "42+ada@users.noreply.github.com" ]
@@ -249,7 +249,7 @@ EOF
   fzf() {
     if [[ $* == *Signing* ]]; then grep '^desk top'; else printf 'none\n'; fi
   }
-  run wizard_run < <(printf 'ada\ny\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\ny\n')
   [ "$status" -eq 0 ]
   [ "$(cfg_get 'settings["git"].signingkey')" = "ssh-ed25519 AAAATWO" ]
 }
@@ -321,7 +321,7 @@ EOF
 @test "identity: a control character in a name becomes a space and costs nothing else" {
   github_user ada '"Ada\nLove\tlace"' '[{"title": "t", "key": "ssh-ed25519 AAAAKEY"}]'
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'ada\ny\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\ny\n')
   [ "$status" -eq 0 ]
   [ "$(cfg_get 'user.name')" = "Ada Love lace" ]
   [ "$(cfg_get 'user.email')" = "42+ada@users.noreply.github.com" ]
@@ -344,12 +344,23 @@ EOF
   [ "${output##*$'\t'}" = "ssh-ed25519 AAAATWO" ]
 }
 
-@test "identity: one signing key is taken without asking" {
+@test "identity: one signing key needs no picker" {
   github_user ada '"A"' '[{"title": "t", "key": "ssh-ed25519 AAAAKEY"}]'
   fzf() { touch "$DOT_TMP/fzf-called"; }
   run wizard_github ada
   [ "$status" -eq 0 ]
   [ ! -e "$DOT_TMP/fzf-called" ]
+}
+
+@test "identity: a key that is not in 1Password is declined, and the identity stays" {
+  github_user ada '"Ada"' '[{"title": "t", "key": "ssh-ed25519 AAAAKEY"}]'
+  fzf() { printf 'none\n'; }
+  run wizard_run < <(printf 'ada\ny\nn\ny\n')
+  [ "$status" -eq 0 ]
+  [[ $output == *"every commit fails"* ]]
+  says signing 'none -- commits will not be signed'
+  [ -z "$(cfg_get 'settings["git"].signingkey')" ]
+  [ "$(cfg_get 'user.email')" = "42+ada@users.noreply.github.com" ]
 }
 
 two_keys() {
@@ -382,7 +393,7 @@ two_keys() {
 @test "identity: two keys of one type can be told apart, in the picker and the review" {
   two_keys
   fzf() { if [[ $* == *Signing* ]]; then tee "$DOT_TMP/rows" | sed -n 2p; else printf 'none\n'; fi; }
-  run wizard_run < <(printf 'ada\ny\ny\n')
+  run wizard_run < <(printf 'ada\ny\ny\ny\n')
   [ "$(cut -f1 "$DOT_TMP/rows" | sort -u | wc -l)" -eq 3 ]
   [[ $output == *"signing "*"two"* ]]
 }
