@@ -1,5 +1,8 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="dotfiles: my Mac as code. A terminal shows dot apply installing Discord, with a live progress bar." width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+    <img src=".github/assets/banner-light.svg" alt="dotfiles: my Mac as code. A terminal runs dot apply, then dot doctor, which says everything looks right." width="100%">
+  </picture>
 </p>
 
 <p align="center">
@@ -16,6 +19,8 @@
   &nbsp;·&nbsp;
   <a href="#modules"><b>Modules</b></a>
   &nbsp;·&nbsp;
+  <a href="docs/adopting.md"><b>Make it yours</b></a>
+  &nbsp;·&nbsp;
   <a href="#documentation"><b>Documentation</b></a>
   &nbsp;·&nbsp;
   <a href="docs/uninstall.md"><b>Uninstall</b></a>
@@ -26,8 +31,10 @@ One Mac described as code: Homebrew packages, config files symlinked into
 a machine match the repo, and `dot doctor` tells you, without changing
 anything, whether it still does.
 
-It is my own setup, kept public so you can read it, borrow from it, or fork it
-and make it yours.
+It is my own setup, kept public so you can read it, borrow from it, or fork it.
+The machinery is generic and holds no identity; the modules are my taste.
+[Make it yours](docs/adopting.md) shows how to try it one module at a time, and
+what to swap out.
 
 ## Why this exists
 
@@ -38,18 +45,16 @@ files, sets the `defaults` and then reports the drift, read-only, in one
 place. So this is a few thousand lines of plain bash with no state file, and
 [docs/design.md](docs/design.md) answers each "why not X" in turn.
 
-> [!TIP]
-> **Coming back to this after a while?** Run `dot doctor --fetch` to see what
-> is behind and what has drifted, then `dot apply --pull` to bring the
-> checkout and its config to this machine. Packages are not upgraded.
-> [How-to](docs/how-to.md#update-this-machine-after-months-away)
-> covers the rest, and [Troubleshooting](docs/troubleshooting.md) explains any
-> red or yellow line.
-
 ## Quick start
 
 You need an Apple Silicon Mac running macOS 14 or newer. Nothing else has to be
 installed first.
+
+> [!IMPORTANT]
+> **Not me? Fork it first.** The command below installs from *my* repo, so
+> `dot apply --pull` would bring you my next change too.
+> [Make it yours](docs/adopting.md#fork-and-install) has the command for a fork,
+> and [what to know before you run it](docs/adopting.md#before-you-run-anything).
 
 **1. Run the installer.**
 
@@ -66,11 +71,6 @@ From then on, `dot apply` applies it.
 
 **3. Check the result.** `dot doctor` should end with *Everything looks right.*
 
-> [!NOTE]
-> **Forking it?** The repo carries no identity. The wizard asks for your GitHub
-> username and reads your name, noreply email and signing key from your public
-> profile; see [identity](docs/configuration.md#identity).
-
 ## What it does
 
 | | |
@@ -79,7 +79,7 @@ From then on, `dot apply` applies it.
 | **Links config files** | Symlinks into `$HOME`, so editing `~/.config/git/config` edits the file in this repo. |
 | **Runs module hooks** | For what a symlink cannot do: macOS `defaults`, a generated git include, a `jq` merge into `~/.claude/settings.json`. |
 | **Reports drift** | `dot doctor` is read-only. A healthy module is one line; a broken one expands to say what. It also names packages installed by hand that no `Brewfile` would put on your next machine. |
-| **Takes it back** | [`uninstall.sh`](docs/uninstall.md) removes what the repo added and never a file of yours. |
+| **Takes it back** | `dot remove` undoes one module. [`uninstall.sh`](docs/uninstall.md) is the full reset: it never deletes a config file of yours, but it does remove all of Homebrew. |
 
 `dot apply --dry-run` on a Mac that already matches the repo. A module with
 nothing to do is one line: what it found, and how long it took.
@@ -199,6 +199,10 @@ This updates the *configuration*, not the packages. `apply` runs
 version of one you already have does not. Upgrading is `brew upgrade`, on your
 schedule.
 
+After months away, start with `dot doctor --fetch`: it shows what is behind and
+what has drifted. The
+[how-to](docs/how-to.md#update-this-machine-after-months-away) covers the rest.
+
 </details>
 
 <details>
@@ -256,6 +260,7 @@ A Brewfile and nothing else: tools this repo installs but does not configure.
 
 | To | Read | What is in it |
 | --- | --- | --- |
+| **Use it yourself** | [Make it yours](docs/adopting.md) | For a fork: what to know first, trying one module at a time, what to replace, and how to back out |
 | **Set up a Mac** | [A new Mac](docs/new-mac.md) | Moving to a new machine: what to save first, the manual steps after install, and how to verify |
 | | [Uninstalling](docs/uninstall.md) | What `uninstall.sh` removes, what it keeps, and why casks go first |
 | **Change something** | [How-to](docs/how-to.md) | Recipes for one task each: update after months away, add a package, a config file, a module or a setting, get back a backed-up file |
@@ -301,8 +306,9 @@ profiles.toml    Wizard presets: the module profiles
 
 ## Contributing
 
-Fork freely. This is a personal setup rather than a tool built for others, so
-pull requests are not expected, but you are welcome to take whatever is useful.
+Fork freely, and take whatever is useful; [Make it yours](docs/adopting.md) is
+written for that. This is a personal setup rather than a tool built for others,
+so pull requests are not expected.
 
 ## License
 
