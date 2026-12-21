@@ -14,6 +14,28 @@ __wizard_fzf_opts() {
     --color='border:dim,header:italic,marker:green,pointer:blue'
 }
 
+# The user's own fzf options would change what an answer looks like. fzf's 1 is
+# "no match" and 130 is Esc or Ctrl-C; anything else is fzf failing, not a no.
+__wizard_fzf() {
+  local status=0
+  FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE='' fzf "$@" || status=$?
+  case $status in
+    0 | 1 | 130) return 0 ;;
+    *) return "$status" ;;
+  esac
+}
+
+# What the wizard cannot run without, for both verbs that start it.
+wizard_require() {
+  command -v fzf >/dev/null 2>&1 ||
+    die 'fzf is missing, and the wizard needs it' next 'brew install fzf'
+  cfg_readable ||
+    die 'dasel is missing, and the wizard needs it' next 'brew install dasel'
+  [[ -t 0 ]] ||
+    die 'There is no config yet, and no terminal to ask' \
+      config "${DOT_CONFIG/#$HOME/\~}" next 'run this again from a terminal'
+}
+
 wizard_preview() {
   local name=$1 dir file n
   dir=$(modules_dir "$name")
@@ -68,15 +90,20 @@ wizard_pick_modules() {
 
   # The whole list before fzf starts: `load` fires while a streamed list is still
   # arriving, and pos(N) on a row that is not there toggles nothing.
-  printf '%s' "$rows" |
-    fzf "${opts[@]}" --multi --prompt='Modules > ' \
-      --delimiter=$'\t' --with-nth=2 \
-      --border-label=' Step 2 of 4 -- what goes on this machine ' \
-      --bind "load:${preselect}first" \
-      --preview "$BASH -c 'source \"$DOT_ROOT/lib/dot.sh\"; wizard_preview {1}'" \
-      --preview-window='right,50%,border-left' \
-      --header='TAB to toggle, Enter to confirm, Esc to abort. * = in the profile.' |
-    cut -f1 || true
+  # Redirected, not piped: under pipefail a list cut off by an early Esc would
+  # read as fzf failing. And --multi with nothing selected returns the row under
+  # the cursor, so Enter is refused until something is.
+  __wizard_fzf "${opts[@]}" --multi --prompt='Modules > ' \
+    --delimiter=$'\t' --with-nth=2 \
+    --border-label=' Step 2 of 4 -- what goes on this machine ' \
+    --bind "load:${preselect}first" \
+    --with-shell='sh -c' \
+    --bind='enter:transform:if [ "$FZF_SELECT_COUNT" -gt 0 ]; then echo accept; else echo "change-header(Nothing is selected. TAB to toggle, Esc to abort.)"; fi' \
+    --preview "'$BASH' -c 'source \"\$DOT_ROOT/lib/dot.sh\"; wizard_preview \"\$1\"' _ {1}" \
+    --preview-window='right,50%,border-left' \
+    --header=$'TAB to toggle, Enter to confirm\nEsc to abort, * = in the profile' \
+    < <(printf '%s' "$rows") |
+    cut -f1
 }
 
 __wizard_totals() {
@@ -151,9 +178,9 @@ wizard_github() {
   keys=$(paste <(printf '%s\n' "$titles") <(printf '%s\n' "$list") | grep $'\t.' || true)
   if (($(grep -c . <<<"$keys") > 1)); then
     mapfile -t opts < <(__wizard_fzf_opts)
-    keys=$(printf '%s\n' "$keys" |
-      fzf "${opts[@]}" --delimiter=$'\t' --with-nth=1 --prompt='Signing key > ' \
-        --header='Several signing keys on GitHub. Pick the one this Mac signs with. Esc = none.' || true)
+    keys=$(__wizard_fzf "${opts[@]}" --delimiter=$'\t' --with-nth=1 --prompt='Signing key > ' \
+      --header='Several signing keys on GitHub. Pick the one this Mac signs with. Esc = none.' \
+      <<<"$keys") || return 2
   fi
   key=${keys#*$'\t'}
 
@@ -169,6 +196,7 @@ __wizard_identity() {
     login=${login//[[:space:]]/}
     login=${login#@}
     [[ -z $login ]] && return 0
+    say 'Asking GitHub...'
     if ! __wizard_login_ok "$login"; then
       say "'$login' is not a GitHub username. Try again."
     elif found=$(wizard_github "$login"); then
@@ -200,10 +228,11 @@ wizard_run() {
   heading 'Profile' 'step 1 of 4'
   say 'A profile is a starting list of modules. You edit it in the next step.'
   profiles=$(printf '%s\nnone\n' "$(toml_list "$DOT_PROFILES" 'profiles.keys()')")
-  profile=$(printf '%s\n' "$profiles" | grep -v '^$' |
-    fzf "${opts[@]}" --prompt='Profile > ' \
-      --border-label=' Step 1 of 4 -- profile ' \
-      --header='none = choose them yourself, in the config. Esc to abort.' || true)
+  profile=$(__wizard_fzf "${opts[@]}" --prompt='Profile > ' \
+    --border-label=' Step 1 of 4 -- profile ' \
+    --header='none = choose them yourself, in the config. Esc to abort.' \
+    < <(printf '%s\n' "$profiles" | grep -v '^$')) ||
+    die 'fzf failed, so nothing was asked -- its reason is above'
   [[ -z $profile ]] && __wizard_cancel
 
   if [[ $profile == none ]]; then
@@ -211,7 +240,8 @@ wizard_run() {
   else
     heading 'Modules' 'step 2 of 4'
     say "Starting from the '$profile' profile. Toggle anything you want changed."
-    modules=$(wizard_pick_modules "$(toml_list "$DOT_PROFILES" "profiles[\"$profile\"]")")
+    modules=$(wizard_pick_modules "$(toml_list "$DOT_PROFILES" "profiles[\"$profile\"]")") ||
+      die 'fzf failed, so nothing was asked -- its reason is above'
     [[ -z $modules ]] && __wizard_cancel
   fi
 
@@ -240,6 +270,10 @@ wizard_run() {
 
   printf '\n'
   say 'Write this config? [Y/n]'
+  # An Enter typed while GitHub was asked would answer this with yes.
+  if [[ -t 0 ]]; then
+    while read -r -t 0.01 _; do :; done
+  fi
   # A bare read trips errexit on Ctrl-D, and falling through would read
   # end-of-input as yes.
   read -r reply || __wizard_cancel

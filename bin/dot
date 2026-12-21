@@ -221,12 +221,7 @@ cmd_apply() {
       die 'There is no config yet' \
         config "${DOT_CONFIG/#$HOME/\~}" next 'dot config --init'
     fi
-    [[ -t 0 ]] ||
-      die 'There is no config yet, and no terminal to ask' \
-        config "${DOT_CONFIG/#$HOME/\~}" next 'dot config --init'
-    command -v fzf >/dev/null ||
-      die 'fzf is missing -- phase 1 did not complete' \
-        next 'check the brew output above'
+    wizard_require
     wizard_run
   fi
 
@@ -508,8 +503,7 @@ cmd_config() {
         die 'The config already exists' \
           config "${DOT_CONFIG/#$HOME/\~}" next 'dot config' \
           'start over' 'move it aside, then: dot config --init'
-      command -v fzf >/dev/null ||
-        die 'fzf is missing' next 'dot apply'
+      wizard_require
       wizard_run
       return 0
       ;;

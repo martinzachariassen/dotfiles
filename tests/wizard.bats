@@ -554,26 +554,100 @@ EOF
   [ "$two" -gt "$one" ]
 }
 
+picker_args() {
+  fzf() {
+    cat >/dev/null
+    printf '%s\0' "$@" >"$DOT_TMP/args"
+  }
+  wizard_pick_modules git >/dev/null
+  unset -f fzf
+  mapfile -d '' -t PICKER_ARGS <"$DOT_TMP/args"
+}
+
 @test "picker: the real fzf accepts every option the wizard passes it" {
   command -v fzf >/dev/null 2>&1 || skip 'no fzf on this machine'
-  local -a opts
-  mapfile -t opts < <(__wizard_fzf_opts)
-
-  run bash -c 'printf "personal\nnone\n" | fzf "$@" --prompt="Profile > " \
-    --border-label=" step " --header="h" --filter=personal' _ "${opts[@]}"
-  [ "$status" -eq 0 ]
-
-  run bash -c 'printf "containers\tcontainers  desc\n" | fzf "$@" --multi \
-    --delimiter="\t" --with-nth=2 --border-label=" step " --header="h" \
-    --bind "load:pos(1)+toggle+first" --preview "true {1}" \
-    --preview-window="right,50%,border-left" --filter=containers' _ "${opts[@]}"
+  local PICKER_ARGS
+  picker_args
+  run fzf "${PICKER_ARGS[@]}" --filter=containers <<<$'containers\tcontainers  desc'
   [ "$status" -eq 0 ]
 }
 
-@test "picker: the preview survives the quoting fzf runs it through" {
-  run sh -c "$BASH -c 'source \"$DOT_ROOT/lib/dot.sh\"; wizard_preview containers'"
+@test "picker: the preview survives the quoting fzf runs it through, in any allowed path" {
+  local arg preview PICKER_ARGS
+  ln -s "$DOT_ROOT" "$DOT_TMP/it's here"
+  DOT_ROOT="$DOT_TMP/it's here"
+  picker_args
+  for arg in "${PICKER_ARGS[@]}"; do
+    if [[ $arg == *wizard_preview* ]]; then preview=$arg; fi
+  done
+  run sh -c "${preview/'{1}'/"'containers'"}"
   [ "$status" -eq 0 ]
   [[ $output == *"$(module_desc containers)"* ]]
+}
+
+@test "picker: Enter confirms a selection, and refuses an empty one" {
+  local arg enter='' PICKER_ARGS
+  picker_args
+  for arg in "${PICKER_ARGS[@]}"; do
+    if [[ $arg == *enter:transform:* ]]; then enter=${arg#*enter:transform:}; fi
+  done
+  [ "$(FZF_SELECT_COUNT=2 sh -c "$enter")" = accept ]
+  [[ $(FZF_SELECT_COUNT=0 sh -c "$enter") == change-header* ]]
+}
+
+@test "picker: the user's own fzf options do not reach it" {
+  export FZF_DEFAULT_OPTS=--print-query FZF_DEFAULT_OPTS_FILE=/nonexistent
+  fzf() {
+    printf '[%s%s]' "$FZF_DEFAULT_OPTS" "$FZF_DEFAULT_OPTS_FILE" >>"$DOT_TMP/seen"
+    printf 'minimal\n'
+  }
+  run wizard_run < <(printf '\ny\n')
+  [ "$(cat "$DOT_TMP/seen")" = '[][]' ]
+}
+
+@test "picker: fzf failing stops the wizard, and is not called a cancel" {
+  in_strict_shell '
+    fzf() { echo "unknown option" >&2; return 2; }
+    wizard_run
+  '
+  [ "$status" -eq 1 ]
+  [[ $output == *"unknown option"* ]]
+  [[ $output == *"fzf failed"* ]]
+  [[ $output != *"Cancelled"* ]]
+}
+
+@test "picker: an Esc before the list is read is a cancel, not a failure" {
+  in_strict_shell '
+    fzf() { return 130; }
+    wizard_run
+  '
+  [[ $output == *"Cancelled"* ]]
+  [[ $output != *"fzf failed"* ]]
+}
+
+@test "require: no terminal stops both verbs that ask, before fzf starts" {
+  local verb
+  printf '#!/bin/sh\ntouch "%s"\n' "$DOT_TMP/asked" >"$DOT_TMP/fzf"
+  chmod +x "$DOT_TMP/fzf"
+  export PATH="$DOT_TMP:$PATH"
+  for verb in 'config --init' apply; do
+    run bash "$DOT_ROOT/bin/dot" $verb </dev/null
+    [ "$status" -eq 1 ]
+    [[ $output == *"no terminal to ask"* ]]
+    [[ $output != *"next"*"dot config --init"* ]]
+  done
+  [ ! -e "$DOT_TMP/asked" ]
+}
+
+@test "require: fzf and dasel are each named when missing" {
+  local tool
+  for tool in fzf dasel; do
+    run bash -c 'source "$DOT_ROOT/lib/dot.sh"
+      command() { [[ $* != "-v $0" ]] && builtin command "$@"; }
+      wizard_require' "$tool"
+    [ "$status" -eq 1 ]
+    [[ $output == *"$tool is missing"* ]]
+  done
 }
 
 @test "review: nothing chosen totals nothing, rather than failing" {
