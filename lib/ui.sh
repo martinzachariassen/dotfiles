@@ -382,6 +382,11 @@ ui_settle() {
   DOT_WARNINGS=$((DOT_WARNINGS + dwarn))
 }
 
+__ui_lg_change() {
+  changes=$((changes + 1))
+  if [[ -n $__UI_TALLY ]]; then printf '%s\t%s\n' "$1" "$2" >>"$__UI_TALLY"; fi
+}
+
 ui_live_group() {
   local name=$1 note=$2 settle=${3:-} start line rest sev label msg text
   local held=1 framed=0 changes=0 fails=0 warns=0
@@ -445,8 +450,19 @@ ui_live_group() {
 
     case $sev in
       info)
-        changes=$((changes + 1))
-        if [[ -n $__UI_TALLY ]]; then printf '%s\t%s\n' "$label" "${msg%% *}" >>"$__UI_TALLY"; fi
+        # These end in an `installed` line or a failure, and only the first is a change.
+        case ${DOT_DRY_RUN:-0}:$label in
+          0:install | 0:extension | 0:plugin) ;;
+          *) __ui_lg_change "$label" "${msg%% *}" ;;
+        esac
+        ;;
+      ok)
+        if [[ $label == installed ]]; then
+          case ${msg%% *} in
+            cask | formula) __ui_lg_change install "${msg%% *}" ;;
+            *) __ui_lg_change "${msg%% *}" '' ;;
+          esac
+        fi
         ;;
       fail) fails=$((fails + 1)) fold_fail=$((fold_fail + in_fold)) ;;
       warn) warns=$((warns + 1)) fold_warn=$((fold_warn + in_fold)) ;;

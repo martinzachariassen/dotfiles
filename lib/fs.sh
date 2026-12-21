@@ -58,7 +58,7 @@ fs_classify() {
 }
 
 fs_link() {
-  local src=$1 dst=$2 rel=${2#"$HOME"/} short=${2/#"$HOME"/\~} state backup what
+  local src=$1 dst=$2 rel=${2#"$HOME"/} short=${2/#"$HOME"/\~} state backup what err
 
   state=$(fs_classify "$src" "$dst")
 
@@ -88,13 +88,14 @@ fs_link() {
   fi
   # Each write is tested: the driver runs hooks with errexit off, so a failed
   # one would otherwise fall through to the next and count as a change.
-  [[ $DOT_DRY_RUN == 1 ]] || {
-    if [[ $state == clobbered ]]; then
-      mkdir -p "${backup%/*}" && mv "$dst" "$backup"
-    else
-      rm -f "$dst"
-    fi && mkdir -p "${dst%/*}" && ln -s "$src" "$dst"
-  } || {
+  # A second apply can make the same link in between, which is no failure.
+  [[ $DOT_DRY_RUN == 1 ]] || err=$({
+    case $state in
+      clobbered) mkdir -p "${backup%/*}" && mv "$dst" "$backup" ;;
+      wrong-target | broken) rm -f "$dst" ;;
+    esac && mkdir -p "${dst%/*}" && ln -s "$src" "$dst"
+  } 2>&1) || [[ $(fs_classify "$src" "$dst") == ok ]] || {
+    if [[ -n $err ]]; then printf '%s\n' "$err"; fi
     fail 'not linked' "$short -- the write failed"
     return 0
   }

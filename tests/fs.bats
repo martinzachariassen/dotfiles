@@ -548,3 +548,14 @@ in_repo_fixture() {
   [ "${#lines[@]}" -eq 1 ]
   [[ ${lines[0]} == *"/.config/kept.conf" ]]
 }
+
+@test "link: one made by a second apply in the meantime is no failure" {
+  local dir
+  dir=$(fixture_module one)
+  fixture_file "$dir" '.config/a.conf'
+  ln() { command ln "$@" && command ln "$@"; }
+  fs_link "$dir/home/.config/a.conf" "$HOME/.config/a.conf" >"$DOT_TMP/out" 2>&1
+  [ "$DOT_FAILURES" -eq 0 ]
+  [ "$(readlink "$HOME/.config/a.conf")" = "$dir/home/.config/a.conf" ]
+  ! grep -q 'File exists' "$DOT_TMP/out"
+}

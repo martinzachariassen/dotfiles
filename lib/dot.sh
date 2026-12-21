@@ -10,7 +10,7 @@ if ((BASH_VERSINFO[0] < 5)); then
 fi
 
 if [[ -z ${DOT_ROOT:-} ]]; then
-  DOT_ROOT=$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+  DOT_ROOT=$(CDPATH='' cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 fi
 export DOT_ROOT
 
@@ -40,6 +40,15 @@ source "$DOT_ROOT/lib/fs.sh"
 source "$DOT_ROOT/lib/brew.sh"
 source "$DOT_ROOT/lib/modules.sh"
 source "$DOT_ROOT/lib/wizard.sh"
+
+# On a first run the shim is not on the calling shell's PATH yet.
+dot_cmd() {
+  if command -v dot >/dev/null 2>&1; then
+    printf 'dot\n'
+  else
+    printf '%q\n' "$DOT_ROOT/bin/dot"
+  fi
+}
 
 __DOT_REPORTED=0
 __dot_on_err() {

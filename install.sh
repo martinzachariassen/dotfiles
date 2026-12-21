@@ -26,8 +26,8 @@ repo_name() {
 main() {
   if [ "$#" -gt 0 ]; then
     echo "install.sh takes no arguments, and got: $*" >&2
-    echo "  It always installs. To see what dot apply would do, clone the repo" >&2
-    echo "  and run: bin/dot apply --dry-run" >&2
+    echo "  It always installs. On a Mac that already has Homebrew, a config and" >&2
+    echo "  a clone, bin/dot apply --dry-run shows what dot apply would do." >&2
     exit 1
   fi
 
