@@ -612,3 +612,12 @@ hook() {
   run bash -c "source '$DOT_ROOT/lib/ui.sh'; printf '[%s]' \"\$(ui_cell 6 ab)\""
   [ "$output" = '[ab    ]' ]
 }
+
+@test "columns: output that is not a terminal is laid out for 80, whatever tput says" {
+  mkdir "$DOT_TMP/bin"
+  printf '#!/bin/sh\necho 95\n' >"$DOT_TMP/bin/tput"
+  chmod +x "$DOT_TMP/bin/tput"
+  run env -u COLUMNS -u DOT_COLUMNS PATH="$DOT_TMP/bin:$PATH" NO_COLOR=1 DOT_ASCII=1 \
+    bash -c "source '$DOT_ROOT/lib/ui.sh'; heading T"
+  [ "$(sed -n 2p <<<"$output" | awk '{ print length }')" -eq 80 ]
+}
