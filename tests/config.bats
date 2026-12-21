@@ -339,7 +339,7 @@ without_dasel() {
 @test "generate: refuses to overwrite an existing config" {
   run config_generate "A" "a@b.c" "git"
   [ "$status" -ne 0 ]
-  [[ $output == *"already exists -- delete it first to regenerate"* ]]
+  [[ $output == *"already exists -- move it aside first to regenerate"* ]]
   run cfg_get 'user.name'
   [ "$output" = "Martin Zachariassen" ]
 }
@@ -703,4 +703,75 @@ T
   [ "$status" -ne 0 ]
   [ "$before" = "$(cat "$DOT_CONFIG")" ]
   [ -z "$(find "$DOT_TMP" -name 'config.toml.*')" ]
+}
+
+@test "generate: a write that fails leaves no config and no temp file" {
+  rm "$DOT_CONFIG"
+  mv() { return 1; }
+  run config_generate "A" "a@b.c" "git"
+  [ "$status" -ne 0 ]
+  [[ $output == *"could not be written -- nothing was saved"* ]]
+  [ -z "$(find "$DOT_TMP" -name 'config.toml*')" ]
+}
+
+@test "generate: the config is whole before it is in place" {
+  rm "$DOT_CONFIG"
+  local moved=0
+  mv() {
+    moved=1
+    [[ ! -e $DOT_CONFIG && $(tail -1 "$1") == 'signingkey = "ssh-ed25519 K"' ]] || return 1
+    command mv "$@"
+  }
+  config_generate "A" "a@b.c" "git" "ssh-ed25519 K"
+  [ "$moved" = 1 ]
+  [ -f "$DOT_CONFIG" ]
+}
+
+@test "generate: the mode is the umask's, not mktemp's 0600" {
+  rm "$DOT_CONFIG"
+  umask 027
+  config_generate "A" "a@b.c" "git"
+  [ "$(stat -f %Lp "$DOT_CONFIG")" = 640 ]
+}
+
+@test "generate: a link to a file not there yet is written through, relative or not" {
+  local to
+  for to in "$DOT_TMP/other/c.toml" other/c.toml; do
+    rm -rf "$DOT_CONFIG" "$DOT_TMP/other"
+    ln -s "$to" "$DOT_CONFIG"
+    config_generate "A" "a@b.c" "git"
+    [ -L "$DOT_CONFIG" ]
+    [ "$(cfg_get user.name)" = A ]
+    [ -f "$DOT_TMP/other/c.toml" ]
+  done
+}
+
+@test "parse: an empty config is called empty, with advice that works" {
+  : >"$DOT_CONFIG"
+  run cfg_parse_problems
+  [ "$output" = 'is empty -- move it aside, then: dot config --init' ]
+
+  run bash "$DOT_ROOT/bin/dot" config --init
+  [ "$status" -eq 1 ]
+  [[ $output == *"move it aside, then: dot config --init"* ]]
+}
+
+@test "target: each way a config cannot be written is named, and a good one is silent" {
+  rm "$DOT_CONFIG"
+  [ -z "$(cfg_target_problem)" ]
+  DOT_CONFIG="$DOT_TMP/new/deep/config.toml"
+  [ -z "$(cfg_target_problem)" ]
+
+  mkdir "$DOT_TMP/dir" "$DOT_TMP/ro"
+  touch "$DOT_TMP/file"
+  chmod 500 "$DOT_TMP/ro"
+  DOT_CONFIG="$DOT_TMP/dir"
+  [[ $(cfg_target_problem) == *"is a directory"* ]]
+  DOT_CONFIG="$DOT_TMP/file/config.toml"
+  [[ $(cfg_target_problem) == *"not a directory"* ]]
+  DOT_CONFIG="$DOT_TMP/ro/config.toml"
+  [[ $(cfg_target_problem) == *"not writable"* ]]
+  ln -s "$DOT_TMP/ro/config.toml" "$DOT_TMP/link"
+  DOT_CONFIG="$DOT_TMP/link"
+  [[ $(cfg_target_problem) == *"not writable"* ]]
 }

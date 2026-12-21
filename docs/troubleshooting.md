@@ -133,13 +133,27 @@ the line above, and a run with no terminal prints
 ✗ The config already exists
     config       ~/.config/dotfiles/config.toml
     next         dot config
+    start over   move it aside, then: dot config --init
 ```
 
 `dot config --init` writes the file once and never over an existing one.
-Edit it with `dot config`, or move it aside first to start over.
 
 ```
-✗ config       ~/.config/dotfiles/config.toml already exists -- delete it first to regenerate
+✗ The config could not be written there
+    config       ~/.config/dotfiles/config.toml
+    problem      is a directory
+    problem      <path> is in the way -- it is not a directory
+    problem      <path> is not writable
+✗ config       ~/.config/dotfiles/config.toml could not be written -- nothing was saved
+```
+
+The first stops the wizard before it asks anything, with one `problem`. Move
+what is in the way, or make the directory yours again. The last is the write
+itself failing after the questions, such as on a full disk. There is no
+half-written file to clean up; make room and run the command again.
+
+```
+✗ config       ~/.config/dotfiles/config.toml already exists -- move it aside first to regenerate
 ```
 
 The same refusal, from the function that writes the file rather than from the
@@ -304,11 +318,13 @@ lost without a word. These two checks run even where `taplo` cannot. Fix the
 line above the table named.
 
 ```
-✗ config       has no `schema` key -- it predates this checkout; regenerate it with `dot config --init`
+✗ config       has no `schema` key -- it predates this checkout; move it aside, then: dot config --init
+✗ config       is empty -- move it aside, then: dot config --init
 ✗ config       is schema <n> but this checkout speaks schema 1 -- pull the repo, or regenerate the config
 ```
 
-The file was written for another version of the repo. When the number is
+The file was written for another version of the repo, or, when it is empty, a
+write that failed. When the number is
 newer than the checkout's, `dot apply --pull` is the fix. Otherwise move the
 file aside (`dot config --init` refuses to write over it), run
 `dot config --init`, and copy your `[settings.<module>]` tables across.
