@@ -188,9 +188,14 @@ __wizard_identity() {
 }
 
 wizard_run() {
-  local profiles profile modules name email signingkey reply packages files
+  local profiles profile modules name email signingkey reply packages files problem
   local -a opts
   mapfile -t opts < <(__wizard_fzf_opts)
+
+  problem=$(cfg_target_problem)
+  [[ -z $problem ]] ||
+    die 'The config could not be written there' \
+      config "${DOT_CONFIG/#$HOME/\~}" problem "$problem"
 
   heading 'Profile' 'step 1 of 4'
   say 'A profile is a starting list of modules. You edit it in the next step.'
@@ -240,7 +245,7 @@ wizard_run() {
   read -r reply || __wizard_cancel
   [[ ${reply:-y} == [Yy]* ]] || __wizard_cancel
 
-  config_generate "$name" "$email" "$modules" "$signingkey"
+  config_generate "$name" "$email" "$modules" "$signingkey" || exit 1
   if [[ -n $modules ]]; then
     dim 'Edit it any time with `dot config`.'
   else

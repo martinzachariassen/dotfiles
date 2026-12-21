@@ -603,3 +603,23 @@ EOF
   [ "$status" -eq 0 ]
   [[ $output == *'Write this config? [Y/n]'* ]]
 }
+
+@test "target: a config that cannot be written stops the wizard before its first question" {
+  mkdir "$DOT_CONFIG"
+  fzf() { touch "$DOT_TMP/asked"; }
+  run wizard_run
+  [ "$status" -eq 1 ]
+  [[ $output == *"is a directory"* ]]
+  [ ! -e "$DOT_TMP/asked" ]
+}
+
+@test "race: a config that appears during the wizard is refused without a crash line" {
+  in_strict_shell '
+    fzf() { printf "none\n"; echo mine >"$DOT_CONFIG"; }
+    wizard_run < <(printf "\n\n")
+  '
+  [ "$status" -eq 1 ]
+  [[ $output == *"already exists -- move it aside first"* ]]
+  [[ $output != *"wizard.sh:"* ]]
+  [ "$(cat "$DOT_CONFIG")" = mine ]
+}

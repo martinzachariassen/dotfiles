@@ -506,7 +506,8 @@ cmd_config() {
       (($# == 1)) || die "config: unknown option '$2'" next 'dot config [--init]'
       cfg_exists &&
         die 'The config already exists' \
-          config "${DOT_CONFIG/#$HOME/\~}" next 'dot config'
+          config "${DOT_CONFIG/#$HOME/\~}" next 'dot config' \
+          'start over' 'move it aside, then: dot config --init'
       command -v fzf >/dev/null ||
         die 'fzf is missing' next 'dot apply'
       wizard_run

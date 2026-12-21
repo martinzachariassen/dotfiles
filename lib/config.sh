@@ -2,6 +2,34 @@
 
 cfg_exists() { [[ -f $DOT_CONFIG ]]; }
 
+# Where a new config lands. `readlink -f` fails on a link to a missing file.
+__cfg_target() {
+  local to
+  if [[ -L $DOT_CONFIG ]]; then
+    to=$(readlink "$DOT_CONFIG")
+    [[ $to == /* ]] || to=$(dirname "$DOT_CONFIG")/$to
+    printf '%s\n' "$to"
+  else
+    printf '%s\n' "$DOT_CONFIG"
+  fi
+}
+
+# Prints why a new config could not be written, or nothing.
+cfg_target_problem() {
+  local dir
+  if [[ -d $DOT_CONFIG ]]; then
+    printf 'is a directory\n'
+    return 0
+  fi
+  dir=$(dirname "$(__cfg_target)")
+  while [[ ! -e $dir ]]; do dir=$(dirname "$dir"); done
+  if [[ ! -d $dir ]]; then
+    printf '%s is in the way -- it is not a directory\n' "${dir/#$HOME/\~}"
+  elif [[ ! -w $dir ]]; then
+    printf '%s is not writable\n' "${dir/#$HOME/\~}"
+  fi
+}
+
 DOT_CONFIG_SCHEMA=1
 
 # One escape at a time, left to right: a placeholder for `\\` would collide
@@ -101,6 +129,10 @@ cfg_parse_problems() {
   local name keys status=0
 
   DOT_CFG_UNCHECKED=0
+  if [[ ! -s $DOT_CONFIG ]]; then
+    printf 'is empty -- move it aside, then: dot config --init\n'
+    return 0
+  fi
   __cfg_taplo || status=$?
   case $status in
     1)
@@ -145,7 +177,7 @@ cfg_parse_problems() {
   local schema
   schema=$(toml_get "$DOT_CONFIG" 'schema' '')
   if [[ -z $schema ]]; then
-    printf 'has no `schema` key -- it predates this checkout; regenerate it with `dot config --init`\n'
+    printf 'has no `schema` key -- it predates this checkout; move it aside, then: dot config --init\n'
   elif [[ $schema != "$DOT_CONFIG_SCHEMA" ]]; then
     printf 'is schema %s but this checkout speaks schema %s -- pull the repo, or regenerate the config\n' \
       "$schema" "$DOT_CONFIG_SCHEMA"
@@ -167,20 +199,20 @@ __cfg_quote() {
 }
 
 config_generate() {
-  local name=$1 email=$2 modules=$3 signingkey=${4:-} line
+  local name=$1 email=$2 modules=$3 signingkey=${4:-} line text file tmp
 
   # Both callers check first, but this is what stands between any new caller
   # and the user's own file.
   if cfg_exists; then
-    fail config "${DOT_CONFIG/#$HOME/\~} already exists -- delete it first to regenerate"
+    fail config "${DOT_CONFIG/#$HOME/\~} already exists -- move it aside first to regenerate"
     return 1
   fi
 
   info write "${DOT_CONFIG/#$HOME/\~}"
   [[ $DOT_DRY_RUN != 1 ]] || return 0
 
-  mkdir -p "$(dirname "$DOT_CONFIG")"
-  {
+  # Some prefixes of this file are valid TOML, so it appears whole or not at all.
+  text=$(
     cat <<'HEADER'
 # dotfiles configuration.
 #
@@ -215,7 +247,18 @@ FOOTER
     else
       printf '#\n# [settings.git]\n# signingkey = "ssh-ed25519 AAAA..."\n'
     fi
-  } >"$DOT_CONFIG"
+  )
+  file=$(__cfg_target)
+  if mkdir -p "$(dirname "$file")" && tmp=$(mktemp "$file.XXXXXX"); then
+    # mktemp creates 0600; a new file gets what the umask says.
+    if printf '%s\n' "$text" >"$tmp" &&
+      chmod "$(printf '%o' $((0666 & ~$(umask))))" "$tmp" && mv "$tmp" "$file"; then
+      return 0
+    fi
+    rm -f "$tmp"
+  fi
+  fail config "${DOT_CONFIG/#$HOME/\~} could not be written -- nothing was saved"
+  return 1
 }
 
 __cfg_enabled_span() {

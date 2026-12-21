@@ -20,6 +20,9 @@ All notable changes to this repo. The format follows
 - `install.sh`: an untracked file no longer blocks an update, another repo at
   the path is refused instead of pulled and run, and a failed `git pull` is no
   longer always blamed on local commits.
+- The wizard writes `config.toml` whole or not at all, checks that it can be
+  written before the first question, and an empty or old config is met with
+  advice that works.
 
 ## [1.0.0] - 2026-12-18
 
