@@ -15,9 +15,9 @@ names_key() {
     END { exit !found }' "$1"
 }
 
-if [[ ! -f $dest ]]; then
+if [[ ! -s $dest ]]; then
   if [[ -n $(cfg_get 'user.name') && -n $(cfg_get 'user.email') ]]; then
-    fail git "${dest/#$HOME/\~} is missing -- run: dot apply"
+    fail git "${dest/#$HOME/\~} is missing or empty -- run: dot apply"
   else
     warn git 'no identity in config.toml, so no config.local was written'
   fi

@@ -139,7 +139,7 @@ pull_apply() {
   [ "$status" -eq 0 ]
   [[ $output == *"Plan"* ]]
   [[ $output =~ [0-9]+\ changes?\ +.*written ]]
-  [[ $output == *"To make these changes: dot apply"* ]]
+  [[ $output == *"To make these changes: "*"dot apply"* ]]
 }
 
 @test "apply: a real run leaves a transcript and names it" {
@@ -481,7 +481,7 @@ touch "%s"
   printf '#!/usr/bin/env bash\nexit 0\n' >"$DOT_TMP/stub/brew"
   chmod +x "$DOT_TMP/stub/brew"
 
-  run env PATH="$DOT_TMP/stub:$PATH" "$DOT_ROOT/bin/dot" apply
+  run env PATH="$DOT_TMP/stub:$PATH" DOT_XCODE_SELECT=/usr/bin/false "$DOT_ROOT/bin/dot" apply
   [ "$status" -ne 0 ]
   [[ $output == *problem* ]]
 }
@@ -1048,4 +1048,65 @@ repo_copy() {
   [[ $output == *"could not be checked -- the config does not parse"* ]]
   [[ $output != *".config/git/config"$'\n'* ]]
   [[ $output != *"dot remove git"* ]]
+}
+
+@test "cli: runs from the checkout it is in, whatever DOT_ROOT and CDPATH say" {
+  local other="$DOT_TMP/other"
+  mkdir -p "$other" "$DOT_TMP/trap/bin"
+  cp -R "$DOT_ROOT/bin" "$DOT_ROOT/lib" "$DOT_ROOT/core" "$DOT_ROOT/modules" "$other/"
+  config_generate "A" "a@b.c" ""
+  run env DOT_ROOT="$DOT_TMP/elsewhere" "$other/bin/dot" apply --dry-run
+  [ "$status" -eq 0 ]
+  [[ $output == *"repo "*"/other"* ]]
+
+  cd "$other"
+  run env CDPATH="$DOT_TMP/trap" bin/dot --help
+  [ "$status" -eq 0 ]
+  [[ $output == *"usage: dot"* ]]
+}
+
+@test "apply --pull: a git that cannot read the checkout is not called a missing one" {
+  cp -R "$DOT_ROOT/bin" "$DOT_ROOT/lib" "$DOT_ROOT/core" "$DOT_ROOT/modules" "$DOT_TMP/"
+  mkdir "$DOT_TMP/.git" "$DOT_TMP/stub"
+  printf '#!/bin/sh\necho "fatal: detected dubious ownership" >&2\nexit 128\n' >"$DOT_TMP/stub/git"
+  chmod +x "$DOT_TMP/stub/git"
+  run env PATH="$DOT_TMP/stub:$PATH" "$DOT_TMP/bin/dot" apply --pull
+  [ "$status" -eq 1 ]
+  [[ $output == *"dubious ownership"* ]]
+  [[ $output == *"git cannot read the repo"* ]]
+  [[ $output != *"not a git checkout"* ]]
+
+  rmdir "$DOT_TMP/.git"
+  run "$DOT_TMP/bin/dot" apply --pull
+  [[ $output == *"not a git checkout"* ]]
+}
+
+@test "apply: a log or temporary directory that cannot be written is named, and nothing changes" {
+  config_generate "A" "a@b.c" "git"
+  mkdir -p "$DOT_STATE/logs"
+  chmod 500 "$DOT_STATE/logs"
+  dot apply
+  chmod 700 "$DOT_STATE/logs"
+  [ "$status" -eq 1 ]
+  [[ $output == *"The log cannot be written"* ]]
+  [[ $output != *"bin/dot:"* ]]
+
+  run env TMPDIR="$DOT_TMP/absent" "$DOT_ROOT/bin/dot" apply
+  [ "$status" -eq 1 ]
+  [[ $output == *"No temporary file can be made"* ]]
+  [ ! -e "$HOME/.config/git" ]
+}
+
+@test "apply: next steps are typeable before dot is on PATH, and a first run asks for a new terminal" {
+  # The machine running the tests may have its own dot on PATH.
+  local PATH="$BATS_RUN_TMPDIR/stubs/brew:${BASH%/*}:/usr/bin:/bin"
+  dot apply --dry-run
+  says next "$DOT_ROOT/bin/dot config --init"
+
+  config_generate "A" "a@b.c" "zsh"
+  dot apply
+  [[ $output == *"open a new terminal"* ]]
+
+  run env PATH="$HOME/.local/bin:$PATH" "$DOT_ROOT/bin/dot" apply
+  [[ $output != *"open a new terminal"* ]]
 }

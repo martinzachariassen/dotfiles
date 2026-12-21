@@ -3,11 +3,8 @@
 DOT_PROFILES="$DOT_ROOT/profiles.toml"
 
 __wizard_cancel() {
-  local dot=dot
   say 'Cancelled -- no config was written.'
-  # The shim is not there yet on a first run, nor on this shell's PATH.
-  if ! command -v dot >/dev/null 2>&1; then dot=$(printf '%q' "$DOT_ROOT/bin/dot"); fi
-  dim next "$dot ${__WIZARD_VERB:-config --init}"
+  dim next "$(dot_cmd) ${__WIZARD_VERB:-config --init}"
   exit 1
 }
 

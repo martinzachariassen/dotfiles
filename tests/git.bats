@@ -516,3 +516,30 @@ gitcfg() { git config --file "$DEST" --get "$1"; }
     [[ $output != *"1Password"* ]]
   done
 }
+
+@test "identity: an empty config.local is written again, and doctor asks for it" {
+  with_config 'Ada' 'ada@example.com' "$KEY"
+  mkdir -p "$HOME/.config/git"
+  : >"$DEST"
+  : >"$ALLOW"
+  doctor
+  [ "$status" -eq 1 ]
+  [[ $output == *"missing or empty"* ]]
+  apply
+  [ "$status" -eq 0 ]
+  [ "$(gitcfg user.name)" = Ada ]
+  grep -qF "$KEY" "$ALLOW"
+}
+
+@test "identity: a write that fails leaves the old config.local whole" {
+  with_config 'Ada' 'ada@example.com'
+  apply
+  cp "$DEST" "$DOT_TMP/before"
+  rm "$DOT_CONFIG"
+  with_config 'Bea' 'bea@example.com'
+  chmod 500 "$HOME/.config/git"
+  apply
+  chmod 700 "$HOME/.config/git"
+  [ "$status" -eq 1 ]
+  cmp "$DEST" "$DOT_TMP/before"
+}

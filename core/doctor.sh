@@ -37,7 +37,7 @@ case ":$PATH:" in
     if [[ -L $HOME/.zshenv ]]; then
       dim PATH 'arrives with your next shell (~/.local/bin)'
     else
-      fail PATH 'missing ~/.local/bin -- enable the zsh module, or add it'
+      warn PATH 'missing ~/.local/bin -- enable the zsh module, or add it'
     fi
     ;;
 esac

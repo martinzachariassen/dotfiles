@@ -33,6 +33,18 @@ All notable changes to this repo. The format follows
 - An ECDSA or `sk-` signing key no longer makes every commit fail.
 - Output is laid out for the terminal's own width, up to 100 columns, instead of
   always 80.
+- Next steps are printed with the full path to `bin/dot` until `dot` is on
+  `PATH`, and a first apply ends by asking for a new terminal.
+- A config without the `zsh` module no longer ends every run in an error over
+  `PATH`; it is a warning.
+- Two applies at once no longer report links as failed.
+- An empty `~/.config/git/config.local` is written again instead of kept.
+- A package, extension or plugin that failed to install is not counted as a
+  change.
+- A log or temporary directory that cannot be written stops `dot` with a message
+  that names it, before anything is changed.
+- `bin/dot` uses the checkout it is in, whatever `CDPATH` and `DOT_ROOT` say, and
+  `--pull` no longer calls every git error "not a git checkout".
 
 ### Changed
 

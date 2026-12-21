@@ -405,7 +405,7 @@ live() {
 }
 
 @test "live group: each info line is tallied for the summary" {
-  live eval 'info install "cask widget"; info link "~/.a"; info write "~/.b"'
+  live eval 'info install "cask widget"; ok installed "cask widget"; info link "~/.a"; info write "~/.b"'
   __UI_TALLY="$DOT_TMP/tally" run ui_live_group demo 'a demo module' <"$SINK"
   [ "$(wc -l <"$DOT_TMP/tally" | tr -d ' ')" -eq 3 ]
   grep -qx $'install\tcask' "$DOT_TMP/tally"
@@ -620,4 +620,15 @@ hook() {
   run env -u COLUMNS -u DOT_COLUMNS PATH="$DOT_TMP/bin:$PATH" NO_COLOR=1 DOT_ASCII=1 \
     bash -c "source '$DOT_ROOT/lib/ui.sh'; heading T"
   [ "$(sed -n 2p <<<"$output" | awk '{ print length }')" -eq 80 ]
+}
+
+@test "changes: an install counts when it is done, not when it is announced" {
+  run env DOT_ASCII=1 DOT_DRY_RUN=0 __T="$DOT_TMP/tally" bash -c "source '$DOT_ROOT/lib/ui.sh'; __UI_TALLY=\$__T
+    { export DOT_UI_RECORDS=1
+      info install 'cask good'; ok installed 'cask good (3 MB)'
+      info install 'formula bad'; fail packages 'formula bad did not install'
+      info plugin 'a@b'; ok installed 'plugin a@b'
+      info extension 'c.d'; fail extension 'c.d did not install'; } | ui_live_group demo ''
+    ui_changes \$__T"
+  [[ $(tail -n 1 <<<"$output") == $'2\t1 cask - 1 plugin' ]]
 }

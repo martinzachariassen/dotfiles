@@ -177,3 +177,8 @@ doctor_with_git() {
 
   says repo "${DOT_ROOT/#$HOME/\~} -- not a git checkout, so dot apply --pull cannot update it"
 }
+
+@test "core doctor: ~/.local/bin off PATH is a warning, not a broken machine" {
+  run env DOT_ASCII=1 PATH="/usr/bin:/bin" "$BASH" "$DOT_ROOT/core/doctor.sh"
+  grep -q '^ *! PATH .*missing ~/.local/bin' <<<"$output"
+}

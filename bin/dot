@@ -9,6 +9,9 @@ fi
 
 set -euo pipefail
 
+# The shim exports it, and it would win over the checkout this file is in.
+unset DOT_ROOT
+
 # shellcheck source=../lib/dot.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/dot.sh"
 
@@ -23,9 +26,12 @@ __transcript_start() {
   fi
 
   __DOT_LOG="$DOT_STATE/logs/$DOT_RUN_ID-$verb.log"
-  mkdir -p "$DOT_STATE/logs"
-
-  touch "$__DOT_LOG"
+  # A byte, not a touch: a full disk still makes an empty file, and then sed
+  # dies mid-run and takes the run with it.
+  if ! { mkdir -p "$DOT_STATE/logs" && printf '\n' >"$__DOT_LOG"; } 2>/dev/null; then
+    die 'The log cannot be written, so nothing was applied' \
+      log "${__DOT_LOG/#$HOME/\~}" check 'the disk is not full, and that directory is yours'
+  fi
   while IFS= read -r old; do
     rm -f "$old"
   done < <(find "$DOT_STATE/logs" -maxdepth 1 -type f -name '*.log' | sort -r | tail -n +21)
@@ -176,8 +182,9 @@ __pull() {
   if [[ $DOT_DRY_RUN == 1 ]]; then return 0; fi
 
   # Untracked files survive a fast-forward; only changes to tracked ones block it.
+  [[ -e $DOT_ROOT/.git ]] || die 'pull: the repo is not a git checkout' repo "$repo"
   dirty=$(git -C "$DOT_ROOT" status --porcelain --untracked-files=no) ||
-    die 'pull: the repo is not a git checkout' repo "$repo"
+    die 'pull: git cannot read the repo -- its reason is above' repo "$repo"
   [[ -z $dirty ]] ||
     die 'pull: the repo has uncommitted changes -- not pulling over them' \
       see "git -C $repo status"
@@ -219,7 +226,7 @@ cmd_apply() {
   if ! cfg_exists; then
     if [[ $DOT_DRY_RUN == 1 ]]; then
       die 'There is no config yet' \
-        config "${DOT_CONFIG/#$HOME/\~}" next 'dot config --init'
+        config "${DOT_CONFIG/#$HOME/\~}" next "$(dot_cmd) config --init"
     fi
     wizard_require
     wizard_run apply
@@ -278,7 +285,8 @@ __RUN_BEGAN=0
 __run_start() {
   local title=$1 mode='' tone=''
   __RUN_BEGAN=$(ui_now)
-  __UI_TALLY=$(mktemp "${TMPDIR:-/tmp}/dot-changes.XXXXXX")
+  __UI_TALLY=$(mktemp "${TMPDIR:-/tmp}/dot-changes.XXXXXX" 2>/dev/null) ||
+    die 'No temporary file can be made' TMPDIR "${TMPDIR:-/tmp}"
   if [[ $DOT_DRY_RUN == 1 ]]; then
     mode='DRY RUN -- nothing will change'
     tone=warn
@@ -293,7 +301,7 @@ __run_start() {
 
 __core_packages() {
   if ! brew_load; then
-    die 'Homebrew is not installed' next 'bash install.sh'
+    die 'Homebrew is not installed' next "bash $(printf '%q' "$DOT_ROOT/install.sh")"
   fi
   __apply_group packages 'core/Brewfile' brew_bundle "$DOT_ROOT/core/Brewfile" core ||
     die 'Core packages did not install' next 'fix the brew errors above, then re-run'
@@ -354,10 +362,12 @@ __run_end() {
   __transcript_end
   if [[ $DOT_DRY_RUN == 1 ]]; then
     if [[ -n $tally ]]; then
-      dim 'Dry run: nothing was changed. To make these changes: dot apply'
+      dim "Dry run: nothing was changed. To make these changes: $(dot_cmd) apply"
     else
       dim 'Dry run: nothing was changed.'
     fi
+  elif [[ -L $HOME/.zshenv ]] && ! command -v dot >/dev/null 2>&1; then
+    dim next 'open a new terminal -- this one does not know dot yet'
   fi
 }
 
@@ -392,7 +402,7 @@ __module_gate() {
   local verb=$1 name=$2 available problems
   cfg_exists ||
     die 'There is no config yet' \
-      config "${DOT_CONFIG/#$HOME/\~}" next 'dot config --init'
+      config "${DOT_CONFIG/#$HOME/\~}" next "$(dot_cmd) config --init"
   cfg_readable || die "$verb: dasel is missing, so the config cannot be read" next 'dot apply'
 
   problems=$(cfg_parse_problems)
@@ -511,7 +521,7 @@ cmd_config() {
     *) die "config: unknown option '$1'" next 'dot config [--init]' ;;
   esac
 
-  cfg_exists || die 'There is no config yet' next 'dot config --init'
+  cfg_exists || die 'There is no config yet' next "$(dot_cmd) config --init"
   # Unquoted: $EDITOR carries arguments (`code --wait`).
   # shellcheck disable=SC2086
   ${EDITOR:-vi} "$DOT_CONFIG"
@@ -682,7 +692,7 @@ cmd_doctor() {
 
   cfg_exists ||
     die 'There is no config yet' \
-      config "${DOT_CONFIG/#$HOME/\~}" next 'dot config --init'
+      config "${DOT_CONFIG/#$HOME/\~}" next "$(dot_cmd) config --init"
 
   if ((fetch)); then __fetch; fi
   run_checks 'Checking'

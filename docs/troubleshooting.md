@@ -124,6 +124,9 @@ after fixing the cause, re-running the same command is safe.
     next         dot config --init
 ```
 
+A command after `next` is printed with the full path to `bin/dot` while this
+shell cannot find `dot`, as before the first new terminal.
+
 There is no `config.toml`. `dot config --init` runs the wizard and writes it.
 `dot apply` runs the wizard by itself, except in two cases: a dry run prints
 the line above, and a run with no terminal prints
@@ -189,7 +192,7 @@ written. Run it by hand, `printf 'a\nb\n' | fzf`, to see it alone.
 
 ```
 ✗ Homebrew is not installed
-    next         bash install.sh
+    next         bash <checkout>/install.sh
 ```
 
 `dot` found no `brew` on `PATH` or at `/opt/homebrew/bin/brew`. Run the
@@ -285,6 +288,24 @@ hand; `dot doctor` shows it as [`diverged from`](#core) too.
 
 The checkout has no `.git`. Clone it again, or install from the
 [quick start](../README.md#quick-start).
+
+```
+✗ pull: git cannot read the repo -- its reason is above
+    repo         <checkout>
+```
+
+The checkout is there, but `git status` failed in it. The line git printed says
+why; `dubious ownership` means another user owns the directory.
+
+```
+✗ The log cannot be written, so nothing was applied
+    log          ~/.local/state/dotfiles/logs/<run>-<verb>.log
+    check        the disk is not full, and that directory is yours
+✗ No temporary file can be made
+    TMPDIR       <directory>
+```
+
+A run that writes needs both, so it stops before the first change.
 
 ## The config does not parse
 
@@ -635,11 +656,12 @@ file in the way)`); see
 [`core/`](../CLAUDE.md#core).
 
 ```
-✗ PATH         missing ~/.local/bin -- enable the zsh module, or add it
+▲ PATH         missing ~/.local/bin -- enable the zsh module, or add it
 ```
 
 The shell has no `~/.local/bin` on `PATH`, so `dot` is not found by name. The
-`zsh` module adds it. When `~/.zshenv` is already linked the line is the
+`zsh` module adds it. It is a warning, since a config without that module is a
+choice, and the full path to `bin/dot` always works. When `~/.zshenv` is already linked the line is the
 quiet `arrives with your next shell (~/.local/bin)` instead; open a new
 terminal.
 
@@ -996,7 +1018,7 @@ and `dot apply`. See
 From `dot doctor`:
 
 ```
-✗ git          ~/.config/git/config.local is missing -- run: dot apply
+✗ git          ~/.config/git/config.local is missing or empty -- run: dot apply
 ✗ git          ~/.config/git/config.local does not parse -- delete it and run: dot apply
 ```
 
@@ -1272,8 +1294,8 @@ Not a refusal. Press Ctrl-C and update macOS first, or let it carry on.
 
 ```
 install.sh takes no arguments, and got: <words>
-  It always installs. To see what dot apply would do, clone the repo
-  and run: bin/dot apply --dry-run
+  It always installs. On a Mac that already has Homebrew, a config and
+  a clone, bin/dot apply --dry-run shows what dot apply would do.
 ```
 
 `install.sh` has no options, not even `--dry-run`, so it stops before it
