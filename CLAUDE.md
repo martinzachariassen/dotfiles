@@ -18,7 +18,7 @@ behind each rule lives in `docs/`. Link to it rather than repeat it here.
 | `tests/` | bats, one file per unit; `contract.bats` holds the structure | [development](docs/development.md) |
 | `install.sh`, `uninstall.sh` | bootstrap and full removal | [uninstall](docs/uninstall.md) |
 | `profiles.toml` | wizard presets | [configuration](docs/configuration.md#profiles) |
-| `docs/` | the why (`design.md`), tasks (`how-to.md`), errors (`troubleshooting.md`), terms (`glossary.md`), a new Mac (`new-mac.md`) | [README](README.md#documentation) |
+| `docs/` | the why (`design.md`), tasks (`how-to.md`), errors (`troubleshooting.md`), terms (`glossary.md`), a new Mac (`new-mac.md`), forks (`adopting.md`) | [README](README.md#documentation) |
 
 ## Commands
 
