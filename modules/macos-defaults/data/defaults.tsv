@@ -4,6 +4,7 @@ com.apple.dock	show-recents	bool	false	recents are not a workflow
 com.apple.dock	mru-spaces	bool	false	ctrl-N is stable
 com.apple.dock	minimize-to-application	bool	true	minimized windows live in the app icon
 com.apple.dock	expose-animation-duration	float	0.1	Mission Control arrives, it does not travel
+com.apple.dock	wvous-br-corner	int	1	no Quick Note from the bottom-right corner
 
 com.apple.finder	AppleShowAllFiles	bool	true	dotfiles are the point
 com.apple.finder	ShowPathbar	bool	true	where am I
@@ -36,9 +37,14 @@ NSGlobalDomain	NSAutomaticCapitalizationEnabled	bool	false	a shell command is no
 NSGlobalDomain	NSAutomaticPeriodSubstitutionEnabled	bool	false	two spaces are two spaces
 
 com.apple.WindowManager	EnableStandardClickToShowDesktop	bool	false	wallpaper click
+com.apple.WindowManager	EnableTiledWindowMargins	bool	false	tiled windows touch
+NSGlobalDomain	NSWindowShouldDragOnGesture	bool	true	Ctrl-Cmd-drag moves a window from anywhere
 NSGlobalDomain	NSNavPanelExpandedStateForSaveMode	bool	true	full save sheet
 NSGlobalDomain	NSDocumentSaveNewDocumentsToCloud	bool	false	save locally by default
 NSGlobalDomain	PMPrintingExpandedStateForPrint	bool	true	full print sheet
+com.apple.TextEdit	RichText	bool	false	new documents are plain text
 
 com.apple.screencapture	disable-shadow	bool	true	no drop shadow around windows
 com.apple.screencapture	show-thumbnail	bool	false	the file is written now, not when a thumbnail times out
+
+com.cmuxterm.app	browserDisabledOverride	bool	true	links open in the default browser

@@ -39,6 +39,12 @@ Flip either one alone and you lose either those characters or word movement.
 `~/Developer/personal`, `~/Developer/learning` and `~/Developer/work`. A
 project somewhere else gets no colour.
 
+## The built-in browser
+
+`cmux.json` has no key for Settings > Browser > "Enable cmux Browser", so the
+[macos-defaults](../macos-defaults/README.md) module turns it off with
+`defaults write`. Without that module, turn it off in Settings.
+
 ## Removing it
 
 `dot remove cmux` disables the module and unlinks both files, and the casks
