@@ -3,10 +3,12 @@
 Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
-macOS system preferences — Dock, Finder, trackpad, keyboard, text substitution,
-screenshots, and the locale units. Imperative and idempotent, and, like
-`apps`, a *tool* module that links no files at all: none of this is a file, so
-it has no `home/`. Its Brewfile holds one line, `duti`, for the file handlers below.
+macOS system preferences — Dock, Finder, trackpad, keyboard, text
+substitution, screenshots, window tiling, TextEdit, the locale units, and the
+one cmux preference that `cmux.json` cannot hold. Imperative and idempotent,
+and, like `apps`, a *tool* module that links no files at all: none of this is
+a file, so it has no `home/`. Its Brewfile holds one line, `duti`, for the
+file handlers below.
 
 Nothing here needs root.
 
