@@ -137,6 +137,29 @@ doctor() {
   [ "$checked" -gt 0 ]
 }
 
+@test "completion: a tool installed after the first shell still gets its completions" {
+  command -v zsh >/dev/null || skip 'no zsh on this machine'
+  local zdotdir="$HOME/.config/zsh" site="$HOME/site-functions"
+  mkdir -p "$zdotdir" "$site"
+  # As Homebrew leaves its share directory, which zsh calls insecure.
+  chmod 775 "$site"
+  cp "$DOT_ROOT/modules/zsh/home/.config/zsh/.zshrc" "$zdotdir/"
+  : >"$zdotdir/aliases.zsh"
+  printf 'fpath=("%s" $fpath)\n' "$site" >"$zdotdir/path.zsh"
+
+  shell() {
+    run env -u FPATH -u HOMEBREW_PREFIX PATH=/usr/bin:/bin ZDOTDIR="$zdotdir" \
+      zsh -fc 'source "$ZDOTDIR/.zshrc"; print -r -- "newtool=${_comps[newtool]:-none}"' </dev/null
+  }
+
+  shell
+  [[ $output == *'newtool=none'* ]]
+  printf '#compdef newtool\n' >"$site/_newtool"
+  shell
+  [[ $output == *'newtool=_newtool'* ]]
+  [[ $output != *insecure* ]]
+}
+
 @test "apply: a ~/.config/op that others can open is set to 700" {
   mkdir -p "$HOME/.config/op"
   chmod 755 "$HOME/.config/op"
