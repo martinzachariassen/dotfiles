@@ -89,11 +89,11 @@ nothing to do is one line: what it found, and how long it took.
     repo         ~/Developer/personal/dotfiles
     config       ~/.config/dotfiles/config.toml
   ✓ packages       5 packages                                           0.2s
-  ✓ read           config parses · 11 modules known · 24 hooks parse
+  ✓ read           config parses · 11 modules known · 25 hooks parse
 
 ── Applying ────────────────────────────────────────────── core + 11 modules
   ✓ core           shim current                                         0.0s
-  ✓ apps           10 packages                                          0.3s
+  ✓ apps           10 packages · 2 apps opened once                     0.3s
   ✓ claude-code    2 packages · 13 links · 1 Claude Code plugin insta…  0.4s
   ✓ cmux           2 packages · 2 links                                 0.3s
   ✓ containers     5 packages · 1 link                                  0.2s
@@ -239,7 +239,7 @@ is never half-enabled.
 | `dev-cli` | [CLI tools and mise-managed language runtimes](modules/dev-cli/README.md) |
 | `ios` | [iPhone and Apple Watch apps from VS Code](modules/ios/README.md): Xcode toolchain, simulators, SweetPad, SwiftLint, Swift in Claude Code |
 | `macos-defaults` | [Dock, Finder, keyboard, screenshots, locale units, file handlers](modules/macos-defaults/README.md), set imperatively with no files at all |
-| `apps` | [GUI casks and fonts](modules/apps/README.md): Raycast, Chrome, VS Code and more, plus which of them have never been opened |
+| `apps` | [GUI casks and fonts](modules/apps/README.md): Raycast, Chrome, VS Code and more; opens the menu bar ones once |
 
 ### Package sets
 

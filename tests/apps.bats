@@ -5,6 +5,9 @@ load helper
 setup() {
   setup_sandbox
   DOCTOR="$DOT_ROOT/modules/apps/doctor.sh"
+  APPLY="$DOT_ROOT/modules/apps/apply.sh"
+  OPEN="$DOT_TMP/open"
+  stub_open 0
   TSV="$DOT_ROOT/modules/apps/data/launch.tsv"
   APPS="$DOT_TMP/Applications"
   mkdir -p "$APPS" "$HOME/Library/Preferences"
@@ -13,6 +16,20 @@ setup() {
 doctor() {
   run env HOME="$HOME" DOT_ROOT="$DOT_ROOT" DOT_APPS_DIR="$APPS" \
     "$BASH" "$DOCTOR"
+}
+
+apply() {
+  run env HOME="$HOME" DOT_ROOT="$DOT_ROOT" DOT_APPS_DIR="$APPS" DOT_OPEN_BIN="$OPEN" \
+    DOT_DRY_RUN="${DOT_DRY_RUN:-0}" "$BASH" "$APPLY"
+}
+
+stub_open() {
+  cat >"$OPEN" <<STUB
+#!/bin/sh
+printf '%s\n' "\$*" >>"$DOT_TMP/open-calls"
+exit $1
+STUB
+  chmod +x "$OPEN"
 }
 
 rows() { grep -v '^[[:space:]]*\(#\|$\)' "$TSV"; }
@@ -95,4 +112,67 @@ first_row() { rows | head -1; }
       return 1
     }
   done < <(rows)
+}
+
+@test "apply opens an app that was never opened, and names the switch it cannot flip" {
+  local app
+  IFS=$'\t' read -r app _ < <(first_row)
+  installed "$app"
+
+  apply
+  [ "$status" -eq 0 ]
+  [ "$(cat "$DOT_TMP/open-calls")" = "-a $APPS/$app.app" ]
+  [[ $output == *"$app"*"launch at login"* ]]
+}
+
+@test "apply leaves an app that was opened once alone, in one line" {
+  local app domain
+  IFS=$'\t' read -r app _ domain _ < <(first_row)
+  installed "$app"
+  opened "$domain"
+
+  apply
+  [ "$status" -eq 0 ]
+  [ ! -e "$DOT_TMP/open-calls" ]
+  says opened '1 app opened once'
+}
+
+@test "apply says nothing and opens nothing when no listed app is installed" {
+  apply
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ ! -e "$DOT_TMP/open-calls" ]
+}
+
+@test "a dry run of apply announces the open and opens nothing" {
+  local app
+  IFS=$'\t' read -r app _ < <(first_row)
+  installed "$app"
+
+  DOT_DRY_RUN=1 apply
+  [ "$status" -eq 0 ]
+  [[ $output == *"$app"* ]]
+  [ ! -e "$DOT_TMP/open-calls" ]
+}
+
+@test "an app that will not open is a warning, and the next app is still tried" {
+  local app
+  stub_open 1
+  while IFS=$'\t' read -r app _; do installed "$app"; done < <(rows)
+
+  apply
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  [[ $output == *"did not open"* ]]
+  [ "$(wc -l <"$DOT_TMP/open-calls")" -eq "$(rows | wc -l)" ]
+}
+
+@test "apply writes nothing to \$HOME itself" {
+  local app before after
+  IFS=$'\t' read -r app _ < <(first_row)
+  installed "$app"
+
+  before=$(home_snapshot)
+  apply
+  after=$(home_snapshot)
+  [ "$before" = "$after" ]
 }
