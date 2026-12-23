@@ -14,8 +14,12 @@ setopt AUTO_PUSHD
 setopt PUSHD_IGNORE_DUPS
 setopt INTERACTIVE_COMMENTS
 
+source "$ZDOTDIR/path.zsh"
+
+# After path.zsh, which puts Homebrew's completions on fpath. -u: its share
+# directory is group-writable, and compinit would stop to ask about it.
 autoload -Uz compinit
-compinit -C -d "${XDG_STATE_HOME:-$HOME/.local/state}/zsh/zcompdump"
+compinit -u -d "${XDG_STATE_HOME:-$HOME/.local/state}/zsh/zcompdump"
 
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' menu select
@@ -25,7 +29,6 @@ bindkey -e
 bindkey '^[[A' history-search-backward
 bindkey '^[[B' history-search-forward
 
-source "$ZDOTDIR/path.zsh"
 source "$ZDOTDIR/aliases.zsh"
 
 command -v starship >/dev/null && eval "$(starship init zsh)"

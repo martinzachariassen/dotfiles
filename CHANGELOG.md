@@ -7,6 +7,17 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `zsh`: tab completion works for Homebrew's tools, also for one installed
+  after the first shell.
+
+### Removed
+
+- `git`: the global ignore list. Files such as `.env` and `.DS_Store` are now
+  ignored only where a repo's own `.gitignore` says so. A Mac that had it keeps
+  a dead link at `~/.config/git/ignore`, which `dot doctor` names; delete it.
+
 ## [1.1.0] - 2026-12-21
 
 Mostly the first run: an installer and a wizard that survive bad networks,

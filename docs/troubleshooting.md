@@ -762,9 +762,8 @@ From `dot apply`:
 ✗ plugin       <id> waits for the claude CLI -- the claude-code cask did not install. Run: dot apply
 ```
 
-The output of `claude` is printed above the line. A plugin needs the official
-marketplace, which registers itself the first time `claude` runs
-interactively, so on a new Mac run `claude` once first. See
+The output of `claude` is printed above the line. The install also downloads
+the official marketplace when it is missing, so it needs the network. See
 [plugins](../modules/claude-code/README.md#plugins).
 
 ```
@@ -1076,9 +1075,8 @@ From `dot apply`:
 ```
 
 The output of the command that failed is printed above the line; the `try:`
-command runs it again by hand. A plugin also needs the official marketplace,
-which registers itself the first time `claude` runs interactively, so on a
-new Mac run `claude` once first. See
+command runs it again by hand. A plugin install also downloads the official
+marketplace when it is missing, so it needs the network. See
 [not automatic](../modules/ios/README.md#not-automatic).
 
 From `dot remove` and `uninstall.sh`:

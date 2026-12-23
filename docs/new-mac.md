@@ -51,11 +51,18 @@ whether the key is in 1Password; see [identity](configuration.md#identity).
 Then open a new terminal window, so the shell picks up `~/.local/bin` and the
 `dot` shim.
 
+With the `work-apps` module, stay near the keyboard: Office, Teams and Company
+Portal are installer packages, and macOS can ask for your password while they
+install. If the employer already put one of the apps on the Mac, the run ends
+with `cask <name> did not install`; hand that app to Homebrew with
+`brew install --cask --adopt <name>`, then run `dot apply` again.
+
 ## The manual steps
 
 The first `dot apply` installs every package and links every file, then ends
 with warnings: several things still do not work, because they need a
-password, a click or an Apple ID. Each of them is reported by `dot doctor`
+password, a click or an Apple ID. With the `ios` module it also ends with a
+problem and exit status 1, because no Xcode is selected yet. Each of them is reported by `dot doctor`
 until it is done; the full list of those checks is
 [Installed is not set up](architecture.md#installed-is-not-set-up). Do them
 in this order, since the later ones lean on the earlier ones.
@@ -79,9 +86,7 @@ in this order, since the later ones lean on the earlier ones.
 3. **`claude auth login`**, for the `claude-code` module. Every managed key
    is in place, and the CLI still has no credentials. See
    [the one thing no key can settle](../modules/claude-code/README.md#the-one-thing-no-key-can-settle).
-   Then run `claude` once, so the official plugin marketplace registers, and
-   `dot apply` again for the Context7 plugin, and sign its server in through
-   `/mcp` inside `claude`. See
+   Then sign the Context7 plugin's server in through `/mcp` inside `claude`. See
    [plugins](../modules/claude-code/README.md#plugins).
 4. **Open Raycast and Stats once**, for the `apps` module, and turn on each
    one's own "launch at login". Until then Raycast has no hotkey and Stats

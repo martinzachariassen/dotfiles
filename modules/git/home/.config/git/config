@@ -27,9 +27,6 @@
 [commit]
 	verbose = true
 
-[core]
-	excludesfile = ~/.config/git/ignore
-
 [column]
 	ui = auto
 

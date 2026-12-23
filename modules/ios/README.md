@@ -65,9 +65,8 @@ missing. That is several gigabytes each, and it is announced before it starts.
 `claude plugin install <id> --scope user` for each line of
 `data/claude-plugins` that `~/.claude/plugins/installed_plugins.json` does not
 list at user scope. Writing `enabledPlugins` into `~/.claude/settings.json`
-would not do: that only declares a plugin, it never installs one. The official
-marketplace registers itself on the first interactive `claude` session, so on
-a fresh machine run `claude` once before `dot apply`. Disabling the plugin
+would not do: that only declares a plugin, it never installs one. The install
+registers the official marketplace when it is missing. Disabling the plugin
 with `/plugin` is left alone; only an uninstalled one is put back.
 
 ## Files
