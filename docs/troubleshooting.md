@@ -1076,6 +1076,18 @@ simulators. `dot apply` says
 `dot apply` downloads the missing simulator, several GB, and installs the
 missing extension or plugin.
 
+```
+▲ runtimes     no <platform> <version> simulator, which this Xcode builds for, only another one. Run: dot apply
+▲ runtimes     cannot tell which <platforms> simulator this Xcode needs -- no versioned SDK under <path>
+```
+
+The first is what an Xcode upgrade leaves behind: each version builds against
+its own simulator, and the old one may not be offered as a destination. A
+runtime made for one iPhone model does not count either. See
+[upgrading Xcode](../modules/ios/README.md#upgrading-xcode). The second means the
+selected Xcode does not look as expected, so nothing was compared; `dot apply`
+says it too.
+
 From `dot apply`:
 
 ```
