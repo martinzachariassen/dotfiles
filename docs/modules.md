@@ -53,9 +53,10 @@ it. A module can cross the line by growing, and the honest move is then to
 relabel it.
 
 `apps` is the narrowest crossing there is: it still links nothing and installs
-nothing but casks, and grew one read-only hook because a menu bar app that was
-never opened is invisible to every other check in the repo. It is a tool module
-because it runs a hook, not because it manages a config file.
+nothing but casks. It grew a read-only hook because a menu bar app that was
+never opened is invisible to every other check in the repo, then an `apply.sh`
+that opens such an app once. It is a tool module because it runs hooks, not
+because it manages a config file.
 
 `dotfiles-dev` is the odd package set: `work-apps` is software you use, and it
 is software the repo's own tests need. It sits here rather than in
