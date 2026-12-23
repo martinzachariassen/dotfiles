@@ -123,8 +123,7 @@ STUB
   with_updates CriticalUpdateInstall 1
   with_updates ConfigDataInstall 1
   with_updates_domain "$COMMERCE_DOMAIN" AutoUpdate 1
-  with_updates AutomaticallyInstallMacOSUpdates 0
-  with_browser com.google.chrome
+  with_updates AutomaticallyInstallMacOSUpdates 1
 }
 
 with_updates() {
@@ -623,7 +622,7 @@ wrote() { grep -qF "$1" "$CALLS"; }
   with_settings '# nothing set'
   with_store
   : >"$DEFAULTS_STORE"
-  with_updates AutomaticallyInstallMacOSUpdates 0
+  with_updates AutomaticallyInstallMacOSUpdates 1
   apply
   doctor
   [ "$status" -eq 0 ]
@@ -631,7 +630,7 @@ wrote() { grep -qF "$1" "$CALLS"; }
 }
 
 @test "updates: an unwritten version-bump key is the fresh Mac, not a quiet one" {
-  with_settings '# nothing set'
+  with_settings 'macos_auto_update = false'
   with_store
   without_updates AutomaticallyInstallMacOSUpdates
   apply
@@ -641,8 +640,8 @@ wrote() { grep -qF "$1" "$CALLS"; }
   says updates 'checked, downloaded and security-patched automatically'
 }
 
-@test "updates: macos_auto_update = true is green on a Mac that never wrote it" {
-  with_settings 'macos_auto_update = true'
+@test "updates: by default, a Mac that never wrote the version-bump key is green" {
+  with_settings '# nothing set'
   with_store
   without_updates AutomaticallyInstallMacOSUpdates
   apply
@@ -651,8 +650,8 @@ wrote() { grep -qF "$1" "$CALLS"; }
   says updates 'macOS updates install automatically'
 }
 
-@test "updates: macOS installing its own versions is a warning by default" {
-  with_settings '# nothing set'
+@test "updates: macOS installing its own versions is a warning with macos_auto_update = false" {
+  with_settings 'macos_auto_update = false'
   with_store
   with_updates AutomaticallyInstallMacOSUpdates 1
   apply
@@ -663,7 +662,7 @@ wrote() { grep -qF "$1" "$CALLS"; }
 }
 
 @test "updates: turning the version bump off leaves the other five alone" {
-  with_settings '# nothing set'
+  with_settings 'macos_auto_update = false'
   with_store
   with_updates AutomaticallyInstallMacOSUpdates 1
   apply
@@ -671,14 +670,25 @@ wrote() { grep -qF "$1" "$CALLS"; }
   says updates 'checked, downloaded and security-patched automatically'
 }
 
-@test "updates: macos_auto_update = true wants the opposite, and says so" {
-  with_settings 'macos_auto_update = true'
+@test "updates: by default, a version bump that waits for you is a warning naming the fix" {
+  with_settings '# nothing set'
   with_store
   with_updates AutomaticallyInstallMacOSUpdates 0
   apply
   doctor
   [ "$status" -eq "$DOT_STATUS_WARN" ]
   [[ $output == *"macos_auto_update"* ]]
+  [[ $output == *"AutomaticallyInstallMacOSUpdates -bool true"* ]]
+}
+
+@test "updates: macos_auto_update = false is green when the version bump waits" {
+  with_settings 'macos_auto_update = false'
+  with_store
+  with_updates AutomaticallyInstallMacOSUpdates 0
+  apply
+  doctor
+  [ "$status" -eq 0 ]
+  says updates 'a new macOS version waits for you'
 }
 
 @test "updates: a domain that does not answer warns instead of passing" {
@@ -734,9 +744,42 @@ wrote() { grep -qF "$1" "$CALLS"; }
   says updates 'macOS updates install automatically'
 }
 
-@test "browser: the browser the setting names passes" {
+@test "browser: by default, a fresh Mac with no handler list is Safari, and green" {
   with_settings '# nothing set'
   with_store
+  with_no_browser
+  apply
+  doctor
+  [ "$status" -eq 0 ]
+  says browser 'com.apple.Safari opens https links'
+}
+
+@test "browser: Safari as LaunchServices spells it, lowercased, passes" {
+  with_settings '# nothing set'
+  with_store
+  with_browser com.apple.safari
+  apply
+  doctor
+  [ "$status" -eq 0 ]
+  says browser 'com.apple.Safari opens https links'
+}
+
+@test "browser: by default, Chrome holding https links is named, with where to change it" {
+  with_settings '# nothing set'
+  with_store
+  with_browser com.google.chrome
+  apply
+  doctor
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  [[ $output == *"com.google.chrome"* ]]
+  [[ $output == *"com.apple.Safari"* ]]
+  [[ $output == *"Default web browser"* ]]
+}
+
+@test "browser: the browser the setting names passes" {
+  with_settings 'browser = "com.google.chrome"'
+  with_store
+  with_browser com.google.chrome
   apply
   doctor
   [ "$status" -eq 0 ]
@@ -744,17 +787,17 @@ wrote() { grep -qF "$1" "$CALLS"; }
 }
 
 @test "browser: a Mac nobody answered the sheet on still opens Safari" {
-  with_settings '# nothing set'
+  with_settings 'browser = "com.google.chrome"'
   with_store
   with_no_browser
   apply
   doctor
   [ "$status" -eq "$DOT_STATUS_WARN" ]
-  [[ $output == *"Safari"* ]]
+  [[ $output == *"still open in Safari"* ]]
 }
 
 @test "browser: a different browser is named, not just called wrong" {
-  with_settings '# nothing set'
+  with_settings 'browser = "com.google.chrome"'
   with_store
   with_browser com.brave.browser
   apply
@@ -767,14 +810,16 @@ wrote() { grep -qF "$1" "$CALLS"; }
 @test "browser: the placeholder inside LSHandlerPreferredVersions is skipped" {
   with_settings '# nothing set'
   with_store
+  with_browser com.brave.browser
   apply
   doctor
   [[ $output != *'"-"'* ]]
   [[ $output != *'browser - '* ]]
+  [[ $output == *"com.brave.browser"* ]]
 }
 
 @test "browser: a role from an earlier entry is not the https answer" {
-  with_settings '# nothing set'
+  with_settings 'browser = "com.google.chrome"'
   with_store
   with_browser_after com.google.chrome
   apply
@@ -793,11 +838,11 @@ wrote() { grep -qF "$1" "$CALLS"; }
   doctor
   [ "$status" -eq "$DOT_STATUS_WARN" ]
   [[ $output == *"could not be read"* ]]
-  [[ $output != *"still open in Safari"* ]]
+  [[ $output != *"opens https links"* ]]
 }
 
 @test "browser: a Mac with no handler list at all is the fresh one, not a mute one" {
-  with_settings '# nothing set'
+  with_settings 'browser = "com.google.chrome"'
   with_store
   with_no_browser
   apply

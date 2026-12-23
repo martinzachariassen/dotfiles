@@ -105,8 +105,8 @@ with.
 dock_autohide     = true
 dock_tilesize     = 48
 screenshot_dir    = "Pictures/Screenshots"
-macos_auto_update = false
-browser           = "com.google.chrome"
+macos_auto_update = true
+browser           = "com.apple.Safari"
 security_checks   = true
 ```
 
@@ -115,8 +115,8 @@ security_checks   = true
 | `dock_autohide` | `true` | anything but `true` is `false` |
 | `dock_tilesize` | `48` | must be a positive integer, or it fails and the Dock is left as it was — `defaults -int` stores non-numeric as `0`, and tilesize `0` is a Dock with no icons; a leading zero is read as decimal (`"048"` is `48`) |
 | `screenshot_dir` | `Pictures/Screenshots` | relative to `$HOME` unless absolute; `~` and a leading `~/` are expanded, not taken literally; created if missing |
-| `macos_auto_update` | `false` | not written at all — only *checked*; anything but `true` is `false`; see [software update](#software-update-split-six-ways) |
-| `browser` | `"com.google.chrome"` | not written at all — only *checked*; `""` silences it; see [the default browser](#the-default-browser) |
+| `macos_auto_update` | `true` | not written at all — only *checked*; once set, anything but `true` is `false`; see [software update](#software-update-split-six-ways) |
+| `browser` | `"com.apple.Safari"` | not written at all — only *checked*; case is ignored; `""` silences it; see [the default browser](#the-default-browser) |
 | `security_checks` | `true` | not written at all; anything but `true` is `false`, and silences FileVault, the firewall and all six software update keys; see [what it reports and cannot write](#what-it-reports-and-cannot-write) |
 
 A bad value is a `fail`, not a `die`: one wrong field must not cost the rest of
@@ -175,32 +175,32 @@ decision:
 | `CriticalUpdateInstall` | `com.apple.SoftwareUpdate` | on — security responses |
 | `ConfigDataInstall` | `com.apple.SoftwareUpdate` | on — XProtect and system data |
 | `AutoUpdate` | `com.apple.commerce` | on — App Store apps |
-| `AutomaticallyInstallMacOSUpdates` | `com.apple.SoftwareUpdate` | `macos_auto_update`, default **off** |
+| `AutomaticallyInstallMacOSUpdates` | `com.apple.SoftwareUpdate` | `macos_auto_update`, default **on** |
 
 The last one is the reason the split exists. It does not mean "security
 patches"; it means macOS installs *whole versions* on its own, major ones
-included. Left on, a Mac can move to the next major release unasked — and the
-only way back is erasing the disk, while the fix for the surprise is a switch
-that also stops the patches. Off, the five above keep every automatic update
-this machine actually wants, and the version bump becomes a button you press.
+included. By default that is wanted: this Mac takes every macOS version as it
+comes. `macos_auto_update = false` is for a Mac that must not move to the next
+major release unasked, where the only way back is erasing the disk. The five
+above stay on either way, so holding versions back never stops the patches.
 
 Reading `/Library/Preferences` needs no root; writing it does, which is why
-this is a report and names the command:
+this is a report and names the command, `-bool true` by default:
 
 ```
 sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate \
-  AutomaticallyInstallMacOSUpdates -bool false
+  AutomaticallyInstallMacOSUpdates -bool true
 ```
 
 **A key macOS never wrote is not "off".** All six ship on, so a Mac whose
 owner never opened the pane has no key at all — calling that off would send
 you to a checkbox that is already ticked.
 
-That holds for the sixth row as much as the first five, and it is the one
-place getting it backwards costs something: a fresh Mac nobody has touched
-**is** set to install whole versions unasked. Reading its missing key as "off"
-would make the default answer green on exactly the machine the row exists for.
-Only a literal `0` is off.
+That holds for the sixth row as much as the first five: a fresh Mac nobody has
+touched **is** set to install whole versions, and is green by default. With
+`macos_auto_update = false`, reading its missing key as "off" would make the
+answer green on exactly the machine that setting exists for. Only a literal
+`0` is off.
 
 **And a key that could not be read is neither.** `defaults read` exits
 non-zero for a key that was never written and for a domain this process cannot
@@ -213,17 +213,20 @@ wrong produces a clean bill of health rather than a wrong line.
 
 ### The default browser
 
-`apps` installs Chrome; nothing makes it the browser. Every link opens in
-Safari until someone clicks through a confirmation sheet, and no script may
-click it — that sheet is the whole security property.
+Safari is the browser. `apps` installs Chrome, and Chrome asks to become the
+default; one yes in its confirmation sheet hands it every link. No script may
+click that sheet either way — it is the whole security property — so nothing
+here can set the default browser, or set it back.
 
 So it is reported, from the LaunchServices handler for `https`, against the
-`browser` setting. The setting is also the escape hatch: `browser = ""` says
-nothing at all, which is what a Mac that wants Safari sets.
+`browser` setting, `com.apple.Safari` by default. Another browser holding the
+links is a warning naming it and where to pick Safari again. LaunchServices
+stores bundle ids lowercased, so the comparison ignores case. `browser = ""`
+says nothing at all.
 
 The same three states apply, and here the middle one is the common case: a Mac
-with **no** handler list has never had a handler overridden, which is Safari
-and is exactly what the check wants to report. A LaunchServices database that
+with **no** handler list has never had a handler overridden, which is Safari,
+and green. A LaunchServices database that
 *fails* to read is not that, and says so instead of naming a browser.
 
 It lives here rather than in `apps` because it is macOS system state, not

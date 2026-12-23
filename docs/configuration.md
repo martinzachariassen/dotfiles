@@ -151,8 +151,8 @@ is handled.
 changing what a run writes. FileVault, the firewall and the software update
 switches, the default browser and Claude Code's sign-in all need root, a GUI confirmation or a login this
 repo cannot perform, so the only thing it can do about them is keep mentioning
-them — and a machine that would rather take macOS versions as they come, open
-links in Safari or authenticate some way nobody here anticipated needs a way
+them — and a machine that would rather hold macOS versions back, open links
+in another browser or authenticate some way nobody here anticipated needs a way
 to stop being told.
 
 That is the rule rather than four exceptions: **anything this repo reports

@@ -103,8 +103,8 @@ in this order, since the later ones lean on the earlier ones.
 
 `dot doctor` may ask for a few more things that depend on the machine rather
 than the repo: a login shell that is not zsh, FileVault or the firewall
-turned off, a default browser, or macOS set to install new major versions on
-its own. Each warning prints the command or the System Settings path that
+turned off, a browser other than Safari holding links, or macOS set to hold
+new versions back. Each warning prints the command or the System Settings path that
 fixes it.
 
 ## Verify

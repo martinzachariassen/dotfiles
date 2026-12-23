@@ -135,9 +135,12 @@ if ((security)); then
   macos_auto=$(flag "$su" AutomaticallyInstallMacOSUpdates)
   if [[ $macos_auto == "$unreadable" ]]; then
     warn updates 'could not be read -- whether macOS installs new versions on its own'
-  elif module_setting_bool macos-defaults macos_auto_update false; then
+  elif module_setting_bool macos-defaults macos_auto_update true; then
     case $macos_auto in
-      0) warn updates 'macOS updates are not installed automatically, and macos_auto_update asks for that' ;;
+      0)
+        warn updates 'macOS updates are not installed automatically, and macos_auto_update asks for that'
+        dim "turn it on: sudo defaults write $su AutomaticallyInstallMacOSUpdates -bool true"
+        ;;
       *) ok updates 'macOS updates install automatically' ;;
     esac
   elif [[ $macos_auto == 0 ]]; then
@@ -149,7 +152,8 @@ if ((security)); then
   fi
 fi
 
-want_browser=$(module_setting macos-defaults browser 'com.google.chrome')
+safari=com.apple.Safari
+want_browser=$(module_setting macos-defaults browser "$safari")
 if [[ -n $want_browser ]]; then
   ls_domain=com.apple.LaunchServices/com.apple.launchservices.secure
   handlers=$(pref "$ls_domain" LSHandlers \
@@ -165,13 +169,15 @@ if [[ -n $want_browser ]]; then
            /LSHandlerRoleAll = /{ r = $0; sub(/.*= "?/, "", r); sub(/"?;$/, "", r); if (r != "-") role = r }
            /LSHandlerURLScheme = https/{ print role; exit }'); then
       warn browser 'could not be read -- the LaunchServices dump did not parse'
-    elif [[ $have_browser == "$want_browser" ]]; then
+    # LaunchServices stores the bundle id lowercased: com.apple.safari, not com.apple.Safari.
+    elif opens=${have_browser:-$safari} && [[ ${opens,,} == "${want_browser,,}" ]]; then
       ok browser "$want_browser opens https links"
     elif [[ -z $have_browser ]]; then
       warn browser "https links still open in Safari, not $want_browser"
       dim "open $want_browser and accept its offer to become the default"
     else
       warn browser "https links open in $have_browser, and browser asks for $want_browser"
+      dim 'System Settings > Desktop & Dock > Default web browser'
     fi
   fi
 fi

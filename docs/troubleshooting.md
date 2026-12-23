@@ -1136,28 +1136,38 @@ them. Follow the line under each. See
 `updates App Store apps`. Turn it back on where the line says.
 
 ```
+▲ updates      macOS updates are not installed automatically, and macos_auto_update asks for that
+  turn it on: sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool true
+```
+
+By default every macOS version is installed as it comes, major ones included,
+and this Mac has that switch off. Run the command shown, or tick "Install
+macOS updates" under the (i) beside Automatic Updates. To hold versions back
+instead, set `macos_auto_update = false` under `[settings.macos-defaults]`.
+
+```
 ▲ updates      macOS installs new versions on its own -- including major ones
   turn it off: sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool false
   the five switches above stay on; only the version bump becomes yours
-▲ updates      macOS updates are not installed automatically, and macos_auto_update asks for that
 ```
 
-The first is how a new Mac ships: run the command shown, or set
-`macos_auto_update = true` under `[settings.macos-defaults]` if you want
-whole versions installed for you. The second is that setting asking for it
-while macOS has it off; turn on the switch in System Settings, or drop the
-setting. See
+Only with `macos_auto_update = false`. A new Mac ships like this: run the
+command shown, or drop the setting to take versions as they come. See
 [software update, split six ways](../modules/macos-defaults/README.md#software-update-split-six-ways).
 
 ```
+▲ browser      https links open in <bundle id>, and browser asks for <bundle id>
+  System Settings > Desktop & Dock > Default web browser
 ▲ browser      https links still open in Safari, not <bundle id>
   open <bundle id> and accept its offer to become the default
-▲ browser      https links open in <bundle id>, and browser asks for <bundle id>
 ```
 
-Nothing can make another browser the default without your click. Open the
-browser and accept, or change `browser` under `[settings.macos-defaults]`;
-`browser = ""` turns the check off. See
+The first is another browser holding https links, by default against
+`com.apple.Safari`: a browser you opened asked to become the default and was
+told yes. Pick Safari again where the line says. The second only appears when
+`browser` under `[settings.macos-defaults]` names a browser other than Safari.
+Nothing can change the default browser without your click; `browser = ""`
+turns the check off. See
 [the default browser](../modules/macos-defaults/README.md#the-default-browser).
 
 ```
