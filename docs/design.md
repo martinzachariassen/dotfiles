@@ -334,6 +334,15 @@ new arguments.
 - **A linked `~/.npmrc` or `pip.conf`.** `npm login` and `pip config set` write
   through the link into the repo, tokens included. pip's release age comes
   from the environment mise sets instead.
+- **Holding macOS versions back by default.** It was the default until
+  `macos_auto_update` turned to `true`: the owner would rather take every
+  version as it comes than press the button, and a Mac that must not move
+  sets it to `false`. The five other update switches never depended on it
+  ([software update](../modules/macos-defaults/README.md#software-update-split-six-ways)).
+- **Chrome as the expected default browser.** Chrome stays installed, and
+  `browser` now expects Safari, which a fresh Mac already is, so doctor is
+  green with nothing clicked and warns when a browser is let take over
+  ([the default browser](../modules/macos-defaults/README.md#the-default-browser)).
 - **Setting "launch at login" for Raycast and Stats.** Neither keeps it in
   `defaults`. A LaunchAgent running `open -a` shows up under "Allow in the
   Background", launches the app twice once its own switch is on too, and
