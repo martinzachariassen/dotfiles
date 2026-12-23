@@ -7,8 +7,25 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-23
+
+Fixes to completion and the first run, and a few more macOS settings.
+
+### Added
+
+- `macos-defaults`: no Quick Note from the bottom-right corner, no margins
+  between tiled windows, Ctrl-Cmd-drag moves a window, new TextEdit documents
+  are plain text, and cmux's built-in browser is off.
+
+### Changed
+
+- The `minimal` profile is now `git` and `zsh`; `ssh` needs 1Password. Machines
+  already set up are not affected.
+
 ### Fixed
 
+- The wizard asks whether your signing key is in 1Password before it turns
+  commit signing on. Before, a key kept elsewhere made every commit fail.
 - `zsh`: tab completion works for Homebrew's tools, also for one installed
   after the first shell.
 
@@ -324,6 +341,7 @@ changelog points.
 - The first tagged release of the Mac setup: the `install.sh` bootstrap, the
   `dot` verbs, eleven modules and the test suite that holds their contract.
 
+[1.1.1]: https://github.com/martinzachariassen/dotfiles/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/martinzachariassen/dotfiles/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.3.1...v1.0.0
 [0.3.1]: https://github.com/martinzachariassen/dotfiles/compare/v0.3.0...v0.3.1
