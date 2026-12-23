@@ -392,6 +392,32 @@ wrote() { grep -qF "$1" "$CALLS"; }
   }
 }
 
+@test "table: a float has no more digits than defaults reads back" {
+  local key type value digits bad=()
+  while IFS=$'\t' read -r _ key type value _; do
+    if [[ $type != float ]]; then continue; fi
+    digits=${value//[^0-9]/}
+    digits=${digits#"${digits%%[!0]*}"}
+    if ((${#digits} > 7)); then bad+=("$key $value"); fi
+  done < <(rows)
+  [ ${#bad[@]} -eq 0 ] || {
+    printf 'never compares equal: %s\n' "${bad[@]}"
+    return 1
+  }
+}
+
+@test "apply: a key repeat change alone still closes on the logout note" {
+  with_store
+  with_settings '# nothing set'
+  apply
+  printf 'com.apple.Accessibility KeyRepeatDelay\t0.5\n' >>"$DEFAULTS_STORE"
+
+  apply
+  [ "$status" -eq 0 ]
+  [[ $output == *"KeyRepeatDelay"* ]]
+  [[ $output == *"log out and back in"* ]]
+}
+
 @test "doctor: a machine apply.sh just wrote to has no drift" {
   with_store
   with_settings 'dock_tilesize = 64'

@@ -53,9 +53,10 @@ it. A module can cross the line by growing, and the honest move is then to
 relabel it.
 
 `apps` is the narrowest crossing there is: it still links nothing and installs
-nothing but casks, and grew one read-only hook because a menu bar app that was
-never opened is invisible to every other check in the repo. It is a tool module
-because it runs a hook, not because it manages a config file.
+nothing but casks. It grew a read-only hook because a menu bar app that was
+never opened is invisible to every other check in the repo, then an `apply.sh`
+that opens such an app once. It is a tool module because it runs hooks, not
+because it manages a config file.
 
 `dotfiles-dev` is the odd package set: `work-apps` is software you use, and it
 is software the repo's own tests need. It sits here rather than in
@@ -119,7 +120,7 @@ source "${DOT_ROOT:?}/lib/dot.sh"
 - **Announce a change only when there is one.** Compare first, then `info` and
   write; when nothing differs, say so with `ok`. The `ok` messages are what a
   module's one line shows during `dot apply`, so make them short facts
-  (`shim current`, `45 keys already set`). A hook that announces on every run
+  (`shim current`, `52 keys already set`). A hook that announces on every run
   opens its group on every run.
 - Warn-only hooks exit `DOT_STATUS_WARN`. Never `|| true`.
 - **`doctor.sh` never writes.** `colima status` creates `~/.colima/_lima` just by

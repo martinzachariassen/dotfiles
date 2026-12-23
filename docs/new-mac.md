@@ -88,9 +88,11 @@ in this order, since the later ones lean on the earlier ones.
    [the one thing no key can settle](../modules/claude-code/README.md#the-one-thing-no-key-can-settle).
    Then sign the Context7 plugin's server in through `/mcp` inside `claude`. See
    [plugins](../modules/claude-code/README.md#plugins).
-4. **Open Raycast and Stats once**, for the `apps` module, and turn on each
-   one's own "launch at login". Until then Raycast has no hotkey and Stats
-   has no menu bar item. See [the one check](../modules/apps/README.md#the-one-check).
+4. **Turn on "launch at login" for Raycast and Stats**, for the `apps`
+   module. `dot apply` opens both once, and the switch is in each one's own
+   setup window; Raycast also asks for its hotkey there. Until then Raycast
+   has no hotkey and Stats has no menu bar item after a restart. See
+   [what apply does](../modules/apps/README.md#what-apply-does).
 5. **`colima start`**, for the `containers` module. Until the VM exists,
    `docker` has nothing to talk to. See
    [containers](../modules/containers/README.md).

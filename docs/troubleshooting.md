@@ -707,9 +707,20 @@ checks above still run, against the last fetch.
 ```
 
 The same for Stats, with `no resource monitor in the menu bar`. A menu bar
-app does nothing until it has been opened once. Open it, and turn on its own
-launch at login. A row is silent when its app is not installed; how to
-decline one is in [the one check](../modules/apps/README.md#the-one-check).
+app does nothing until it has been opened once. `dot apply` opens it; if it
+did not, open it by hand, and turn on its own launch at login. A row is
+silent when its app is not installed; how to decline one is in
+[the one check](../modules/apps/README.md#the-one-check).
+
+From `dot apply`:
+
+```
+▲ Raycast      did not open -- is anyone logged in at the screen? Run: open -a Raycast
+```
+
+`open` could not start the app, most often because the run has no screen
+session, as over SSH. Run `dot apply` again from the Mac itself, or the
+command shown.
 
 ## claude-code
 

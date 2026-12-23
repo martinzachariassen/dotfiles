@@ -3,9 +3,10 @@
 Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
-GUI apps and fonts, as Homebrew casks. No `home/`, no `apply.sh`: a cask is
-the whole installation, and `brew bundle` does it. One read-only hook reports
-the menu bar apps that were installed and never opened.
+GUI apps and fonts, as Homebrew casks. No `home/`: a cask is the whole
+installation, and `brew bundle` does it. `apply.sh` opens the menu bar apps
+that were installed and never opened, once; `doctor.sh` reports any that still
+never were.
 
 ## What it manages
 
@@ -32,7 +33,35 @@ the open when VS Code is absent.
 
 | `data/` file | Read by | Holds |
 | --- | --- | --- |
-| `launch.tsv` | `doctor.sh` | one row per app that is useless until opened: the app's name, its cask, its preferences domain, and what is lost until it is opened |
+| `launch.tsv` | `apply.sh`, `doctor.sh` | one row per app that is useless until opened: the app's name, its cask, its preferences domain, and what is lost until it is opened |
+
+## What apply does
+
+**It opens every app in `data/launch.tsv` that is installed and was never
+opened**, with `open -a`, and announces each one first:
+
+```
+      → open         Raycast -- then turn on its own "launch at login"
+```
+
+That is the whole of it. The first launch shows each app's own setup window,
+and that window is where Raycast takes its hotkey and both apps take "launch
+at login". `apply.sh` does not set the login item itself:
+
+- **Neither app keeps it in `defaults`.** Both register through macOS's login
+  item service, so there is no key to write.
+- **A LaunchAgent that runs `open -a`** would start the app, but it shows up
+  under "Allow in the Background" with a notification, a second launch if the
+  app's own switch is on too, and a generated file to take back on removal.
+  That is a lot of moving parts to save two clicks once per Mac.
+- **AppleScript's `make login item`** asks for Automation permission, and
+  doctor could not read the result without the same permission.
+
+An app that was opened once is left alone, so a second `dot apply` opens
+nothing, and the module's line says `2 apps opened once`. On a dry run the
+`→ open` lines print and nothing opens. Without anyone logged in at the screen,
+over SSH for instance, `open` cannot start an app; that is a warning naming
+the command, and the rest of the run carries on.
 
 ## What doctor checks
 
@@ -46,8 +75,10 @@ no hotkey; Stats that was never opened has no menu bar item. Nothing else in
 the repo can see it — the cask is present, so `brew_missing` is green and the
 orphan scan has nothing to say.
 
-`data/launch.tsv` lists the apps that are useless until opened, and `doctor.sh`
-reports the ones that never were:
+`data/launch.tsv` lists the apps that are useless until opened, `apply.sh`
+opens them, and `doctor.sh` reports the ones that never were. After a
+`dot apply` that means one it could not open, or a machine where the module
+was enabled and not yet applied:
 
 ```
   ▲ Raycast      installed but never opened -- no launcher, and no hotkey to reach it

@@ -343,6 +343,13 @@ new arguments.
   `browser` now expects Safari, which a fresh Mac already is, so doctor is
   green with nothing clicked and warns when a browser is let take over
   ([the default browser](../modules/macos-defaults/README.md#the-default-browser)).
+- **Setting "launch at login" for Raycast and Stats.** Neither keeps it in
+  `defaults`. A LaunchAgent running `open -a` shows up under "Allow in the
+  Background", launches the app twice once its own switch is on too, and
+  leaves a generated file to take back. AppleScript's `make login item` needs
+  Automation permission, and doctor could not read it back without that
+  permission. `apps/apply.sh` opens each app once, and its own setup window
+  takes the switch ([apps](../modules/apps/README.md#what-apply-does)).
 
 ## Adding a decision
 

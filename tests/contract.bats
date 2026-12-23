@@ -6,12 +6,12 @@ setup() { setup_sandbox; }
 shadow_machine() {
   local shadow="$DOT_TMP/shadow" tool
   mkdir -p "$shadow"
-  for tool in defaults killall duti fdesetup security colima mise op ssh-add code claude dscl socketfilterfw; do
+  for tool in defaults killall open duti fdesetup security colima mise op ssh-add code claude dscl socketfilterfw; do
     printf '#!/bin/sh\nexit 1\n' >"$shadow/$tool"
     chmod +x "$shadow/$tool"
   done
   export PATH="$shadow:$PATH"
-  export DOT_APPS_DIR="$DOT_TMP/Applications" DOT_CODE_BIN="$shadow/code" \
+  export DOT_APPS_DIR="$DOT_TMP/Applications" DOT_CODE_BIN="$shadow/code" DOT_OPEN_BIN="$shadow/open" \
     DOT_CLAUDE_BIN="$shadow/claude" DOT_DUTI_BIN="$shadow/duti" DOT_SSH_ADD="$shadow/ssh-add" \
     DOT_DSCL_BIN="$shadow/dscl" DOT_SOCKETFILTERFW="$shadow/socketfilterfw" \
     DOT_OP_SSH_SIGN="$DOT_TMP/no-op-ssh-sign" \
