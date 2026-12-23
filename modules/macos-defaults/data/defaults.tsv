@@ -28,6 +28,8 @@ NSGlobalDomain	com.apple.mouse.tapBehavior	int	1	tap to click, including the log
 NSGlobalDomain	ApplePressAndHoldEnabled	bool	false	repeat, not accents
 NSGlobalDomain	KeyRepeat	int	2	1/60s ticks; the System Settings floor
 NSGlobalDomain	InitialKeyRepeat	int	15	1/60s ticks; the System Settings floor
+com.apple.Accessibility	KeyRepeatInterval	float	0.03333333	seconds, to the 7 digits defaults prints; the slider reads this, not KeyRepeat
+com.apple.Accessibility	KeyRepeatDelay	float	0.25	seconds; the slider reads this, not InitialKeyRepeat
 NSGlobalDomain	AppleKeyboardUIMode	int	3	Tab reaches buttons
 
 NSGlobalDomain	NSAutomaticQuoteSubstitutionEnabled	bool	false	straight quotes

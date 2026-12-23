@@ -55,13 +55,22 @@ two hooks.
 ### Applying
 
 `apply.sh` reads every key first and writes only the ones that differ, so a Mac
-that already matches costs one line: `45 keys already set`.
+that already matches costs one line: `52 keys already set`.
 
 Dock, Finder, SystemUIServer and WindowManager read their preferences at launch
 only, so `apply.sh` restarts the ones whose keys it just wrote, and no others.
-`NSGlobalDomain` cannot be restarted — keyboard and text-substitution changes
-need a **log out and back in**, which both the dry run and the real run say in
-the same words, and only when a key in that domain changed.
+`NSGlobalDomain` and `com.apple.Accessibility` cannot be restarted — keyboard
+and text-substitution changes need a **log out and back in**, which both the dry
+run and the real run say in the same words, and only when a key in one of those
+domains changed.
+
+Key repeat is written twice. On macOS 27 the System Settings sliders and the
+keyboard itself read `KeyRepeatInterval` and `KeyRepeatDelay` in
+`com.apple.Accessibility`, in seconds, and ignore `KeyRepeat` and
+`InitialKeyRepeat` in `NSGlobalDomain`, in 1/60 s ticks. Both rows say the same
+thing: the fastest the sliders go, 2 and 15 ticks. A float is written to the 7
+significant digits `defaults read` prints, or it never compares equal, and a
+test holds every float row to that.
 
 That line is `dim`, not `warn`. It is true of every run that writes such a key,
 and as a warning it would exit `DOT_STATUS_WARN` on each of them.

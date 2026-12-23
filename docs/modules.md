@@ -119,7 +119,7 @@ source "${DOT_ROOT:?}/lib/dot.sh"
 - **Announce a change only when there is one.** Compare first, then `info` and
   write; when nothing differs, say so with `ok`. The `ok` messages are what a
   module's one line shows during `dot apply`, so make them short facts
-  (`shim current`, `45 keys already set`). A hook that announces on every run
+  (`shim current`, `52 keys already set`). A hook that announces on every run
   opens its group on every run.
 - Warn-only hooks exit `DOT_STATUS_WARN`. Never `|| true`.
 - **`doctor.sh` never writes.** `colima status` creates `~/.colima/_lima` just by

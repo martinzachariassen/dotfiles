@@ -246,10 +246,10 @@ module ran.
 `dot apply --dry-run` shows `write ShowPathbar` in the `macos-defaults` group,
 or a count of keys and domains when more than three keys are pending.
 Write the value the way `defaults read` prints it (a bool as `true` or
-`false`); a value that never compares equal is written again on every run.
+`false`, a float to 7 significant digits); a value that never compares equal is written again on every run.
 After a real apply, `defaults read <domain> <key>` shows it. Apply restarts
 Dock, Finder, SystemUIServer or WindowManager when it wrote a key one of them
-reads; an `NSGlobalDomain` key needs a log out and back in. A value that needs a
+reads; an `NSGlobalDomain` or `com.apple.Accessibility` key needs a log out and back in. A value that needs a
 setting or a check goes in `apply.sh` instead
 ([settings](../modules/macos-defaults/README.md#settings)).
 Nothing in this module can be undone.
