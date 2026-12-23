@@ -57,7 +57,7 @@ until the next `dot apply`.
 
 **The simulators wait for Xcode.** Once one is selected, `apply.sh` runs
 `xcodebuild -downloadPlatform iOS` and `watchOS` for whichever runtime is
-missing. That is several gigabytes each, and it is announced before it starts.
+missing in the version that Xcode's SDK has. That is several gigabytes each, and it is announced before it starts.
 
 **The Claude Code plugin waits for `claude`.** The CLI comes from the
 `claude-code` module, and a module cannot depend on another, so without it
@@ -236,9 +236,12 @@ the same file without SweetPad, for a project opened in another editor.
 
 The SweetPad extension can also write it when it builds
 (`sweetpad.build.autoGenerateBuildServerConfig`), and "SweetPad: Set up Swift
-code intelligence (BSP)" does it on demand. Build once before expecting
-answers about other modules: their `.swiftmodule` comes from the build. Then
-run "Swift: Restart LSP Server", or reload the window.
+code intelligence (BSP)" does it on demand. It leaves a file that another tool
+wrote alone. SweetPad's server reads the compiler arguments from the project, so
+completion works before the first build; searching the whole project for
+references needs the index a build writes. `xcode-build-server` reads the build
+log instead, so with it, build once first. If answers are stale, run "Swift:
+Restart LSP Server", or reload the window.
 
 **The file holds absolute paths**, to the project and to the `sweetpad`
 binary, so it is ignored rather than committed. Each checkout runs `bsp init`
@@ -259,6 +262,14 @@ plutil -insert argv -string "$PWD/build/DerivedData" -append buildServer.json
 `plutil` rewrites the file as compact JSON, which SourceKit-LSP reads fine.
 The `swift-lsp` plugin runs the same SourceKit-LSP, so Claude Code gets go to
 definition in the app's files from the same file.
+
+### A Mac app
+
+The same tools build one: set `platform: macOS` on the target and `macOS:` under
+`deploymentTarget` in `project.yml`, and pick "My Mac" as the destination. It
+needs no simulator. Outside the App Store, a Mac app has to be signed with a
+Developer ID, which needs the paid membership, and notarized; `sweetpad
+notarize` does the second.
 
 ### Why the editor settings are per project
 
@@ -284,6 +295,22 @@ alternative is an App Store Connect API key (`-authenticationKeyPath`), which
 needs the paid membership. `sweetpad device info` then says whether a device
 is ready to build to.
 
+### Upgrading Xcode
+
+`brew upgrade` does not touch Xcode, and each version builds against its own
+simulators:
+
+```sh
+xcodes install --latest --select --experimental-unxip
+dot apply                             # fetches the simulators the new SDKs need
+xcodes uninstall <old version>        # once your projects build with the new one
+xcrun simctl runtime list
+xcrun simctl runtime delete <id>      # the old runtimes, several GB each
+```
+
+A simulator device stays on the runtime it was created with, so recreate the ones
+you made yourself before deleting that runtime.
+
 ## What doctor checks
 
 `doctor.sh` checks the four things that fail without saying so:
@@ -292,7 +319,8 @@ is ready to build to.
   `xcode-select -p` keeps printing a path after the app is deleted, so it also
   checks that `xcodebuild` exists there.
 - An iOS and a watchOS simulator runtime are on disk. Without one, SweetPad
-  simply lists no destination. Older Xcodes leave a `.simruntime` under
+  simply lists no destination. One in another version than the selected Xcode's
+  SDK is a warning, and so is one made for a single iPhone model. Older Xcodes leave a `.simruntime` under
   `/Library/Developer/CoreSimulator`. Xcode 27 mounts each runtime as a
   cryptex under `/var/run`, which is empty until CoreSimulator mounts it, so
   the check also reads the registry in `CoreSimulator/Images/images.plist`.

@@ -17,6 +17,7 @@ setup() {
   recorder xcodebuild >"$XCODE/usr/bin/xcodebuild"
   chmod +x "$BIN/code" "$CLAUDE" "$XCODE/usr/bin/xcodebuild"
   selected "$XCODE"
+  with_sdks 26.1
 }
 recorder() {
   printf '#!/usr/bin/env bash\necho "%s $*" >>"%s"\n' "$1" "$CALLS"
@@ -43,6 +44,17 @@ with_extensions() {
     json=$(jq --arg id "$id" '. + [{identifier: {id: $id}}]' <<<"$json")
   done
   printf '%s\n' "$json" >"$HOME/.vscode/extensions/extensions.json"
+}
+
+with_sdks() {
+  local name
+  for name in iPhoneSimulator WatchSimulator; do
+    rm -rf "$XCODE/Platforms/$name.platform"
+    mkdir -p "$XCODE/Platforms/$name.platform/Developer/SDKs/$name.sdk"
+    if [[ -n $1 ]]; then
+      ln -s "$name.sdk" "$XCODE/Platforms/$name.platform/Developer/SDKs/$name$1.sdk"
+    fi
+  done
 }
 
 with_runtime() {
@@ -202,7 +214,7 @@ EOF
 @test "apply: a runtime under Profiles/Runtimes counts as present" {
   with_extensions sweetpad.sweetpad swiftlang.swift-vscode
   with_plugins swift-lsp@claude-plugins-official
-  mkdir -p "$CORESIM/Profiles/Runtimes/iOS 18.0.simruntime" "$CORESIM/Profiles/Runtimes/watchOS 11.0.simruntime"
+  mkdir -p "$CORESIM/Profiles/Runtimes/iOS 26.1.simruntime" "$CORESIM/Profiles/Runtimes/watchOS 26.1.simruntime"
 
   hook apply
   [ "$status" -eq 0 ]
@@ -212,6 +224,7 @@ EOF
 @test "apply: a runtime listed only in the Images registry counts as present" {
   with_extensions sweetpad.sweetpad swiftlang.swift-vscode
   with_plugins swift-lsp@claude-plugins-official
+  with_sdks 27.2
   in_registry iOS-27-2 watchOS-27-2
 
   hook apply
@@ -222,12 +235,50 @@ EOF
 @test "apply: a watchOS entry in the Images registry is not taken for iOS" {
   with_extensions sweetpad.sweetpad swiftlang.swift-vscode
   with_plugins swift-lsp@claude-plugins-official
+  with_sdks 27.2
   in_registry watchOS-27-2
 
   hook apply
   [ "$status" -eq 0 ]
   grep -qx 'xcodebuild -downloadPlatform iOS' "$CALLS"
   ! grep -q 'downloadPlatform watchOS' "$CALLS"
+}
+
+@test "apply: after an Xcode upgrade it downloads the runtimes the new SDKs need" {
+  with_extensions sweetpad.sweetpad swiftlang.swift-vscode
+  with_plugins swift-lsp@claude-plugins-official
+  with_sdks 27.3
+  in_registry iOS-27-2 watchOS-27-2
+
+  hook apply
+  [ "$status" -eq 0 ]
+  says runtime 'iOS 27.3 simulator'
+  grep -qx 'xcodebuild -downloadPlatform iOS' "$CALLS"
+  grep -qx 'xcodebuild -downloadPlatform watchOS' "$CALLS"
+}
+
+@test "apply: a runtime for one iPhone model is not the iOS runtime" {
+  with_extensions sweetpad.sweetpad swiftlang.swift-vscode
+  with_plugins swift-lsp@claude-plugins-official
+  with_sdks 27.2
+  in_registry iOS-27-2-iPhone19-4 watchOS-27-2
+
+  hook apply
+  [ "$status" -eq 0 ]
+  [ "$(cat "$CALLS")" = 'xcodebuild -downloadPlatform iOS' ]
+}
+
+@test "apply: an SDK version it cannot read is a warning, and downloads nothing already there" {
+  with_extensions sweetpad.sweetpad swiftlang.swift-vscode
+  with_plugins swift-lsp@claude-plugins-official
+  with_sdks ''
+  with_runtime iOS
+  with_runtime watchOS
+
+  hook apply
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  says runtimes 'cannot tell which iOS watchOS simulator'
+  [ ! -s "$CALLS" ]
 }
 
 @test "apply: a failed runtime download is a failure, not a pass" {
@@ -259,8 +310,8 @@ EOF
   [ "$status" -eq 0 ]
   says extension sweetpad.sweetpad
   says plugin swift-lsp@claude-plugins-official
-  says runtime 'iOS simulator'
-  says runtime 'watchOS simulator'
+  says runtime 'iOS 26.1 simulator'
+  says runtime 'watchOS 26.1 simulator'
   [ ! -s "$CALLS" ]
 
   after=$(home_snapshot)
@@ -291,11 +342,49 @@ EOF
 @test "doctor: runtimes known only to the Images registry are present" {
   with_extensions sweetpad.sweetpad swiftlang.swift-vscode
   with_plugins swift-lsp@claude-plugins-official
-  in_registry iOS-27-2-iPhone19-4 watchOS-27-2
+  with_sdks 27.2
+  in_registry iOS-27-2-iPhone19-4 iOS-27-2 watchOS-27-2
 
   hook doctor
   [ "$status" -eq 0 ]
-  says runtimes 'iOS and watchOS simulators present'
+  says runtimes 'iOS 27.2 and watchOS 27.2 simulators present'
+}
+
+@test "doctor: runtimes older than the selected Xcode are a warning, not green" {
+  with_extensions sweetpad.sweetpad swiftlang.swift-vscode
+  with_plugins swift-lsp@claude-plugins-official
+  with_sdks 27.3
+  in_registry iOS-27-2 watchOS-27-3
+
+  hook doctor
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  says runtimes 'no iOS 27.3 simulator'
+  [[ $output != *'no watchOS'* ]]
+  [[ $output != *'simulators present'* ]]
+}
+
+@test "doctor: a runtime for one iPhone model alone is not green" {
+  with_extensions sweetpad.sweetpad swiftlang.swift-vscode
+  with_plugins swift-lsp@claude-plugins-official
+  with_sdks 27.2
+  in_registry iOS-27-2-iPhone19-4 watchOS-27-2
+
+  hook doctor
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  says runtimes 'no iOS 27.2 simulator'
+}
+
+@test "doctor: an SDK version it cannot read is not green" {
+  with_extensions sweetpad.sweetpad swiftlang.swift-vscode
+  with_plugins swift-lsp@claude-plugins-official
+  with_sdks ''
+  with_runtime iOS
+  with_runtime watchOS
+
+  hook doctor
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  says runtimes 'cannot tell which iOS watchOS simulator'
+  [[ $output != *'simulators present'* ]]
 }
 
 @test "doctor: the Command Line Tools alone are a failure, and runtimes are not called green" {
@@ -307,7 +396,7 @@ EOF
   hook doctor
   [ "$status" -ne 0 ]
   says Xcode 'no working Xcode is selected (xcode-select -p: /Library/Developer/CommandLineTools)'
-  ! says runtimes 'iOS and watchOS simulators present'
+  [[ $output != *'simulators present'* ]]
 }
 
 @test "doctor: a selected Xcode that was since deleted is not called working" {
@@ -394,4 +483,13 @@ EOF
 
   after=$(home_snapshot)
   [ "$before" = "$after" ]
+}
+
+@test "remove: names a runtime from an older Xcode too" {
+  linked_swift_format
+  with_sdks 27.3
+  in_registry iOS-27-2
+
+  hook remove
+  says 'left alone' 'iOS simulator runtimes'
 }

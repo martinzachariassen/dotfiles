@@ -462,6 +462,17 @@ EOF
   done
 }
 
+@test "ios: apply and doctor match a runtime to the selected SDK alike" {
+  local dir="$DOT_ROOT/modules/ios" key
+  body() { sed -n '/^sdk_version() {$/,/^}$/p' "$1"; }
+  [ -n "$(body "$dir/apply.sh")" ]
+  [ "$(body "$dir/apply.sh")" = "$(body "$dir/doctor.sh")" ]
+  for key in '^has_sdk_runtime()' '^declare -A simulator='; do
+    [ -n "$(grep "$key" "$dir/apply.sh")" ]
+    [ "$(grep "$key" "$dir/apply.sh")" = "$(grep "$key" "$dir/doctor.sh")" ]
+  done
+}
+
 @test "claude-code: all three hooks find plugins alike, and as ios does" {
   local dir="$DOT_ROOT/modules/claude-code" key
   for key in '^plugins=' '^installed_plugins()'; do
