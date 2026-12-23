@@ -81,7 +81,7 @@ for row in "${pending[@]}"; do
     com.apple.finder) restart[Finder]=1 ;;
     com.apple.screencapture) restart[SystemUIServer]=1 ;;
     com.apple.WindowManager) restart[WindowManager]=1 ;;
-    NSGlobalDomain) global=1 ;;
+    NSGlobalDomain | com.apple.Accessibility) global=1 ;;
   esac
 done
 
