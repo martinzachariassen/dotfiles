@@ -295,19 +295,21 @@ nothing undoes. See
 
 ## Let the Mac sleep with Claude Code open
 
-The `claude-code` module keeps the Mac and its display awake for as long as a
-session is open, idle or not
+The `claude-code` module keeps the Mac awake for as long as a session is open,
+idle or not, and its display on until you lock the screen
 ([how it works](../modules/claude-code/README.md#keeping-the-mac-awake)). To
-sleep now, close the lid or pick Sleep in the Apple menu.
+turn only the display off, lock with Ctrl-Cmd-Q and leave it. To sleep now,
+close the lid or pick Sleep in the Apple menu.
 
 To let it sleep by itself again, end every session with `/exit`. To keep the
 sessions, stop only what the hook started:
 
 ```sh
-pkill -f '^caffeinate -di -w'
+pkill -f 'keep-awake\.sh --watch'
 ```
 
-That lasts until a session starts, resumes, is cleared or is compacted.
+It lets go within five seconds, and that lasts until a session starts, resumes,
+is cleared or is compacted.
 Something else may still hold the Mac awake; this names it:
 
 ```sh
