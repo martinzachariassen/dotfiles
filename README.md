@@ -236,6 +236,7 @@ is never half-enabled.
 | `cmux` | [the terminal, plus the Ghostty config it reads](modules/cmux/README.md): Option stays native for Æ/Ø/Å |
 | `claude-code` | [the CLI, and keys merged into `~/.claude/settings.json`](modules/claude-code/README.md) |
 | `containers` | [Docker via colima](modules/containers/README.md), no Docker Desktop |
+| `cloud-k8s` | [Kubernetes on AKS and GKE](modules/cloud-k8s/README.md): kubectl, stern, k9s, az, kubelogin, and a red prompt on production |
 | `dev-cli` | [CLI tools and mise-managed language runtimes](modules/dev-cli/README.md) |
 | `ios` | [iPhone and Apple Watch apps from VS Code](modules/ios/README.md): Xcode toolchain, simulators, SweetPad, SwiftLint, Swift in Claude Code |
 | `macos-defaults` | [Dock, Finder, keyboard, screenshots, locale units, file handlers](modules/macos-defaults/README.md), set imperatively with no files at all |

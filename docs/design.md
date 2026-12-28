@@ -25,7 +25,8 @@ is the reasoning behind them.
 [Why does remove keep packages?](#why-does-dot-remove-keep-the-packages) ·
 [Why does apply not upgrade?](#why-does-dot-apply-never-upgrade-anything) ·
 [Why wait a week for new releases?](#why-does-a-new-package-release-wait-a-week) ·
-[Why do installs ask?](#why-do-installs-ask-instead-of-being-denied)
+[Why do installs ask?](#why-do-installs-ask-instead-of-being-denied) ·
+[Why does cloud-k8s name no cluster?](#why-does-cloud-k8s-name-no-cluster)
 
 **Checks**
 [Why does doctor never write?](#why-does-doctor-never-write) ·
@@ -232,6 +233,16 @@ wizard asks, with no as the answer to a bare Enter, and apply never makes one.
 It is not kept in 1Password either, because a lost key is replaced,
 not restored. More in
 [claude-code](../modules/claude-code/README.md#a-git-key-of-its-own).
+
+## Why does cloud-k8s name no cluster?
+
+*(2026-12-28)* The repo is public, and a cluster name, resource group or
+subscription belongs to an employer. So `cloud-k8s` ships the tools, the
+aliases and `aks-creds`, which takes the names as arguments, and the
+kubeconfig `az` and `gcloud` write stays in `~/.kube/config`, never linked.
+The same module makes `k9s` read-only by default and turns the prompt red on a
+`p-` context, because the expensive mistake on a work Mac is a write to
+production. More in [cloud-k8s](../modules/cloud-k8s/README.md#no-cluster-names-here).
 
 ## Why does doctor never write?
 

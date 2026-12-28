@@ -28,6 +28,22 @@ prompt's icons need. `apply.sh` does one thing: it sets `~/.config/op` to mode
 `~/.zshrc`. `~/.config/zsh/local.zsh` is the machine-local file: not tracked,
 and sourced near the end of `.zshrc` when it exists.
 
+### Other modules' shell lines
+
+`.zshrc` sources every `~/.config/zsh/conf.d/*.zsh`, after `compinit` and the
+aliases and before `local.zsh`. A module that needs aliases or a `PATH` entry
+links its own file there, so the lines exist only while that module is enabled
+and this module never names a tool it does not install. `cloud-k8s` is the
+first: its `kube.zsh` holds `k`, `kx`, `kn` and `aks-creds`.
+
+### The Kubernetes segment
+
+The prompt shows the current kubectl context and namespace whenever a
+kubeconfig names one, and nothing on a machine without one. A context whose
+name starts with `p-`, the prefix production clusters carry, is drawn in bold
+red so a command aimed at production is hard to miss. Rename a context that
+should match: `kubectl config rename-context <old> p-<name>`.
+
 ## Using it
 
 ### API keys

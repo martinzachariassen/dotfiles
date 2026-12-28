@@ -8,6 +8,7 @@ $directory\
 $git_branch$git_state$git_status\
 $c$rust$nodejs$bun$php$java$kotlin$haskell$python\
 $docker_context\
+$kubernetes\
 $conda\
 $line_break\
 $character"""
@@ -106,6 +107,17 @@ format = 'via [${symbol}${pyenv_prefix}(${version} )(\($virtualenv\) )]($style)'
 symbol = " "
 style = "blue"
 format = "via [$symbol$context]($style) "
+
+[kubernetes]
+disabled = false
+symbol = "☸ "
+style = "sky"
+format = 'on [$symbol$context( \($namespace\))]($style) '
+
+# Prod clusters are named p-<...>; a context that matches turns the segment red.
+[[kubernetes.contexts]]
+context_pattern = "^p-"
+style = "bold red"
 
 [conda]
 symbol = " "

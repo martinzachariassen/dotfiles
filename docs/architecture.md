@@ -200,6 +200,7 @@ tools:
 | `core` | the Command Line Tools are still there, and the developer directory is not a dead path |
 | `dev-cli` | `gh` and `gcloud` have credentials on disk |
 | `claude-code` | the CLI can authenticate at all — keychain item, API key, token, Bedrock or Vertex; with `git_key`, GitHub has Claude's key |
+| `cloud-k8s` | `az` is signed in; the `kubelogin` on `PATH` is Azure's; the GKE auth plugin is installed and on `PATH`; no kubeconfig uses an auth kubectl removed |
 | `ssh` | the 1Password agent is live **and** holds a key |
 | `apps` | the menu bar apps have been opened at least once |
 | `ios` | the selected developer directory is a working Xcode, not the Command Line Tools; the iOS and watchOS simulators exist, in the version that Xcode builds for; SweetPad and Swift are in VS Code; `swift-lsp` is in Claude Code |

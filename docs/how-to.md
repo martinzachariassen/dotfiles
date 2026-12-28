@@ -14,7 +14,8 @@ it. Paths like `modules/<name>/Brewfile` are relative to the checkout,
 [Get back a backed-up file](#get-back-a-file-that-apply-moved-to-backups) ·
 [Keep a local override](#keep-a-machine-local-override) ·
 [Let the Mac sleep](#let-the-mac-sleep-with-claude-code-open) ·
-[Commit with the screen locked](#let-claude-code-commit-with-the-screen-locked)
+[Commit with the screen locked](#let-claude-code-commit-with-the-screen-locked) ·
+[Get into a Kubernetes cluster](#get-into-a-kubernetes-cluster)
 
 **Change what the repo installs**
 [Add a package](#add-a-package-to-an-existing-module) ·
@@ -352,6 +353,25 @@ two is missing. `! git config user.signingkey` in an open session answers
 The key has no passphrase and can write to every repo you can. Do not back it
 up: if it is lost or leaked, delete both entries on GitHub and make a new one.
 To go back to 1Password, take `git_key` out and run `dot apply`.
+
+## Get into a Kubernetes cluster
+
+The `cloud-k8s` module, on in the `work` profile, installs the tools. The
+sign-ins and clusters are per person, so they are yours to do once:
+
+```sh
+dot add cloud-k8s                         # if the profile has not; then exec zsh
+az login
+aks-creds <resource-group> <cluster>      # AKS
+gcloud container clusters get-credentials <cluster> --region <region> --project <project>   # GKE
+k get pods -n <namespace>
+dot doctor                                # every cloud-k8s line green
+```
+
+Each line `dot doctor` prints names its fix; see
+[troubleshooting](troubleshooting.md#cloud-k8s). Switching clusters, logs with
+`stern`, `k9s`, and logs older than the pod are in
+[the module's guide](../modules/cloud-k8s/README.md#setting-it-up).
 
 ## Change the git identity on one machine
 

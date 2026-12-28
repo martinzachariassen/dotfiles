@@ -1,0 +1,9 @@
+# homebrew-core's kubelogin is int128's OIDC plugin, which cannot talk to Entra ID.
+# Lowercase: brew reports the tap that way, and the unmanaged scan compares exactly.
+brew "azure/kubelogin/kubelogin", trusted: true
+brew "k9s"
+brew "kubectx"
+brew "kubernetes-cli"
+brew "stern"
+cask "azure-cli"
+cask "gcloud-cli"
