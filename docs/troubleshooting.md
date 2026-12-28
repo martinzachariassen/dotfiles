@@ -760,6 +760,17 @@ authenticates some other way sets `auth_check = false` under
 [the one thing no key can settle](../modules/claude-code/README.md#the-one-thing-no-key-can-settle).
 
 ```
+▲ git          ~/.ssh/claude_github has a passphrase or cannot be read, so Claude Code does not use it
+✗ git          ~/.config/git/config.claude is missing or differs from data/gitconfig -- run: dot apply
+✗ git          ~/.config/git/config.claude names a key that is gone -- run: dot apply
+```
+
+Claude Code commits and pushes with `~/.ssh/claude_github` when that key exists.
+Take a passphrase off with `ssh-keygen -p -f ~/.ssh/claude_github`; `dot apply`
+prints the same warning. See
+[a git key of its own](../modules/claude-code/README.md#a-git-key-of-its-own).
+
+```
 ✗ plugins      not in Claude Code: <ids> -- run: dot apply
 ```
 
@@ -776,6 +787,12 @@ From `dot apply`:
 The output of `claude` is printed above the line. The install also downloads
 the official marketplace when it is missing, so it needs the network. See
 [plugins](../modules/claude-code/README.md#plugins).
+
+```
+✗ git          ~/.config/git/config.claude could not be written
+```
+
+The error from `cp` is above the line. Check who owns `~/.config/git`.
 
 ```
 ✗ settings     ~/.claude/settings.json is <type>, not a JSON object -- fix it or move it aside, then: dot apply
@@ -804,6 +821,12 @@ touched. The module's keys were not taken out of the file, and nothing else in
 it was touched. Install `jq` or fix the JSON, then run the removal again, or
 delete the keys by hand. See
 [merging into a file you own](../modules/claude-code/README.md#merging-into-a-file-you-own).
+
+```
+▲ left alone   ~/.ssh/claude_github -- delete it, and its two entries on GitHub
+```
+
+The key is yours, so it is not deleted. Nothing uses it any more.
 
 ## containers
 

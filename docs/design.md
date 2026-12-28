@@ -221,6 +221,17 @@ directory, which `dot apply` and `brew` both need, and it wants a trial on
 real work before it is turned on for every session. More in
 [claude-code](../modules/claude-code/README.md#installs-ask-first).
 
+## Why does Claude Code get a git key on disk?
+
+*(2026-12-28)* 1Password needs you there to approve, and a locked Mac means you
+are not, so work left overnight stopped at the first commit. Unsigned commits
+are no way out, since `main` here requires signatures. The key has no
+passphrase and is therefore easier to steal than one in 1Password; being
+separate, it can be revoked without touching yours. It is opt-in: apply never
+makes one. It is not kept in 1Password either, because a lost key is replaced,
+not restored. More in
+[claude-code](../modules/claude-code/README.md#a-git-key-of-its-own).
+
 ## Why does doctor never write?
 
 A check that changes what it checks cannot be trusted, and it is also run at

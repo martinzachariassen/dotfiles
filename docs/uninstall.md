@@ -63,8 +63,8 @@ since the last step takes them with it.
   holds real files an earlier `apply` moved aside, and nothing else has a copy.
   It is reported as kept, and deleting it is yours to do.
 - **It never deletes a real file it did not put there.** Symlinks into the
-  repo, the generated files it can prove it wrote — `config.local` and
-  `allowed_signers` by their header, `~/.claude/settings.json` leaf by leaf —
+  repo, the generated files it can prove it wrote — `config.local`,
+  `config.claude` and `allowed_signers` by their header, `~/.claude/settings.json` leaf by leaf —
   and the paths that are the repo's own by definition. The directories then go
   with `rmdir`, not `rm -rf`, so a file some other tool left keeps it alive and
   gets reported.

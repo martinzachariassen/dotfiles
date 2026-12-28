@@ -82,7 +82,8 @@ the data file changes nothing.
 
 The current set lives in [`data/settings.json`](data/settings.json): the status
 line, theme, output style, cleanup period, spinner tips, notification toggles,
-`permissions.defaultMode`, Remote Control at startup, the `git-guard` and
+`permissions.defaultMode`, Remote Control at startup, the `env` entry that
+points git at [Claude's own key](#a-git-key-of-its-own), the `git-guard` and
 `keep-awake` hooks, and the install guard below.
 Add one there and all three hooks pick it up — there is no second list to
 update, and no count here to go stale.
@@ -171,6 +172,37 @@ timeout. It binds Claude, not you: a push the guard refuses is one you can
 still run yourself. `tests/claude-code-git-guard.bats` pins both directions --
 what it must deny, and the ordinary work it must let through.
 
+### A git key of its own
+
+1Password cannot approve anything while the screen is locked, so a session left
+alone overnight stops at its first commit. A key at `~/.ssh/claude_github`,
+which you make yourself ([how-to](../../docs/how-to.md#let-claude-code-commit-with-the-screen-locked)),
+takes 1Password out of it:
+
+```mermaid
+flowchart LR
+  E["settings.json env<br/>GIT_CONFIG_*: include.path"] --> C["~/.config/git/config.claude<br/>only while the key exists"]
+  C --> S["commits: ssh-keygen + the key"]
+  C --> P["push, fetch: ssh + the key"]
+```
+
+- **The key is the switch.** With it, `apply.sh` copies `data/gitconfig` to
+  `~/.config/git/config.claude`. Without it that file is removed, git skips the
+  missing include, and Claude Code uses 1Password like your terminal does.
+- **Only Claude Code reads it.** The `env` entry reaches a session and what it
+  starts, and overrides both your git config and a repo's own. Your terminal
+  keeps signing and connecting through 1Password. Nothing enforces that: any
+  program running as you can read the file.
+- **GitHub always goes over SSH** in a session: an `https://github.com/` remote
+  is rewritten as git runs, not in the repo. `gh` still uses its own login.
+- **It is the only key SSH offers from git** in a session, so a remote on
+  another host needs it registered there too.
+- **It has no passphrase**, since nobody is there to type one. A key with one is
+  not used, and both apply and doctor say so.
+
+The `git` module adds the public half to `allowed_signers`, so Claude's commits
+verify locally too.
+
 ### Keeping the Mac awake
 
 `hooks/keep-awake.sh` runs when a session starts, resumes, is cleared or is
@@ -209,7 +241,8 @@ Mac sleep is in [how-to](../../docs/how-to.md#let-the-mac-sleep-with-claude-code
 **Locking the screen is fine, with limits.** They are the same whether you lock
 it or it locks by itself:
 
-- **1Password cannot ask you.** A commit signature, an SSH connection or an
+- **1Password cannot ask you**, unless Claude has
+  [a git key of its own](#a-git-key-of-its-own). A commit signature, an SSH connection or an
   `op` call that needs your approval or Touch ID fails until you unlock. Signing
   has failed this way with 1Password's own "lock when the device locks" off.
 - **Some files cannot be written.** macOS refuses files with complete data
@@ -274,6 +307,9 @@ whether the sign-in check speaks.
   nothing at all — so `doctor.sh` compares **every** managed leaf rather than
   sampling. That is only fair because `apply.sh` manages no key Claude Code
   writes back, and a permission rule you add yourself is never drift.
+- **Claude's git key is in use**, when `~/.ssh/claude_github` exists: it opens
+  without a passphrase, and `config.claude` matches `data/gitconfig`. With no
+  key it says nothing. Whether GitHub knows the key is not checked.
 - **Claude Code can authenticate**, unless `auth_check = false`.
 - **Every plugin in `data/claude-plugins` is installed at user scope.** Without
   the `claude` CLI it is not checked, and not called green either.
@@ -319,6 +355,9 @@ it is silent and the file is untouched. When no leaf holds what apply wrote,
 it says nothing either. A `settings.json` that is not a JSON object, or a
 machine without `jq`, is left alone with a warning. The linked files are unlinked like any
 module's.
+
+`~/.config/git/config.claude` goes by its generated-by header. The key itself is
+yours and stays, with a line saying so; delete it on GitHub too.
 
 The plugins are left installed, and named with the `claude plugin uninstall`
 command that removes each. That line appears only while `statusline.sh` is

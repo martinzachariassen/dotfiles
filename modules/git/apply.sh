@@ -102,6 +102,8 @@ config=$(
 signers=$(
   header
   printf '%s %s\n' "$email" "$signingkey"
+  claude_key="$HOME/.ssh/claude_github.pub"
+  if [[ -f $claude_key ]]; then printf '%s %s\n' "$email" "$(<"$claude_key")"; fi
 )
 
 # $(...) drops the trailing newline on both sides, so this compares content.
