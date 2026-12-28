@@ -126,6 +126,13 @@ the wizard warns that commits will not be signed. A key registered on GitHub onl
 an *authentication* key is not found: add it as a signing key there too, or
 leave signing off. Control characters in a name become spaces.
 
+With `claude-code` among the modules, the wizard also asks whether Claude Code
+should have
+[a git key of its own](../modules/claude-code/README.md#a-git-key-of-its-own).
+Enter means no. On a yes it writes `git_key = true` and, once the config is
+saved, makes `~/.ssh/claude_github` and prints the public half for GitHub. A key
+already there is kept.
+
 The wizard runs only while there is no `config.toml`, so an existing machine
 keeps the identity it has.
 
@@ -144,7 +151,7 @@ The table name is the module name. Three modules take settings today:
 [`macos-defaults`](../modules/macos-defaults/README.md) reads `dock_autohide`,
 `dock_tilesize`, `screenshot_dir`, `macos_auto_update`, `browser` and
 `security_checks`, and [`claude-code`](../modules/claude-code/README.md) reads
-`auth_check`. Each README lists its keys, their defaults, and how a bad value
+`auth_check` and `git_key`. Each README lists its keys, their defaults, and how a bad value
 is handled.
 
 **Four of them are a kind of their own:** they steer a *check* rather than

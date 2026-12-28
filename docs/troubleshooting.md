@@ -763,9 +763,18 @@ authenticates some other way sets `auth_check = false` under
 ▲ git          ~/.ssh/claude_github has a passphrase or cannot be read, so Claude Code does not use it
 ✗ git          ~/.config/git/config.claude is missing or differs from data/gitconfig -- run: dot apply
 ✗ git          ~/.config/git/config.claude names a key that is gone -- run: dot apply
+✗ git          git_key is off, but ~/.config/git/config.claude is still there -- run: dot apply
+▲ git          git_key is on, but there is no ~/.ssh/claude_github
+  make one: ssh-keygen -t ed25519 -N '' -C claude-code -f ~/.ssh/claude_github
+▲ git          GitHub does not have ~/.ssh/claude_github.pub as: Authentication Key, Signing Key
 ```
 
-Claude Code commits and pushes with `~/.ssh/claude_github` when that key exists.
+With `git_key = true`, Claude Code commits and pushes with
+`~/.ssh/claude_github`. Without the key it goes on using 1Password. `dot apply`
+prints the missing-key warning too, and never makes a key.
+The last line names what GitHub lacks: without the Authentication Key pushes
+fail, without the Signing Key commits are not marked Verified. Add the same key
+once per type at <https://github.com/settings/ssh/new>.
 Take a passphrase off with `ssh-keygen -p -f ~/.ssh/claude_github`; `dot apply`
 prints the same warning. See
 [a git key of its own](../modules/claude-code/README.md#a-git-key-of-its-own).
@@ -996,6 +1005,13 @@ Your name and email are kept. The first is a failed request for the key list
 alone. The second is an account that holds only ECDSA or hardware (`sk-`)
 keys, which git cannot sign with here. See
 [identity](configuration.md#identity).
+
+```
+▲ wizard       the key for Claude Code could not be made -- dot doctor prints the command
+```
+
+The error from `ssh-keygen` is above the line. The config was saved, and Claude
+Code uses 1Password until there is a key.
 
 ```
 No GitHub user named 'ada'. Try again.

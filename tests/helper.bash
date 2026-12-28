@@ -30,6 +30,8 @@ setup_sandbox() {
   export DOT_CONFIG="$DOT_TMP/config.toml"
   export DOT_DRY_RUN=0
   mkdir "$HOME"
+  # Claude Code points git at its own key this way, and a test must not inherit it.
+  unset GIT_CONFIG_COUNT
 
   export XDG_CONFIG_HOME="$HOME/.config"
   export XDG_STATE_HOME="$HOME/.local/state"

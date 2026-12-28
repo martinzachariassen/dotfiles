@@ -199,7 +199,7 @@ tools:
 |---|---|
 | `core` | the Command Line Tools are still there, and the developer directory is not a dead path |
 | `dev-cli` | `gh` and `gcloud` have credentials on disk |
-| `claude-code` | the CLI can authenticate at all — keychain item, API key, token, Bedrock or Vertex |
+| `claude-code` | the CLI can authenticate at all — keychain item, API key, token, Bedrock or Vertex; with `git_key`, GitHub has Claude's key |
 | `ssh` | the 1Password agent is live **and** holds a key |
 | `apps` | the menu bar apps have been opened at least once |
 | `ios` | the selected developer directory is a working Xcode, not the Command Line Tools; the iOS and watchOS simulators exist, in the version that Xcode builds for; SweetPad and Swift are in VS Code; `swift-lsp` is in Claude Code |
@@ -452,7 +452,7 @@ and tally are in the [glossary](glossary.md).
 | `lib/fs.sh` | the link engine: `fs_pairs`, `fs_classify`, `fs_link`, `fs_check_tree`, `fs_unlink`, `fs_discard`, the backup tree, and the orphan scan `fs_repo_links`/`fs_orphans` | a link, a backup, an orphan |
 | `lib/brew.sh` | Homebrew: `brew_bundle` and its live progress, the three-state `brew_missing`, `brew_check`, `brew_unmanaged` | a package line in apply or doctor |
 | `lib/modules.sh` | finding and running modules: `modules_all`, `modules_enabled`, `modules_preflight`, `module_setting`, `module_run_hook`, `module_apply`, `module_doctor`, `module_remove` | the order inside a module, how a hook is started |
-| `lib/wizard.sh` | the first-run picker, `wizard_run`: profile, modules in `fzf`, the identity from a GitHub username (`wizard_github`, the one network call), review, then `config_generate` | `dot config --init` |
+| `lib/wizard.sh` | the first-run picker, `wizard_run`: profile, modules in `fzf`, the identity from a GitHub username (`wizard_github`), a git key for Claude Code, review, then `config_generate`; `wizard_github_key` answers doctor too | `dot config --init` |
 
 What `bin/dot` does per verb, in order:
 

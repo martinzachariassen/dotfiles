@@ -175,20 +175,23 @@ what it must deny, and the ordinary work it must let through.
 ### A git key of its own
 
 1Password cannot approve anything while the screen is locked, so a session left
-alone overnight stops at its first commit. A key at `~/.ssh/claude_github`,
-which you make yourself ([how-to](../../docs/how-to.md#let-claude-code-commit-with-the-screen-locked)),
-takes 1Password out of it:
+alone overnight stops at its first commit. With `git_key = true` it uses a key
+at `~/.ssh/claude_github` instead. The wizard offers to make one on a new Mac;
+on a Mac already set up, [make it yourself](../../docs/how-to.md#let-claude-code-commit-with-the-screen-locked):
 
 ```mermaid
 flowchart LR
-  E["settings.json env<br/>GIT_CONFIG_*: include.path"] --> C["~/.config/git/config.claude<br/>only while the key exists"]
+  E["settings.json env<br/>GIT_CONFIG_*: include.path"] --> C["~/.config/git/config.claude<br/>only with git_key and a key"]
   C --> S["commits: ssh-keygen + the key"]
   C --> P["push, fetch: ssh + the key"]
 ```
 
-- **The key is the switch.** With it, `apply.sh` copies `data/gitconfig` to
-  `~/.config/git/config.claude`. Without it that file is removed, git skips the
-  missing include, and Claude Code uses 1Password like your terminal does.
+- **`git_key` is the switch.** With it on and a key in place, `apply.sh` copies
+  `data/gitconfig` to `~/.config/git/config.claude`. Otherwise that file is
+  removed, git skips the missing include, and Claude Code uses 1Password like
+  your terminal does.
+- **Apply never makes a key**, and nothing replaces one. Each Mac gets its own,
+  so one can be revoked on GitHub without touching the rest.
 - **Only Claude Code reads it.** The `env` entry reaches a session and what it
   starts, and overrides both your git config and a repo's own. Your terminal
   keeps signing and connecting through 1Password. Nothing enforces that: any
@@ -285,13 +288,15 @@ the optional ones.
 ```toml
 [settings.claude-code]
 auth_check = true
+git_key = false
 ```
 
 | Key | Default | Notes |
 |---|---|---|
 | `auth_check` | `true` | anything but `true` turns the check off, silently |
+| `git_key` | `false` | `true` makes Claude Code sign and push with `~/.ssh/claude_github`; anything else leaves it to 1Password |
 
-The last resort behind the sign-in check: a route nobody here thought of, or
+`auth_check` is the last resort behind the sign-in check: a route nobody here thought of, or
 the day Anthropic renames the keychain item. Everything this repo reports and
 cannot fix has one — `browser` is the same shape — because a permanently
 yellow line is a line nobody reads. Nothing is written for it; it only decides
@@ -307,9 +312,11 @@ whether the sign-in check speaks.
   nothing at all — so `doctor.sh` compares **every** managed leaf rather than
   sampling. That is only fair because `apply.sh` manages no key Claude Code
   writes back, and a permission rule you add yourself is never drift.
-- **Claude's git key is in use**, when `~/.ssh/claude_github` exists: it opens
-  without a passphrase, and `config.claude` matches `data/gitconfig`. With no
-  key it says nothing. Whether GitHub knows the key is not checked.
+- **Claude's git key is in use**, when `git_key = true`: the key exists and opens
+  without a passphrase, `config.claude` matches `data/gitconfig`, and GitHub
+  lists the key both for authentication and for signing. That last part asks
+  GitHub's public API, for the username in a noreply `[user] email`; with any
+  other address, or no answer, it is not checked and not called green.
 - **Claude Code can authenticate**, unless `auth_check = false`.
 - **Every plugin in `data/claude-plugins` is installed at user scope.** Without
   the `claude` CLI it is not checked, and not called green either.

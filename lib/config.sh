@@ -199,7 +199,7 @@ __cfg_quote() {
 }
 
 config_generate() {
-  local name=$1 email=$2 modules=$3 signingkey=${4:-} line text file tmp
+  local name=$1 email=$2 modules=$3 signingkey=${4:-} claude_key=${5:-0} line text file tmp
 
   # Both callers check first, but this is what stands between any new caller
   # and the user's own file.
@@ -242,10 +242,12 @@ HEADER
 # module_setting, and ignores anything it does not recognise.
 FOOTER
 
+    if ((claude_key)); then printf '\n[settings.claude-code]\ngit_key = true\n'; fi
     if [[ -n $signingkey ]]; then
       printf '\n[settings.git]\nsigningkey = %s\n' "$(__cfg_quote "$signingkey")"
     else
-      printf '#\n# [settings.git]\n# signingkey = "ssh-ed25519 AAAA..."\n'
+      if ((claude_key)); then printf '\n'; else printf '#\n'; fi
+      printf '# [settings.git]\n# signingkey = "ssh-ed25519 AAAA..."\n'
     fi
   )
   file=$(__cfg_target)

@@ -212,13 +212,24 @@ wizard_github() {
   printf '%s\t%s\t%s\t%s\n' "${name:-$login}" "$id+$login@users.noreply.github.com" "$state" "$key"
 }
 
+# Whether GitHub lists a public key as `keys` or `ssh_signing_keys`. Returns 1
+# for no, 2 for no usable answer.
+wizard_github_key() {
+  local login=$1 kind=$2 body=$3 keys list
+  __wizard_login_ok "$login" || return 2
+  keys=$(__wizard_fetch "https://api.github.com/users/$login/$kind?per_page=100") &&
+    list=$(__wizard_json_list "$keys" 'map(key)') || return 2
+  grep -qF -- "$body" <<<"$list" || return 1
+}
+
 # Asks until the answer is one, so a slip of the finger throws nothing away.
 __wizard_yes() {
-  local reply
+  local reply default=${2:-y} hint='[Y/n]'
+  if [[ $default == n ]]; then hint='[y/N]'; fi
   while :; do
     # A line of output, not a read prompt, and an Enter typed while GitHub was
     # asked must not answer it.
-    say "$1 [Y/n]"
+    say "$1 $hint"
     if [[ -t 0 ]]; then
       while read -r -t 0.01 _; do :; done
     fi
@@ -226,8 +237,9 @@ __wizard_yes() {
     # end-of-input as yes.
     read -r reply || __wizard_cancel
     reply=${reply//[[:space:]]/}
+    reply=${reply:-$default}
     case ${reply,,} in
-      '' | y | yes) return 0 ;;
+      y | yes) return 0 ;;
       n | no) return 1 ;;
       *) say 'Answer y or n.' ;;
     esac
@@ -286,6 +298,36 @@ __wizard_identity() {
   done
 }
 
+__wizard_claude_key() {
+  __WIZARD_CLAUDE_KEY=0
+  grep -qxF claude-code <<<"$1" || return 0
+  printf '\n'
+  say 'Claude Code can have a git key of its own, so it can commit and push while the screen is locked.'
+  dim 'The key has no passphrase and can write to every repo you can. Without it, 1Password has to approve.'
+  if __wizard_yes 'Give Claude Code its own git key on this Mac?' n; then __WIZARD_CLAUDE_KEY=1; fi
+}
+
+wizard_claude_keygen() {
+  local key="$HOME/.ssh/claude_github"
+  if [[ -e $key || -e $key.pub ]]; then
+    say keep "${key/#$HOME/\~} -- already there"
+  else
+    info write "${key/#$HOME/\~}"
+    [[ $DOT_DRY_RUN != 1 ]] || return 0
+    if ! { { [[ -d $HOME/.ssh ]] || mkdir -m 700 "$HOME/.ssh"; } &&
+      ssh-keygen -q -t ed25519 -N '' -C "claude-code@$(hostname -s)" -f "$key"; }; then
+      warn wizard 'the key for Claude Code could not be made -- dot doctor prints the command'
+      return 0
+    fi
+  fi
+  if [[ ! -f $key.pub ]]; then return 0; fi
+  say 'Add this public key to GitHub twice: as an Authentication Key and as a Signing Key.'
+  say "$(<"$key.pub")"
+  dim copy "pbcopy < ${key/#$HOME/\~}.pub"
+  dim add 'https://github.com/settings/ssh/new'
+  dim 'dot doctor says when GitHub has both.'
+}
+
 # Under `dot apply` the answer also starts the install, so the question says so.
 wizard_run() {
   __WIZARD_VERB=${1:-config --init}
@@ -321,6 +363,7 @@ wizard_run() {
   heading 'Identity' 'step 3 of 4'
   say 'Your name, noreply email and signing key are read from your GitHub profile.'
   __wizard_identity
+  __wizard_claude_key "$modules"
   name=$__WIZARD_NAME email=$__WIZARD_EMAIL signingkey=$__WIZARD_KEY
 
   heading 'Review' 'step 4 of 4'
@@ -338,6 +381,7 @@ wizard_run() {
   else
     say signing 'none -- commits will not be signed'
   fi
+  if ((__WIZARD_CLAUDE_KEY)); then say 'claude key' 'a new one for this Mac, unless it has one'; fi
   say config "${DOT_CONFIG/#$HOME/\~}"
   printf '\n'
   if [[ $__WIZARD_VERB == apply ]]; then
@@ -348,7 +392,8 @@ wizard_run() {
     __wizard_yes 'Write this config?' || __wizard_cancel
   fi
 
-  config_generate "$name" "$email" "$modules" "$signingkey" || exit 1
+  config_generate "$name" "$email" "$modules" "$signingkey" "$__WIZARD_CLAUDE_KEY" || exit 1
+  if ((__WIZARD_CLAUDE_KEY)); then wizard_claude_keygen; fi
   if [[ -n $modules || $__WIZARD_VERB == apply ]]; then
     dim 'Edit it any time with `dot config`.'
   else

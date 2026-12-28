@@ -321,7 +321,16 @@ pmset -g assertions
 
 1Password cannot approve a signature or an SSH connection behind a locked
 screen. Give Claude Code a key of its own instead
-([how it works](../modules/claude-code/README.md#a-git-key-of-its-own)):
+([how it works](../modules/claude-code/README.md#a-git-key-of-its-own)). The
+wizard offers this on a new Mac, and then only the GitHub step is left. On a Mac
+already set up, run `dot config` and add:
+
+```toml
+[settings.claude-code]
+git_key = true
+```
+
+Then make the key:
 
 ```sh
 ssh-keygen -t ed25519 -N '' -C 'claude-code' -f ~/.ssh/claude_github
@@ -332,16 +341,17 @@ Add it at <https://github.com/settings/ssh/new> twice, once as an
 **Authentication Key** and once as a **Signing Key**. Then:
 
 ```sh
-ssh -i ~/.ssh/claude_github -o IdentitiesOnly=yes -o IdentityAgent=none -T git@github.com
 dot apply
+dot doctor --verbose
 ```
 
-The first command greets you by name when GitHub knows the key. Restart open
-sessions afterwards.
+Doctor says `GitHub has the key for both pushing and signing`, or which of the
+two is missing. `! git config user.signingkey` in an open session answers
+`~/.ssh/claude_github` once it uses the key; restart one that does not.
 
 The key has no passphrase and can write to every repo you can. Do not back it
 up: if it is lost or leaked, delete both entries on GitHub and make a new one.
-To go back to 1Password, delete the two files as well and run `dot apply`.
+To go back to 1Password, take `git_key` out and run `dot apply`.
 
 ## Change the git identity on one machine
 
