@@ -285,6 +285,7 @@ with_keychain() {
 }
 
 claude_key() {
+  with_settings 'git_key = true'
   mkdir -p "$HOME/.ssh"
   ssh-keygen -q -t ed25519 -N "${1:-}" -C claude-code -f "$HOME/.ssh/claude_github"
 }
@@ -322,6 +323,8 @@ email = "a@example.com"
 enabled = ["claude-code", "git"]
 [settings.git]
 signingkey = "$(cut -d' ' -f1,2 "$DOT_TMP/own.pub")"
+[settings.claude-code]
+git_key = true
 TOML
   hook apply
   env DOT_OP_SSH_SIGN="$BIN/op-ssh-sign" DOT_MODULE=git DOT_MODULE_DIR="$DOT_ROOT/modules/git" \
@@ -405,4 +408,73 @@ TOML
   [ -f "$HOME/.ssh/claude_github" ]
   run jq -e 'has("env")' "$HOME/.claude/settings.json"
   [ "$output" = false ]
+}
+
+github_lists() {
+  local kind
+  for kind in keys ssh_signing_keys; do echo '[]' >"$DOT_TMP/$kind.json"; done
+  for kind in "$@"; do
+    printf '[{"key": "%s"}]\n' "$(cut -d' ' -f1,2 "$HOME/.ssh/claude_github.pub")" >"$DOT_TMP/$kind.json"
+  done
+  printf '#!/usr/bin/env bash\nfor url; do :; done\nurl=${url%%%%\\?*}\n[[ $url == */users/ada/* ]] || exit 7\ncat "%s/${url##*/}.json"; printf "\\n200"\n' \
+    "$DOT_TMP" >"$DOT_TMP/curl"
+  chmod +x "$DOT_TMP/curl"
+  export DOT_CURL_BIN="$DOT_TMP/curl"
+}
+
+registered_key() {
+  with_keychain 0
+  claude_key
+  printf '\n[user]\nemail = "42+ada@users.noreply.github.com"\n' >>"$DOT_CONFIG"
+  hook apply
+}
+
+@test "git key: with git_key off a key is left unused, and a config from before is taken back" {
+  with_keychain 0
+  claude_key
+  hook apply
+  [ -f "$HOME/.config/git/config.claude" ]
+  with_settings 'git_key = false'
+  doctor
+  says git 'git_key is off, but ~/.config/git/config.claude is still there'
+  hook apply
+  [ ! -e "$HOME/.config/git/config.claude" ]
+  [ -f "$HOME/.ssh/claude_github" ]
+  doctor
+  [[ $output != *git_key* && $output != *claude_github* ]]
+}
+
+@test "git key: git_key without a key is a warning with the command, and apply makes none" {
+  with_keychain 0
+  with_settings 'git_key = true'
+  hook apply
+  says git 'git_key is on, but there is no ~/.ssh/claude_github'
+  [ ! -e "$HOME/.ssh/claude_github" ]
+  doctor
+  says git 'git_key is on, but there is no ~/.ssh/claude_github'
+  [[ $output == *"ssh-keygen -t ed25519 -N '' -C claude-code -f ~/.ssh/claude_github"* ]]
+}
+
+@test "git key: doctor names each kind GitHub does not have the key as" {
+  registered_key
+  github_lists keys ssh_signing_keys
+  doctor
+  says git 'GitHub has the key for both pushing and signing'
+  github_lists keys
+  doctor
+  says git 'GitHub does not have ~/.ssh/claude_github.pub as: Signing Key'
+  github_lists
+  doctor
+  says git 'GitHub does not have ~/.ssh/claude_github.pub as: Authentication Key, Signing Key'
+}
+
+@test "git key: no answer from GitHub, or no username to ask for, is not called green" {
+  registered_key
+  doctor
+  says git 'not checked on GitHub -- no usable answer'
+  [[ $output != *'GitHub has the key'* ]]
+  sed -i '' "s/^email = .*/email = \"ada@example.com\"/" "$DOT_CONFIG"
+  github_lists keys ssh_signing_keys
+  doctor
+  says git 'not checked on GitHub -- needs the .pub file, and a noreply address'
 }

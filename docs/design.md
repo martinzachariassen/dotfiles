@@ -227,8 +227,9 @@ real work before it is turned on for every session. More in
 are not, so work left overnight stopped at the first commit. Unsigned commits
 are no way out, since `main` here requires signatures. The key has no
 passphrase and is therefore easier to steal than one in 1Password; being
-separate, it can be revoked without touching yours. It is opt-in: apply never
-makes one. It is not kept in 1Password either, because a lost key is replaced,
+separate, it can be revoked without touching yours. It is opt-in: the
+wizard asks, with no as the answer to a bare Enter, and apply never makes one.
+It is not kept in 1Password either, because a lost key is replaced,
 not restored. More in
 [claude-code](../modules/claude-code/README.md#a-git-key-of-its-own).
 

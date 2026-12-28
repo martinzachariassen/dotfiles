@@ -800,3 +800,64 @@ picker_args() {
   run wizard_run apply
   says next "$DOT_ROOT/bin/dot apply"
 }
+
+pick_claude() {
+  fzf() { if [[ $* == *--multi* ]]; then printf 'claude-code\tx\n'; else printf 'minimal\n'; fi; }
+}
+
+@test "claude key: a yes writes the setting and a key without a passphrase, and shows the public half" {
+  pick_claude
+  run wizard_run < <(printf '\ny\ny\n')
+  [ "$status" -eq 0 ]
+  [ "$(cfg_get 'settings["claude-code"].git_key')" = true ]
+  [ -z "$(cfg_parse_problems)" ]
+  ssh-keygen -y -P '' -f "$HOME/.ssh/claude_github" >/dev/null
+  [ "$(stat -f %Lp "$HOME/.ssh")" = 700 ]
+  [[ $output == *"$(<"$HOME/.ssh/claude_github.pub")"* ]]
+  [[ $output == *'https://github.com/settings/ssh/new'* ]]
+}
+
+@test "claude key: a bare Enter is no, and leaves neither a key nor a setting" {
+  pick_claude
+  run wizard_run < <(printf '\n\ny\n')
+  [ "$status" -eq 0 ]
+  [[ $output == *'on this Mac? [y/N]'* ]]
+  [ -z "$(cfg_get 'settings["claude-code"].git_key')" ]
+  [ ! -e "$HOME/.ssh" ]
+}
+
+@test "claude key: not asked about without the claude-code module" {
+  fzf() { printf 'none\n'; }
+  run wizard_run < <(printf '\ny\n')
+  [ "$status" -eq 0 ]
+  [[ $output != *'git key'* ]]
+}
+
+@test "claude key: declining the review makes no key" {
+  pick_claude
+  run wizard_run < <(printf '\ny\nn\n')
+  [ "$status" -eq 1 ]
+  [ ! -e "$HOME/.ssh" ]
+  [ ! -e "$DOT_CONFIG" ]
+}
+
+@test "claude key: one already there is kept and shown" {
+  pick_claude
+  mkdir "$HOME/.ssh"
+  ssh-keygen -q -t ed25519 -N '' -f "$HOME/.ssh/claude_github"
+  local before
+  before=$(<"$HOME/.ssh/claude_github")
+  run wizard_run < <(printf '\ny\ny\n')
+  [ "$status" -eq 0 ]
+  [ "$(<"$HOME/.ssh/claude_github")" = "$before" ]
+  [[ $output == *"$(<"$HOME/.ssh/claude_github.pub")"* ]]
+}
+
+@test "claude key: a key that cannot be made is a warning, and the config stands" {
+  pick_claude
+  echo file >"$HOME/.ssh"
+  run wizard_run < <(printf '\ny\ny\n')
+  [ "$status" -eq 0 ]
+  says wizard 'the key for Claude Code could not be made'
+  [ -f "$DOT_CONFIG" ]
+}
