@@ -13,7 +13,8 @@ it. Paths like `modules/<name>/Brewfile` are relative to the checkout,
 [Change the git identity](#change-the-git-identity-on-one-machine) ·
 [Get back a backed-up file](#get-back-a-file-that-apply-moved-to-backups) ·
 [Keep a local override](#keep-a-machine-local-override) ·
-[Let the Mac sleep](#let-the-mac-sleep-with-claude-code-open)
+[Let the Mac sleep](#let-the-mac-sleep-with-claude-code-open) ·
+[Commit with the screen locked](#let-claude-code-commit-with-the-screen-locked)
 
 **Change what the repo installs**
 [Add a package](#add-a-package-to-an-existing-module) ·
@@ -315,6 +316,32 @@ Something else may still hold the Mac awake; this names it:
 ```sh
 pmset -g assertions
 ```
+
+## Let Claude Code commit with the screen locked
+
+1Password cannot approve a signature or an SSH connection behind a locked
+screen. Give Claude Code a key of its own instead
+([how it works](../modules/claude-code/README.md#a-git-key-of-its-own)):
+
+```sh
+ssh-keygen -t ed25519 -N '' -C 'claude-code' -f ~/.ssh/claude_github
+pbcopy < ~/.ssh/claude_github.pub
+```
+
+Add it at <https://github.com/settings/ssh/new> twice, once as an
+**Authentication Key** and once as a **Signing Key**. Then:
+
+```sh
+ssh -i ~/.ssh/claude_github -o IdentitiesOnly=yes -o IdentityAgent=none -T git@github.com
+dot apply
+```
+
+The first command greets you by name when GitHub knows the key. Restart open
+sessions afterwards.
+
+The key has no passphrase and can write to every repo you can. Do not back it
+up: if it is lost or leaked, delete both entries on GitHub and make a new one.
+To go back to 1Password, delete the two files as well and run `dot apply`.
 
 ## Change the git identity on one machine
 

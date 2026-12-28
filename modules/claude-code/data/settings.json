@@ -45,6 +45,11 @@
       "Read(~/.npmrc)"
     ]
   },
+  "env": {
+    "GIT_CONFIG_COUNT": "1",
+    "GIT_CONFIG_KEY_0": "include.path",
+    "GIT_CONFIG_VALUE_0": "~/.config/git/config.claude"
+  },
   "cleanupPeriodDays": 7,
   "statusLine": {
     "type": "command",

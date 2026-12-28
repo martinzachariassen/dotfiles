@@ -98,6 +98,10 @@ one line:
 you@example.com ssh-ed25519 AAAA...
 ```
 
+When `~/.ssh/claude_github.pub` exists, a second line names
+[Claude Code's own key](../claude-code/README.md#a-git-key-of-its-own) for the
+same address.
+
 It is written only when signing itself was switched on — a file naming a key
 nothing can sign with is no use — and only when `signingkey` holds a **literal
 public key**. Git also accepts a *path* there, and a path copied into this file

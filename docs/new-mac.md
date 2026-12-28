@@ -88,6 +88,8 @@ in this order, since the later ones lean on the earlier ones.
    [the one thing no key can settle](../modules/claude-code/README.md#the-one-thing-no-key-can-settle).
    Then sign the Context7 plugin's server in through `/mcp` inside `claude`. See
    [plugins](../modules/claude-code/README.md#plugins).
+   Optional: [a git key of its own](how-to.md#let-claude-code-commit-with-the-screen-locked),
+   so it can commit while the screen is locked.
 4. **Turn on "launch at login" for Raycast and Stats**, for the `apps`
    module. `dot apply` opens both once, and the switch is in each one's own
    setup window; Raycast also asks for its hotkey there. Until then Raycast
