@@ -149,7 +149,7 @@ Next to the skills, linked the same way:
 | `CLAUDE.md` | the global instructions every session reads: language, code style, verification, git; a project's own `CLAUDE.md` overrides it |
 | `agents/check-runner.md` | runs a project's checks in its own context on a small model and returns only the failures; `ci-fix`, `review-fix` and `release` hand their check step to it |
 | `hooks/git-guard.sh` | a `PreToolUse` hook that denies force-push, `--no-verify` (and `core.hooksPath` pointed away), a push to `main` or `master` (including `--mirror` and `--all`), `reset --hard` and `clean -f` |
-| `hooks/keep-awake.sh` | a `SessionStart` hook that keeps the Mac and its display awake while the session lives |
+| `hooks/keep-awake.sh` | a `SessionStart` hook that keeps the Mac awake while the session lives, and its display on until you lock the screen |
 | `statusline.sh` | the status line; see below |
 | `themes/catppuccin-latte.json` | the theme `data/settings.json` selects |
 
@@ -174,26 +174,31 @@ what it must deny, and the ordinary work it must let through.
 ### Keeping the Mac awake
 
 `hooks/keep-awake.sh` runs when a session starts, resumes, is cleared or is
-compacted. It walks up from itself to the `claude` process and starts macOS's
-own `caffeinate` on it, unless one is already there:
+compacted. It walks up from itself to the `claude` process and leaves a small
+watcher on it, unless one is already there. The watcher holds macOS's own
+`caffeinate`, and ends when that `claude` process does:
 
-| Part | Does |
-|---|---|
-| `-i` | the system does not idle-sleep |
-| `-d` | the display does not idle-sleep, so the screen does not lock by itself |
-| `-w <pid>` | it ends when that `claude` process does |
+| It runs | While | So |
+|---|---|---|
+| `caffeinate -i` | the session lives | the system does not idle-sleep |
+| `caffeinate -d` | the screen is unlocked | the display does not idle-sleep, and the screen does not lock by itself |
+
+Every five seconds it asks `ioreg` whether the screen is locked. Lock it, and
+the display turns off after the time set in System Settings > Lock Screen;
+unlock it, and the display is held on again. If the answer cannot be read, the
+screen counts as unlocked.
 
 Claude Code runs a `caffeinate -i` of its own while it works. That keeps the
 Mac running but lets the display sleep and the screen lock, and work that needs
-an unlocked Mac then stops. `-d` is what this hook adds.
+an unlocked Mac then stops. Holding the display is what this hook adds.
 
 It follows the session, not the work: an open session that does nothing still
-keeps the display on, on battery too. What happens when:
+keeps an unlocked display on, on battery too. What happens when:
 
 | You | The Mac | Claude |
 |---|---|---|
 | leave a session open | stays awake, display on, unlocked | works on |
-| lock the screen (Ctrl-Cmd-Q) | stays awake, locked | works on, with the limits below |
+| lock the screen (Ctrl-Cmd-Q) | stays awake, locked, display off after its usual time | works on, with the limits below |
 | close the lid, or pick Sleep in the Apple menu | sleeps | pauses until it wakes |
 | log out | ends your programs | ends |
 | end every session | follows your own Energy and Lock Screen settings again | |
