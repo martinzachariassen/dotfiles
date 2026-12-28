@@ -14,10 +14,11 @@ setup() {
   exec 7<>"$CALLS" 8<>"$GO"
   screen No
   stub ioreg "cat '$DOT_TMP/screen'"
-  stub sleep "echo tick >'$CALLS'; read -r _ <'$GO'"
+  # Opened both ways: once the test has closed its end, a one-way open would block for ever.
+  stub sleep "echo tick 1<>'$CALLS'; [ -e '$GONE' ] || read -r -t 10 _ <>'$GO'"
   stub caffeinate "tail -f /dev/null &
-trap \"kill \$!; echo 'released \$*' >'$CALLS'; exit\" TERM
-echo \"\$*\" >'$CALLS'
+trap \"kill \$!; echo 'released \$*' 1<>'$CALLS'; exit\" TERM
+echo \"\$*\" 1<>'$CALLS'
 wait"
   stub pgrep 'exit 1'
   ancestor /opt/homebrew/bin/claude
@@ -46,7 +47,7 @@ esac"
 
 screen() { echo "  \"IOConsoleLocked\" = $1" >"$DOT_TMP/screen"; }
 
-keep_awake() { run env PATH="$BIN:$PATH" "$BASH" "$SCRIPT" 7>&- 8>&-; }
+keep_awake() { run env PATH="$BIN:$PATH" "$BASH" "$SCRIPT" 3>&- 7>&- 8>&-; }
 
 watch_claude() {
   env PATH="$BIN:$PATH" "$BASH" "$SCRIPT" --watch 4242 3>&- 7>&- 8>&- &
