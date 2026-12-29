@@ -333,6 +333,14 @@ of the answer. The second
 form is dasel's own error, shown where `taplo` could not run.
 
 ```
+▲ editor       exited with status <n> -- the config is checked as it is on disk
+```
+
+The editor quit with an error, such as `:cq` in vim. Whatever it saved before
+that stays, so `dot config` still checks the file. Run `dot config` again to
+change it.
+
+```
 ▲ config       cannot be read until phase 1 installs dasel -- the plan stops here
 ▲ config       could not be read -- dasel is not installed; run: dot apply
 ✗ dasel is missing -- phase 1 did not complete

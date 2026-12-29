@@ -438,6 +438,16 @@ touch "%s"
   [[ $output == *"fix it with: dot config"* ]]
 }
 
+@test "config: an editor that quits with an error still gets the config checked" {
+  config_generate "A" "a@b.c" ""
+  printf '#!/usr/bin/env bash\nprintf "enabled = [\\n" >>"$1"\nexit 1\n' >"$DOT_TMP/quitting-editor"
+  chmod +x "$DOT_TMP/quitting-editor"
+
+  EDITOR="$DOT_TMP/quitting-editor" dot config
+  [[ $output == *"editor"*"exited with status 1"* ]]
+  [[ $output == *"config"*"not valid TOML"* ]]
+}
+
 @test "apply: a dry run on a fresh machine does not run the wizard" {
   mkdir -p "$DOT_TMP/stub"
   printf '#!/usr/bin/env bash\necho WIZARD-RAN\n' >"$DOT_TMP/stub/fzf"
