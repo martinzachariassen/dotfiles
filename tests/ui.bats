@@ -135,6 +135,14 @@ record() {
   says demo 'packages - files'
 }
 
+@test "a clean group too long for the width drops whole names and counts them" {
+  record eval 'ok packages x; ok extensions x; ok simulators x; ok runtimes x; ok plugins x'
+  run env DOT_ASCII=1 DOT_COLUMNS=60 bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_group demo 'a demo module' '$SINK'"
+  [[ $output != *'...'* ]]
+  [[ $output =~ demo\ +packages\ -\ extensions\ -\ simulators\ \+2$ ]]
+  [ "${#output}" -le 60 ]
+}
+
 @test "a clean group with nothing to name keeps its description" {
   record eval 'dim "an aside"'
   run ui_group demo 'a demo module' "$SINK"
