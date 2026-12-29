@@ -332,7 +332,7 @@ wizard_claude_keygen() {
 # Under `dot apply` the answer also starts the install, so the question says so.
 wizard_run() {
   __WIZARD_VERB=${1:-config --init}
-  local profiles profile modules name email signingkey packages files problem
+  local profiles profile preset modules name email signingkey packages files problem
   local -a opts chosen
   mapfile -t opts < <(__wizard_fzf_opts)
 
@@ -348,10 +348,10 @@ wizard_run() {
 
   heading 'Profile' 'step 1 of 4'
   say 'A profile is a starting list of modules. You edit it in the next step.'
-  profiles=$(printf '%s\nnone\n' "$(toml_list "$DOT_PROFILES" 'profiles.keys()')")
+  profiles=$(printf '%s\npick my own\nnone\n' "$(toml_list "$DOT_PROFILES" 'profiles.keys()')")
   profile=$(__wizard_fzf "${opts[@]}" --prompt='Profile > ' \
     --border-label=' Step 1 of 4 -- profile ' \
-    --header='none = choose them yourself, in the config. Esc to abort.' \
+    --header=$'pick my own = start from nothing in the next step\nnone = core only, add modules later. Esc to abort.' \
     < <(printf '%s\n' "$profiles" | grep -v '^$')) ||
     die 'fzf failed, so nothing was asked -- its reason is above'
   [[ -z $profile ]] && __wizard_cancel
@@ -360,8 +360,14 @@ wizard_run() {
     modules=''
   else
     heading 'Modules' 'step 2 of 4'
-    say "Starting from the '$profile' profile. Toggle anything you want changed."
-    modules=$(wizard_pick_modules "$(toml_list "$DOT_PROFILES" "profiles[\"$profile\"]")") ||
+    if [[ $profile == 'pick my own' ]]; then
+      say 'Nothing is marked yet. Toggle each module you want.'
+      preset=''
+    else
+      say "Starting from the '$profile' profile. Toggle anything you want changed."
+      preset=$(toml_list "$DOT_PROFILES" "profiles[\"$profile\"]")
+    fi
+    modules=$(wizard_pick_modules "$preset") ||
       die 'fzf failed, so nothing was asked -- its reason is above'
     [[ -z $modules ]] && __wizard_cancel
   fi

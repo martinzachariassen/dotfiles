@@ -18,6 +18,7 @@ is the reasoning behind them.
 [Why no templating?](#why-no-templating) ·
 [Why is config.toml written once?](#why-is-configtoml-generated-once-and-then-edited-one-line-at-a-time) ·
 [Why does the wizard ask for a GitHub username?](#why-does-the-wizard-ask-for-a-github-username) ·
+[Why does the wizard offer both pick my own and none?](#why-does-the-wizard-offer-both-pick-my-own-and-none) ·
 [Why does remove take only its own links?](#why-does-remove-take-only-its-own-links)
 
 **Modules**
@@ -156,6 +157,14 @@ no sign-in, so a forker gets their own identity and the owner types one word
 per Mac. When GitHub cannot be reached the identity stays empty and the
 wizard says so; it never guesses. More in
 [configuration.md](configuration.md#identity).
+
+## Why does the wizard offer both pick my own and none?
+
+*(2026-12-29)* `none` alone read as "no modules" to someone who wanted to
+choose them, and sent them to the config file for a list the picker could have
+built. `pick my own` opens the same picker with nothing marked. `none` stays,
+because the picker refuses Enter with nothing selected, and a Mac with only
+core is a real choice. More in [configuration.md](configuration.md#profiles).
 
 ## Why does remove take only its own links?
 

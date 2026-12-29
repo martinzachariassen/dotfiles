@@ -88,9 +88,10 @@ One thing no route can undo:
 ## Profiles
 
 `dot config --init` offers the profiles in [`profiles.toml`](../profiles.toml)
-as starting points for the checklist, plus **`none`**, which skips the picker
-and writes an empty list. There is no "custom" profile — hand-assembling a
-module list is what the config file is for. Profiles are a first-run
+as starting points for the checklist, plus **`pick my own`**, which opens the
+checklist with nothing marked, and **`none`**, which skips it and writes an
+empty list. There is no "custom" profile in `profiles.toml` — a list built by
+hand belongs in the config file. Profiles are a first-run
 convenience only; `dot apply` never reads `profiles.toml`.
 
 `minimal` leaves out [`ssh`](../modules/ssh/README.md), which points every host
