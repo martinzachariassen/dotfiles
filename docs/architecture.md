@@ -334,6 +334,8 @@ bar. The line is a frame: a whole line tagged with an escape sequence that draws
 nothing, moved over by the next with a cursor-up. Whole lines keep their place in
 the transcript's line-buffered stream, and the transcript's `sed` drops any line
 carrying the tag, so the log holds the `installed` line and never the frames.
+A frame is fitted to the width, since a wrapped one leaves a row the cursor-up
+cannot reach: speed and time left go first, then megabytes.
 Without a terminal, with `TERM=dumb`, or with `DOT_PROGRESS=0`, there are no
 frames; a `no output for 45s -- still running` line comes every
 `DOT_UI_HEARTBEAT` seconds instead: a whole number, 15 when unset or anything
