@@ -157,6 +157,16 @@ itself failing after the questions, such as on a full disk. There is no
 half-written file to clean up; make room and run the command again.
 
 ```
+✗ profiles.toml did not parse
+    problem      <dasel's reason, with the line>
+    edit         <checkout>/profiles.toml
+```
+
+The wizard reads its profiles from the checkout before it asks anything.
+Fix the line named, or `git -C <checkout> checkout profiles.toml` for the
+shipped one.
+
+```
 ✗ config       ~/.config/dotfiles/config.toml already exists -- move it aside first to regenerate
 ```
 
