@@ -216,6 +216,7 @@ wizard_github() {
 # for no, 2 for no usable answer.
 wizard_github_key() {
   local login=$1 kind=$2 body=$3 keys list
+  [[ -n $body ]] || return 2
   __wizard_login_ok "$login" || return 2
   keys=$(__wizard_fetch "https://api.github.com/users/$login/$kind?per_page=100") &&
     list=$(__wizard_json_list "$keys" 'map(key)') || return 2

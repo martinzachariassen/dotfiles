@@ -776,6 +776,7 @@ authenticates some other way sets `auth_check = false` under
 ▲ git          git_key is on, but there is no ~/.ssh/claude_github
   make one: ssh-keygen -t ed25519 -N '' -C claude-code -f ~/.ssh/claude_github
 ▲ git          GitHub does not have ~/.ssh/claude_github.pub as: Authentication Key, Signing Key
+▲ git          ~/.ssh/claude_github.pub holds no key -- run: ssh-keygen -y -f ~/.ssh/claude_github > ~/.ssh/claude_github.pub
 ```
 
 With `git_key = true`, Claude Code commits and pushes with
@@ -784,6 +785,8 @@ prints the missing-key warning too, and never makes a key.
 The last line names what GitHub lacks: without the Authentication Key pushes
 fail, without the Signing Key commits are not marked Verified. Add the same key
 once per type at <https://github.com/settings/ssh/new>.
+An empty or cut-short `.pub` cannot be looked up on GitHub; the command
+derives it again from the private key.
 Take a passphrase off with `ssh-keygen -p -f ~/.ssh/claude_github`; `dot apply`
 prints the same warning. See
 [a git key of its own](../modules/claude-code/README.md#a-git-key-of-its-own).
