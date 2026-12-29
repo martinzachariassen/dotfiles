@@ -15,6 +15,7 @@ setopt PUSHD_IGNORE_DUPS
 setopt INTERACTIVE_COMMENTS
 
 source "$ZDOTDIR/path.zsh"
+fpath=("$ZDOTDIR/completions" $fpath)
 
 # After path.zsh, which puts Homebrew's completions on fpath. -u: its share
 # directory is group-writable, and compinit would stop to ask about it.

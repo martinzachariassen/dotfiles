@@ -1,0 +1,41 @@
+#compdef dot
+
+# The link resolves into the checkout, so the module names are the repo's own.
+local root=${${functions_source[_dot]:A}%/modules/zsh/home/*}
+local -a verbs pages opts named
+
+verbs=(
+  'apply:make this Mac match the repo'
+  'add:enable one module and apply it'
+  'remove:undo one module and disable it'
+  'config:open config.toml in $EDITOR'
+  'doctor:check this Mac against the repo'
+  'help:explain one command in full'
+)
+
+if (( CURRENT == 2 )); then
+  _describe -t commands 'dot command' verbs
+  return
+fi
+
+case $words[2] in
+  apply) opts=('--dry-run:print every change, make none' '--pull:fast-forward the repo first') ;;
+  add | remove)
+    opts=('--dry-run:print what it would do, do none of it')
+    named=(${words[3,CURRENT-1]:#-*})
+    if (( ! $#named )) && [[ -n $root && -d $root/modules ]]; then
+      compadd -- $root/modules/*(/N:t)
+    fi
+    ;;
+  config) opts=('--init:write it for the first time, through the picker') ;;
+  doctor) opts=('--verbose:every check, including the ones that passed' '--fetch:git fetch first') ;;
+  help)
+    pages=(${verbs[1,5]})
+    _describe -t commands 'dot command' pages
+    return
+    ;;
+  *) return 1 ;;
+esac
+
+opts+=('--help:explain this command')
+_describe -t options 'option' opts

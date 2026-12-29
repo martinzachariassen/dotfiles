@@ -281,3 +281,56 @@ kube_segment() {
   [ "$status" -eq 0 ]
   [[ $output != *"command not found"* ]]
 }
+
+complete_dot() {
+  local dir="$HOME/.config/zsh/completions"
+  mkdir -p "$dir"
+  ln -sf "$DOT_ROOT/modules/zsh/home/.config/zsh/completions/_dot" "$dir/_dot"
+  run zsh -f -c '
+    fpath=("$1" $fpath)
+    autoload -Uz _dot
+    _describe() { print -l -- "${(@P)${@[-1]}}" }
+    compadd() { while [[ $1 != -- ]]; do shift; done; shift; print -l -- "$@" }
+    shift
+    words=(dot "$@") CURRENT=$(($# + 1))
+    _dot' zsh "$dir" "$@"
+}
+
+@test "completion: a bare dot offers the five verbs" {
+  complete_dot ''
+  [ "$status" -eq 0 ]
+  for verb in apply add remove config doctor; do
+    grep -q "^$verb:" <<<"$output"
+  done
+}
+
+@test "completion: add offers every module the checkout has, found through the link" {
+  complete_dot add ''
+  [ "$status" -eq 0 ]
+  for dir in "$DOT_ROOT"/modules/*/; do
+    grep -qx "$(basename "$dir")" <<<"$output"
+  done
+}
+
+@test "completion: add offers no second module once one is named" {
+  complete_dot add git ''
+  [ "$status" -eq 0 ]
+  ! grep -qx zsh <<<"$output"
+  [[ $output == *"--dry-run:"* ]]
+}
+
+@test "completion: each verb offers its own options and no other verb's" {
+  complete_dot doctor ''
+  [[ $output == *"--verbose:"* && $output == *"--fetch:"* ]]
+  [[ $output != *"--dry-run"* ]]
+  complete_dot apply ''
+  [[ $output == *"--dry-run:"* && $output == *"--pull:"* ]]
+  [[ $output != *"--verbose"* ]]
+}
+
+@test "zshrc: the completions directory is on fpath before compinit runs" {
+  local zshrc="$DOT_ROOT/modules/zsh/home/.config/zsh/.zshrc" fp ci
+  fp=$(grep -n 'fpath=.*ZDOTDIR/completions' "$zshrc" | cut -d: -f1)
+  ci=$(grep -n '^compinit' "$zshrc" | cut -d: -f1)
+  [ -n "$fp" ] && [ "$fp" -lt "$ci" ]
+}
