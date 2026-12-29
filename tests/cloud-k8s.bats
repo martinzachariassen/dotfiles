@@ -365,26 +365,169 @@ contexts:
 # --- kube.zsh ------------------------------------------------------------
 
 kube() {
-  run env -i HOME="$HOME" PATH="$BIN:/usr/bin:/bin" HOMEBREW_PREFIX="$DOT_TMP/brew" \
+  mkdir -p "$DOT_TMP/tmp"
+  run env -i HOME="$HOME" PATH="$BIN:/usr/bin:/bin" HOMEBREW_PREFIX="$DOT_TMP/brew" TMPDIR="$DOT_TMP/tmp" \
     zsh -f -c "source '$KUBE_ZSH'; $1"
 }
 
-@test "kube.zsh: aks-creds fetches the cluster, then converts it for az login" {
-  with_tool az
+# Enough of kubectl config for kube.zsh, over a file of "current: <ctx>" and "context: <ctx>" lines.
+with_fake_kubectl() {
+  cat >"$BIN/kubectl" <<'EOF'
+#!/usr/bin/env bash
+f=${KUBECONFIG:-$HOME/.kube/config}; f=${f%%:*}
+case "$1 $2" in
+'config current-context')
+  c=$(sed -n 's/^current: //p' "$f" 2>/dev/null)
+  [[ -n $c ]] || { echo 'error: current-context is not set' >&2; exit 1; }
+  echo "$c" ;;
+'config get-contexts') sed -n 's/^context: //p' "$f" ;;
+'config use-context')
+  grep -qx "context: $3" "$f" || exit 1
+  { echo "current: $3"; grep -v '^current: ' "$f"; } >"$f.new" && mv "$f.new" "$f" ;;
+'config view')
+  ctx=${*: -1}
+  grep -qx "context: $ctx" "$f" || { echo "error: cannot locate context $ctx" >&2; exit 1; }
+  printf 'current: %s\ncontext: %s\n' "$ctx" "$ctx" ;;
+esac
+EOF
+  chmod +x "$BIN/kubectl"
+}
+
+with_contexts() {
+  local current=$1
+  shift
+  mkdir -p "$HOME/.kube"
+  {
+    if [[ -n $current ]]; then printf 'current: %s\n' "$current"; fi
+    printf 'context: %s\n' "$@"
+  } >"$HOME/.kube/config"
+}
+
+# Logs its arguments and which kubeconfig it was given, then writes a context and makes it current, as az and gcloud do.
+with_fetcher() {
+  local name=$1 ctx=$2 status=${3:-0}
+  script "$BIN/$name" "printf '%s\\n' \"$name \$* KUBECONFIG=\$KUBECONFIG\" >>'$CALLS'
+[[ $status == 0 ]] || exit $status
+f=\${KUBECONFIG:-\$HOME/.kube/config}; f=\${f%%:*}; mkdir -p \"\${f%/*}\"
+{ echo 'current: $ctx'; grep -v '^current: ' \"\$f\" 2>/dev/null; echo 'context: $ctx'; } >\"\$f.new\" && mv \"\$f.new\" \"\$f\""
+}
+
+shared_current() { sed -n 's/^current: //p' "$HOME/.kube/config"; }
+
+@test "kube.zsh: kx pins the context in this shell and leaves every other shell's alone" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev p-prod
+  kube 'kx p-prod; print -r -- "now=$(kubectl config current-context) file=$KUBECONFIG"'
+  [ "$status" -eq 0 ]
+  [[ $output == *'Switched to context "p-prod" in this shell.'* ]]
+  [[ $output == *'now=p-prod'* ]]
+  [[ $output != *"file=$HOME/.kube/config"* ]]
+  [ "$(shared_current)" = t-dev ]
+}
+
+@test "kube.zsh: kx - goes back to the context this shell had before" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev p-prod
+  kube 'kx p-prod 2>/dev/null; kx - 2>/dev/null; kubectl config current-context'
+  [ "$status" -eq 0 ]
+  [ "${lines[-1]}" = t-dev ]
+}
+
+@test "kube.zsh: kx - with no earlier switch says so and changes nothing" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev
+  kube 'kx -'
+  [ "$status" -eq 1 ]
+  [[ $output == *'no previous context in this shell'* ]]
+}
+
+@test "kube.zsh: kx to a context that does not exist keeps the current one and leaves no file" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev p-prod
+  kube 'kx p-prod 2>/dev/null; kx p-typo; print -r -- "status=$? now=$(kubectl config current-context)"'
+  [[ $output == *'cannot locate context p-typo'* ]]
+  [[ $output == *'status=1 now=p-prod'* ]]
+  [ "$(find "$DOT_TMP/tmp" -name 'kx.*' | wc -l | tr -d ' ')" -eq 0 ]
+}
+
+@test "kube.zsh: kx alone lists every context and marks this shell's" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev p-prod
+  kube 'kx p-prod 2>/dev/null; kx'
+  [ "$status" -eq 0 ]
+  [ "${lines[0]}" = '  t-dev' ]
+  [ "${lines[1]}" = '* p-prod' ]
+}
+
+@test "kube.zsh: kx alone picks through fzf when it is installed" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev p-prod
+  script "$BIN/fzf" 'tail -n 1'
+  kube 'kx 2>/dev/null; kubectl config current-context'
+  [ "$status" -eq 0 ]
+  [ "${lines[-1]}" = p-prod ]
+  [ "$(shared_current)" = t-dev ]
+}
+
+@test "kube.zsh: a shell removes its pinned kubeconfig on exit, and a nested shell leaves its parent's alone" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev p-prod
+  kube "kx p-prod 2>/dev/null
+    zsh -f -c \"source '$KUBE_ZSH'\"
+    [[ -e \$KUBECONFIG ]] && print parent-file-kept"
+  [ "$status" -eq 0 ]
+  [[ $output == *parent-file-kept* ]]
+  [ "$(find "$DOT_TMP/tmp" -name 'kx.*' | wc -l | tr -d ' ')" -eq 0 ]
+}
+
+@test "kube.zsh: kn pins the context first, so kubens writes the namespace for this shell only" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev
+  script "$BIN/kubens" "printf '%s\\n' \"kubens \$* KUBECONFIG=\$KUBECONFIG\" >>'$CALLS'"
+  kube 'kn my-ns'
+  [ "$status" -eq 0 ]
+  [[ $(cat "$CALLS") == 'kubens my-ns KUBECONFIG='"$DOT_TMP/tmp/kx."* ]]
+}
+
+@test "kube.zsh: k9s starts read-only, and k is kubectl" {
+  kube 'alias k9s k'
+  [ "$status" -eq 0 ]
+  [[ $output == *"k9s='k9s --readonly'"* ]]
+  [[ $output == *'k=kubectl'* ]]
+}
+
+@test "kube.zsh: aks-creds fetches into the shared kubeconfig, converts it, and pins only this shell" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev
+  with_fetcher az p-aks
   with_tool kubelogin
-  kube 'aks-creds my-rg my-cluster'
+  kube 'aks-creds my-rg p-aks; kubectl config current-context'
   [ "$status" -eq 0 ]
   [ "$(cat "$CALLS")" = "$(printf '%s\n' \
-    'az aks get-credentials --resource-group my-rg --name my-cluster' \
+    "az aks get-credentials --resource-group my-rg --name p-aks KUBECONFIG=$HOME/.kube/config" \
     'kubelogin convert-kubeconfig -l azurecli')" ]
+  [ "${lines[-1]}" = p-aks ]
+  [ "$(shared_current)" = t-dev ]
+}
+
+@test "kube.zsh: the first cluster fetched becomes the shared current context" {
+  with_fake_kubectl
+  with_fetcher az p-aks
+  with_tool kubelogin
+  kube 'aks-creds my-rg p-aks'
+  [ "$status" -eq 0 ]
+  [ "$(shared_current)" = p-aks ]
 }
 
 @test "kube.zsh: aks-creds stops when az fails, leaving the kubeconfig unconverted" {
-  with_tool az 'exit 1'
+  with_fake_kubectl
+  with_contexts t-dev t-dev
+  with_fetcher az p-aks 1
   with_tool kubelogin
-  kube 'aks-creds my-rg my-cluster'
+  kube 'aks-creds my-rg p-aks'
   [ "$status" -ne 0 ]
   ! grep -q '^kubelogin' "$CALLS"
+  [ "$(shared_current)" = t-dev ]
 }
 
 @test "kube.zsh: aks-creds with the wrong arguments prints usage and runs nothing" {
@@ -395,13 +538,24 @@ kube() {
   [ ! -e "$CALLS" ]
 }
 
-@test "kube.zsh: k9s starts read-only, and k, kx, kn are the short names" {
-  kube 'alias k9s k kx kn'
+@test "kube.zsh: gke-creds fetches into the shared kubeconfig and pins only this shell" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev
+  with_fetcher gcloud gke_my-proj_europe-north1_p-gke
+  kube 'gke-creds my-proj europe-north1 p-gke; kubectl config current-context'
   [ "$status" -eq 0 ]
-  [[ $output == *"k9s='k9s --readonly'"* ]]
-  [[ $output == *'k=kubectl'* ]]
-  [[ $output == *'kx=kubectx'* ]]
-  [[ $output == *'kn=kubens'* ]]
+  [ "$(cat "$CALLS")" = \
+    "gcloud container clusters get-credentials p-gke --location europe-north1 --project my-proj KUBECONFIG=$HOME/.kube/config" ]
+  [ "${lines[-1]}" = gke_my-proj_europe-north1_p-gke ]
+  [ "$(shared_current)" = t-dev ]
+}
+
+@test "kube.zsh: gke-creds with the wrong arguments prints usage and runs nothing" {
+  with_tool gcloud
+  kube 'gke-creds my-proj p-gke'
+  [ "$status" -eq 2 ]
+  [[ $output == *'usage: gke-creds <project> <location> <cluster>'* ]]
+  [ ! -e "$CALLS" ]
 }
 
 @test "kube.zsh: the gcloud SDK's bin joins PATH when it exists" {

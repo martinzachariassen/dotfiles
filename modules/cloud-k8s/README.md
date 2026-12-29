@@ -54,7 +54,7 @@ alias aks-prod='aks-creds <resource-group> <cluster>'
 
 | `home/` file | Linked to | Holds |
 | --- | --- | --- |
-| `.config/zsh/conf.d/kube.zsh` | `~/.config/zsh/conf.d/kube.zsh` | the aliases, `aks-creds`, and the gcloud SDK's `bin` on `PATH` |
+| `.config/zsh/conf.d/kube.zsh` | `~/.config/zsh/conf.d/kube.zsh` | the aliases, `kx`, `kn`, `aks-creds`, `gke-creds`, and the gcloud SDK's `bin` on `PATH` |
 
 | `data/` file | Read by | Holds |
 | --- | --- | --- |
@@ -104,36 +104,50 @@ means you are signed in but have no role on the cluster; see
 
 ```sh
 gcloud auth login                       # once per machine, if dev-cli has not
-gcloud container clusters list --project <project>
-gcloud container clusters get-credentials <cluster> --region <region> --project <project>
+gcloud container clusters list --project <project>   # LOCATION is the region or zone
+gke-creds <project> <location> <cluster>
 k get ns
 ```
 
-**5. Name production so the prompt can see it.** The prompt paints any
-context starting with `p-` bold red. AKS contexts take the cluster's name, so a
-cluster called `p-<...>` is already red. GKE names its contexts
-`gke_<project>_<region>_<cluster>`, so give it a short name:
+`gke-creds` runs `gcloud container clusters get-credentials`. GKE names the
+context `gke_<project>_<location>_<cluster>`; the prompt shows it as
+`gke-<cluster>`.
 
-```sh
-kx                                      # list the contexts
-kx p-<name>=gke_<project>_<region>_<cluster>
-```
+Both `aks-creds` and `gke-creds` add the cluster to `~/.kube/config` and switch
+only the shell you ran them in. Every other window stays on its own context.
 
-**6. Check.** `dot doctor` should show the kubeconfig line green with your
-context count, and nothing in yellow or red under `cloud-k8s`.
+**5. Check.** `dot doctor` should show the kubeconfig line green with your
+context count, and nothing in yellow or red under `cloud-k8s`. A cluster whose
+name starts with `p-` shows in bold red in the prompt.
 
 ## Using it
 
-| Alias | Runs |
+| Command | Does |
 | --- | --- |
 | `k` | `kubectl`, with its completion |
-| `kx` | `kubectx`: list contexts, `kx <name>` to switch, `kx -` for the last one |
-| `kn` | `kubens`: same, for the namespace |
+| `kx` | pick a context with fzf, or list them without it; `kx <name>` switches this shell, `kx -` goes back |
+| `kn` | `kubens`, for this shell's namespace |
 | `k9s` | `k9s --readonly` |
-| `aks-creds <rg> <cluster>` | fetch an AKS cluster and convert it for `az login` |
+| `aks-creds <rg> <cluster>` | fetch an AKS cluster, convert it for `az login`, and switch this shell to it |
+| `gke-creds <project> <location> <cluster>` | fetch a GKE cluster and switch this shell to it |
 
 The prompt shows `☸ <context> (<namespace>)` whenever a kubeconfig exists, in
-red for `p-` contexts. Look at it before every command that changes something.
+red for `p-` clusters on AKS and GKE alike. Look at it before every command
+that changes something.
+
+### One context per shell
+
+`kubectx` and `kubectl config use-context` write the current context into
+`~/.kube/config`, so a switch in one window moves every window, and the others'
+prompts stay stale until their next command. `kx` instead copies the chosen
+context into a private file under `$TMPDIR` and points this shell's
+`KUBECONFIG` at it. kubectl, stern, k9s and the prompt all read it. `kn` copies
+the current context the same way before it changes the namespace. The file is
+removed when the shell exits.
+
+A new window starts on the context `~/.kube/config` names, which only a plain
+`kubectl config use-context` or `kubectx` changes. `KUBECONFIG_SHARED` holds
+the path of that file; `kx`, `aks-creds` and `gke-creds` read and write it.
 
 ### Pods and what happened to them
 
@@ -204,7 +218,7 @@ about each are in
 
 | Line | Green when | Otherwise |
 | --- | --- | --- |
-| `shell` | `kube.zsh` is linked and `~/.config/zsh/.zshrc` sources `conf.d/*.zsh` | warning: the aliases and `aks-creds` do not exist |
+| `shell` | `kube.zsh` is linked and `~/.config/zsh/.zshrc` sources `conf.d/*.zsh` | warning: the aliases and functions do not exist |
 | `az` | `~/.azure/azureProfile.json` names a signed-in user | warning: `az login`; also when the file is unreadable |
 | `kubelogin` | the `kubelogin` on `PATH` is Azure's | failure when it is int128's; warning when it cannot be read |
 | `gke` | the plugin sits next to `gcloud` and is on `PATH` | failure when not installed; warning when off `PATH`; dim when the next shell fixes it |
@@ -236,9 +250,11 @@ stay installed, as does the GKE plugin:
   it from a terminal.
 - **k9s is read-only through the alias only.** `command k9s` skips it, and so
   does a k9s started by another program.
-- **The prompt is red only for `p-` contexts.** A production cluster named any
-  other way stays the normal colour until you rename its context
-  ([step 5](#setting-it-up)); see
+- **The prompt is red only for `p-` clusters.** A production cluster named any
+  other way stays the normal colour; see
   [the Kubernetes segment](../zsh/README.md#the-kubernetes-segment).
+- **In a shell where `kx` has run, `kubectx` and `kubectl config use-context`
+  see one context.** The private file holds only the one `kx` chose. Switch
+  with `kx`.
 - **`az aks get-credentials` overwrites a context of the same name** after
   asking. Running `aks-creds` again on a cluster you already have is safe.

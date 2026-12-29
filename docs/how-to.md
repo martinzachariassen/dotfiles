@@ -363,7 +363,7 @@ sign-ins and clusters are per person, so they are yours to do once:
 dot add cloud-k8s                         # if the profile has not; then exec zsh
 az login
 aks-creds <resource-group> <cluster>      # AKS
-gcloud container clusters get-credentials <cluster> --region <region> --project <project>   # GKE
+gke-creds <project> <location> <cluster>  # GKE
 k get pods -n <namespace>
 dot doctor                                # every cloud-k8s line green
 ```

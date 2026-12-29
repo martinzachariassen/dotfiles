@@ -26,7 +26,8 @@ is the reasoning behind them.
 [Why does apply not upgrade?](#why-does-dot-apply-never-upgrade-anything) ·
 [Why wait a week for new releases?](#why-does-a-new-package-release-wait-a-week) ·
 [Why do installs ask?](#why-do-installs-ask-instead-of-being-denied) ·
-[Why does cloud-k8s name no cluster?](#why-does-cloud-k8s-name-no-cluster)
+[Why does cloud-k8s name no cluster?](#why-does-cloud-k8s-name-no-cluster) ·
+[Why does kx switch one shell?](#why-does-kx-switch-only-one-shell)
 
 **Checks**
 [Why does doctor never write?](#why-does-doctor-never-write) ·
@@ -243,6 +244,18 @@ kubeconfig `az` and `gcloud` write stays in `~/.kube/config`, never linked.
 The same module makes `k9s` read-only by default and turns the prompt red on a
 `p-` context, because the expensive mistake on a work Mac is a write to
 production. More in [cloud-k8s](../modules/cloud-k8s/README.md#no-cluster-names-here).
+
+## Why does kx switch only one shell?
+
+*(2026-12-29)* `kubectx` writes the current context into `~/.kube/config`, which
+every window reads. A switch to production in one window aims the `kubectl` in
+another there too, and that window's prompt still shows the old context until
+its next command, so the red prompt does not protect it. `kx` copies the one
+context into a private file and points that shell's `KUBECONFIG` at it, and
+`aks-creds` and `gke-creds` put back the shared current context that `az` and
+`gcloud` move. `kubie` does the same in a subshell, but it is one more tool, and
+a page of zsh over the `kubectl` already installed is enough. More in
+[cloud-k8s](../modules/cloud-k8s/README.md#one-context-per-shell).
 
 ## Why does doctor never write?
 

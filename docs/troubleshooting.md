@@ -854,7 +854,7 @@ command shown to read it: usually no network, or a proxy gcloud does not know.
 From `dot doctor`, in the order it prints them:
 
 ```
-▲ shell        nothing sources ~/.config/zsh/conf.d -- k, kx, kn and aks-creds do not exist in your shell
+▲ shell        nothing sources ~/.config/zsh/conf.d -- k, kx, kn, aks-creds and gke-creds do not exist in your shell
   enable the zsh module (dot add zsh), or source conf.d/*.zsh from your own .zshrc
 ```
 
@@ -899,10 +899,10 @@ picks it up.
 
 ```
 ✗ kubeconfig   an AKS cluster uses the azure auth-provider, which kubectl 1.26 removed -- run: kubelogin convert-kubeconfig -l azurecli
-✗ kubeconfig   a GKE cluster uses the gcp auth-provider, which kubectl 1.26 removed -- fetch it again: gcloud container clusters get-credentials <cluster>
+✗ kubeconfig   a GKE cluster uses the gcp auth-provider, which kubectl 1.26 removed -- fetch it again: gke-creds <project> <location> <cluster>
 ▲ kubeconfig   an AKS cluster asks for a device code on every sign-in -- run: kubelogin convert-kubeconfig -l azurecli
 ▲ kubeconfig   could not read ~/.kube/config -- check: ls -l ~/.kube/config
-  no cluster in your kubeconfig yet -- aks-creds <resource-group> <cluster>, or gcloud container clusters get-credentials <cluster>
+  no cluster in your kubeconfig yet -- aks-creds <resource-group> <cluster>, or gke-creds <project> <location> <cluster>
 ```
 
 The two failures are kubeconfigs written by an old `az` or `gcloud`; kubectl

@@ -34,7 +34,7 @@ and sourced near the end of `.zshrc` when it exists.
 aliases and before `local.zsh`. A module that needs aliases or a `PATH` entry
 links its own file there, so the lines exist only while that module is enabled
 and this module never names a tool it does not install. `cloud-k8s` is the
-first: its `kube.zsh` holds `k`, `kx`, `kn` and `aks-creds`.
+first: its `kube.zsh` holds `k`, `kx`, `kn`, `aks-creds` and `gke-creds`.
 
 ### The Kubernetes segment
 

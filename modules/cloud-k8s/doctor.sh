@@ -18,7 +18,7 @@ if [[ -L $kube_zsh ]]; then
     shell_loads=1
     ok shell 'kube.zsh loads in every zsh'
   else
-    warn shell 'nothing sources ~/.config/zsh/conf.d -- k, kx, kn and aks-creds do not exist in your shell'
+    warn shell 'nothing sources ~/.config/zsh/conf.d -- k, kx, kn, aks-creds and gke-creds do not exist in your shell'
     dim 'enable the zsh module (dot add zsh), or source conf.d/*.zsh from your own .zshrc'
   fi
 fi
@@ -84,7 +84,7 @@ if command -v "$kubectl" >/dev/null 2>&1; then
 
   if ((contexts == 0)); then
     if ((! unreadable)); then
-      dim 'no cluster in your kubeconfig yet -- aks-creds <resource-group> <cluster>, or gcloud container clusters get-credentials <cluster>'
+      dim 'no cluster in your kubeconfig yet -- aks-creds <resource-group> <cluster>, or gke-creds <project> <location> <cluster>'
     fi
   else
     problems=0
@@ -93,7 +93,7 @@ if command -v "$kubectl" >/dev/null 2>&1; then
       problems=1
     fi
     if ((legacy_gcp)); then
-      fail kubeconfig 'a GKE cluster uses the gcp auth-provider, which kubectl 1.26 removed -- fetch it again: gcloud container clusters get-credentials <cluster>'
+      fail kubeconfig 'a GKE cluster uses the gcp auth-provider, which kubectl 1.26 removed -- fetch it again: gke-creds <project> <location> <cluster>'
       problems=1
     fi
     if ((devicecode)); then

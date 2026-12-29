@@ -102,7 +102,7 @@ in this order, since the later ones lean on the earlier ones.
    [containers](../modules/containers/README.md).
 6. **`az login`, then fetch the clusters, for the `cloud-k8s` module.**
    `aks-creds <resource-group> <cluster>` for each AKS cluster, and
-   `gcloud container clusters get-credentials <cluster>` for each GKE one.
+   `gke-creds <project> <location> <cluster>` for each GKE one.
    The names are not in the repo. See
    [using it](../modules/cloud-k8s/README.md#using-it).
 7. **Xcode, for the `ios` module only.** Run
