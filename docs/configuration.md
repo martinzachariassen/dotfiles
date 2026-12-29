@@ -113,8 +113,10 @@ the rest from GitHub's public API, without signing in:
 | `[settings.git] signingkey` | the account's SSH *signing* keys; with several, you pick one, and you confirm that it is in 1Password |
 
 The wizard shows the name and email it found and asks whether it is you; no, an
-unknown username, an organisation, or no usable answer from GitHub all ask for
-the username again. A blank answer writes no identity.
+unknown username or an organisation asks for the username again. A blank answer
+writes no identity. When GitHub gives no usable answer, the wizard offers to
+take the name and email typed by hand instead; those are written with no
+signing key.
 
 When it found a signing key, it then asks whether that key is in 1Password.
 GitHub cannot say where the private half lives, and
