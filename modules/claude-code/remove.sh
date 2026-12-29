@@ -67,19 +67,15 @@ if ! stripped=$(jq --argjson want "$want" '
 fi
 if [[ $(jq -S . <<<"$stripped") == "$(jq -S . "$dest")" ]]; then exit 0; fi
 
-if [[ $DOT_DRY_RUN == 1 ]]; then
-  info remove "this module's keys from ~/.claude/settings.json"
-  exit 0
-fi
+info remove "this module's keys from ~/.claude/settings.json"
+if [[ $DOT_DRY_RUN == 1 ]]; then exit 0; fi
 
 file=$dest
 if [[ -L $dest ]]; then file=$(readlink -f "$dest"); fi
 tmp="$(mktemp "${file}.XXXXXX")"
 chmod "$(stat -f '%Lp' "$file")" "$tmp"
 
-if printf '%s\n' "$stripped" >"$tmp" && mv "$tmp" "$file"; then
-  ok removed "this module's keys from ~/.claude/settings.json"
-else
+if ! { printf '%s\n' "$stripped" >"$tmp" && mv "$tmp" "$file"; }; then
   rm -f "$tmp"
   warn 'left alone' "${dest/#$HOME/\~} -- could not be written"
   exit "$DOT_STATUS_WARN"

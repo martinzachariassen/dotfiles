@@ -386,6 +386,9 @@ new arguments.
   Automation permission, and doctor could not read it back without that
   permission. `apps/apply.sh` opens each app once, and its own setup window
   takes the switch ([apps](../modules/apps/README.md#what-apply-does)).
+- **`alias grep='rg'`.** The two take different flags: `grep -rn X .` ran as
+  `rg -r n`, which prints every match replaced by `n` and exits 0. `rg` stays
+  installed under its own name.
 
 ## Adding a decision
 

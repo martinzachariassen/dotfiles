@@ -179,6 +179,30 @@ github_user() {
   [ "$(cfg_list 'modules.enabled')" = "" ]
 }
 
+@test "review: every module fits the width, and no identity reads as words" {
+  __UI_COLS=60
+  fzf() {
+    if [[ -f $DOT_TMP/picked ]]; then
+      cat
+    else
+      : >"$DOT_TMP/picked"
+      printf 'personal\n'
+    fi
+  }
+  run wizard_run < <(printf '\n\ny\n')
+  [ "$status" -eq 0 ]
+  local line name
+  while IFS= read -r line; do
+    [[ $line == '    config '* ]] && continue
+    [ "${#line}" -le 60 ] || {
+      echo "too wide: $line"
+      return 1
+    }
+  done < <(sed -n '/Review/,/^$/p' <<<"$output")
+  for name in $(modules_all); do [[ $output == *" $name"* ]]; done
+  [[ $output != *'(unset)'* ]]
+}
+
 @test "wizard: end-of-input at the confirm prompt cancels and writes nothing" {
   in_strict_shell '
     fzf() { printf "none\n"; }
@@ -510,6 +534,25 @@ EOF
   [[ $output == *"'a/b' is not a GitHub username"* ]]
   ! grep -q 'a/b' "$DOT_TMP/curl-calls"
   [ "$(cfg_get 'user.name')" = "Ada" ]
+}
+
+@test "identity: a mistyped answer is echoed back without its control characters" {
+  github_user ada '"Ada"'
+  fzf() { printf 'none\n'; }
+  run wizard_run < <(printf 'a\033[2Jb\nada\ny\ny\n')
+  [ "$status" -eq 0 ]
+  [[ $output != *$'\033[2J'* ]]
+}
+
+@test "profile: a profiles.toml that does not parse stops the wizard instead of offering only none" {
+  DOT_PROFILES="$DOT_TMP/profiles.toml"
+  printf '[profiles]\nwork = ["git"\n' >"$DOT_PROFILES"
+  fzf() { cat >"$DOT_TMP/offered"; printf 'none\n'; }
+  run wizard_run < <(printf '\ny\n')
+  [ "$status" -ne 0 ]
+  [[ $output == *"profiles.toml did not parse"*"array is incomplete"* ]]
+  [ ! -f "$DOT_TMP/offered" ]
+  [ ! -f "$DOT_CONFIG" ]
 }
 
 @test "identity: an unknown user, then a blank answer, writes no identity" {

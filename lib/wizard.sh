@@ -173,7 +173,7 @@ __wizard_key_short() {
 # for no such user, 2 for no usable answer, 3 for an organisation, 4 for a cancel.
 wizard_github() {
   local login=$1 user keys id name type list titles row rows='' state=ok key=''
-  local -a opts
+  local -a opts chosen
   __wizard_login_ok "$login" || return 1
 
   user=$(__wizard_fetch "https://api.github.com/users/$login") || return $?
@@ -216,6 +216,7 @@ wizard_github() {
 # for no, 2 for no usable answer.
 wizard_github_key() {
   local login=$1 kind=$2 body=$3 keys list
+  [[ -n $body ]] || return 2
   __wizard_login_ok "$login" || return 2
   keys=$(__wizard_fetch "https://api.github.com/users/$login/$kind?per_page=100") &&
     list=$(__wizard_json_list "$keys" 'map(key)') || return 2
@@ -259,7 +260,7 @@ __wizard_identity() {
       return 0
     fi
     if ! __wizard_login_ok "$login"; then
-      say "'$login' is not a GitHub username. Try again."
+      say "'${login//[[:cntrl:]]/}' is not a GitHub username. Try again."
       continue
     fi
     say 'Asking GitHub...'
@@ -332,13 +333,18 @@ wizard_claude_keygen() {
 wizard_run() {
   __WIZARD_VERB=${1:-config --init}
   local profiles profile modules name email signingkey packages files problem
-  local -a opts
+  local -a opts chosen
   mapfile -t opts < <(__wizard_fzf_opts)
 
   problem=$(cfg_target_problem)
   [[ -z $problem ]] ||
     die 'The config could not be written there' \
       config "${DOT_CONFIG/#$HOME/\~}" problem "$problem"
+  # toml_list reads a broken file as no profiles, which would offer only none.
+  if [[ -f $DOT_PROFILES ]] && ! problem=$(dasel -i toml -o json <"$DOT_PROFILES" 2>&1 >/dev/null); then
+    die 'profiles.toml did not parse' \
+      problem "${problem#dasel: error: }" edit "${DOT_PROFILES/#$HOME/\~}"
+  fi
 
   heading 'Profile' 'step 1 of 4'
   say 'A profile is a starting list of modules. You edit it in the next step.'
@@ -369,13 +375,18 @@ wizard_run() {
   heading 'Review' 'step 4 of 4'
   if [[ -n $modules ]]; then
     IFS=$'\t' read -r packages files < <(__wizard_totals "$modules")
-    say modules "$(grep -c . <<<"$modules") chosen: $(tr '\n' ' ' <<<"$modules" | sed 's/ *$//')"
+    mapfile -t chosen <<<"$modules"
+    ui_list modules "${#chosen[@]} chosen:" "${chosen[@]}"
     say packages "$packages named across their Brewfiles"
     say files "$files linked into your home directory"
   else
     say modules 'none -- you add them to the config yourself'
   fi
-  say identity "${name:-(unset)} <${email:-(unset)}>"
+  if [[ -z $name && -z $email ]]; then
+    say identity 'none -- set [user] later with dot config'
+  else
+    say identity "${name:-(unset)} <${email:-(unset)}>"
+  fi
   if [[ -n $signingkey ]]; then
     say signing "$(__wizard_key_short "$signingkey")"
   else

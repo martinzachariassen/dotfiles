@@ -9,7 +9,7 @@ files; the part that is not is how API keys reach a command.
 ## What it manages
 
 The prompt (`starship`), `zsh-autosuggestions` and `zsh-syntax-highlighting`,
-the tools the aliases call (`eza`, `bat`, `ripgrep`), and the Nerd Font the
+the tools the aliases call (`eza`, `bat`), `ripgrep`, and the Nerd Font the
 prompt's icons need. `apply.sh` does one thing: it sets `~/.config/op` to mode
 `700` (see [prerequisites](#prerequisites)).
 

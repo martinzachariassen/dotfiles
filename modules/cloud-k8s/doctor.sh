@@ -23,7 +23,7 @@ if [[ -L $kube_zsh ]]; then
   fi
 fi
 
-if command -v "$az" >/dev/null 2>&1; then
+if command -v "$az" >/dev/null 2>&1 && module_setting_bool cloud-k8s az_check true; then
   # Read from disk, never by asking az: every az call writes under ~/.azure.
   # A logout empties the subscriptions list, and only a sign-in names a user.
   profile="$HOME/.azure/azureProfile.json"
