@@ -31,6 +31,11 @@ bindkey '^[[B' history-search-forward
 
 source "$ZDOTDIR/aliases.zsh"
 
+for conf in "$ZDOTDIR"/conf.d/*.zsh(N); do
+  source "$conf"
+done
+unset conf
+
 command -v starship >/dev/null && eval "$(starship init zsh)"
 command -v zoxide   >/dev/null && eval "$(zoxide init zsh)"
 command -v fzf      >/dev/null && eval "$(fzf --zsh)"

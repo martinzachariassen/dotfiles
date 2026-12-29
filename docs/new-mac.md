@@ -100,7 +100,12 @@ in this order, since the later ones lean on the earlier ones.
 5. **`colima start`**, for the `containers` module. Until the VM exists,
    `docker` has nothing to talk to. See
    [containers](../modules/containers/README.md).
-6. **Xcode, for the `ios` module only.** Run
+6. **`az login`, then fetch the clusters, for the `cloud-k8s` module.**
+   `aks-creds <resource-group> <cluster>` for each AKS cluster, and
+   `gke-creds <project> <location> <cluster>` for each GKE one.
+   The names are not in the repo. See
+   [using it](../modules/cloud-k8s/README.md#using-it).
+7. **Xcode, for the `ios` module only.** Run
    `xcodes install --latest --select --experimental-unxip` (it needs an
    Apple ID and `sudo`), then `dot apply` again to fetch the simulators and
    the `swiftlint` CLI. To build to a real device, also sign in once under

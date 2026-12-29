@@ -38,6 +38,7 @@ shows every check, including the ones that passed.
 [core](#core) ·
 [apps](#apps) ·
 [claude-code](#claude-code) ·
+[cloud-k8s](#cloud-k8s) ·
 [containers](#containers) ·
 [dev-cli](#dev-cli) ·
 [git](#git) ·
@@ -836,6 +837,80 @@ delete the keys by hand. See
 ```
 
 The key is yours, so it is not deleted. Nothing uses it any more.
+
+## cloud-k8s
+
+From `dot apply`:
+
+```
+▲ gke          gcloud is not installed -- brew bundle should have. Run: dot apply
+✗ gke          gcloud could not install gke-gcloud-auth-plugin -- run it yourself to see why: gcloud components install gke-gcloud-auth-plugin
+```
+
+The first means the `gcloud-cli` cask did not install; the package lines above
+it in the same run say why. The second hides gcloud's own output, so run the
+command shown to read it: usually no network, or a proxy gcloud does not know.
+
+From `dot doctor`, in the order it prints them:
+
+```
+▲ shell        nothing sources ~/.config/zsh/conf.d -- k, kx, kn, aks-creds and gke-creds do not exist in your shell
+  enable the zsh module (dot add zsh), or source conf.d/*.zsh from your own .zshrc
+```
+
+`kube.zsh` is linked, but no `.zshrc` loads it. With the `zsh` module this
+means `~/.config/zsh/.zshrc` is not the repo's; `dot apply` relinks it.
+Without the module, add the loop from
+[other modules' shell lines](../modules/zsh/README.md#other-modules-shell-lines)
+to your own.
+
+```
+▲ az           never signed in on this machine -- run: az login
+  what it costs: az aks get-credentials, and every token kubelogin hands kubectl for AKS
+▲ az           could not read ~/.azure/azureProfile.json -- check: ls -l ~/.azure
+```
+
+The first is also what a machine shows after `az logout`. The second means the
+file belongs to another user or lost its read bit, usually from an `az` run
+under `sudo`: `sudo chown -R "$USER" ~/.azure`.
+
+```
+✗ kubelogin    /opt/homebrew/bin/kubelogin is not Azure's kubelogin -- AKS sign-ins fail
+  homebrew-core ships a different kubelogin. Fix: brew uninstall kubelogin, then dot apply
+▲ kubelogin    could not read /opt/homebrew/bin/kubelogin -- cannot tell whether it is Azure's
+```
+
+The first is int128's OIDC plugin, which `brew install kubelogin` installs; see
+[why the tap](../modules/cloud-k8s/README.md#why-the-tap-for-kubelogin).
+`brew uninstall kubelogin` removes it, and `dot apply` installs Azure's from the
+tap. The second is a permissions problem; `ls -l` the path it names.
+
+```
+✗ gke          gke-gcloud-auth-plugin is not installed -- kubectl cannot reach GKE. Run: dot apply
+▲ gke          gke-gcloud-auth-plugin is not on PATH -- kubectl cannot reach GKE
+  add it to PATH: /opt/homebrew/share/google-cloud-sdk/bin
+  gke          auth plugin reaches PATH with your next shell
+```
+
+`dot apply` installs the plugin. Off `PATH` means `kube.zsh` is not loaded
+either, so fix the `shell` line first. The dim line is not a problem: the
+window `dot doctor` ran in started before `kube.zsh` was linked, and `exec zsh`
+picks it up.
+
+```
+✗ kubeconfig   an AKS cluster uses the azure auth-provider, which kubectl 1.26 removed -- run: kubelogin convert-kubeconfig -l azurecli
+✗ kubeconfig   a GKE cluster uses the gcp auth-provider, which kubectl 1.26 removed -- fetch it again: gke-creds <project> <location> <cluster>
+▲ kubeconfig   an AKS cluster asks for a device code on every sign-in -- run: kubelogin convert-kubeconfig -l azurecli
+▲ kubeconfig   could not read ~/.kube/config -- check: ls -l ~/.kube/config
+  no cluster in your kubeconfig yet -- aks-creds <resource-group> <cluster>, or gke-creds <project> <location> <cluster>
+```
+
+The two failures are kubeconfigs written by an old `az` or `gcloud`; kubectl
+refuses them with `no Auth Provider found`. The warning is a cluster fetched
+with plain `az aks get-credentials` instead of `aks-creds`. The command on each
+line fixes it, rewriting the kubeconfig in place. The last line is
+information, not a problem; see
+[setting it up](../modules/cloud-k8s/README.md#setting-it-up).
 
 ## containers
 
