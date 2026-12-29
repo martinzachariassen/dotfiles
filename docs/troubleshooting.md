@@ -1098,13 +1098,15 @@ The module's `min-release-age` line is still in it. Fix the permissions
 From the wizard:
 
 ```
-No usable answer from GitHub. Try again, or leave it blank for no identity.
+No usable answer from GitHub.
+Type your name and email instead? [y/N]
 ```
 
 The lookup timed out, was refused (GitHub's API refuses when its rate limit is
-spent), or got an answer that was not a user record. The wizard asks again. A
-blank answer writes the config without an identity; fill in `[user]` with
-`dot config` later, then `dot apply`.
+spent), or got an answer that was not a user record. Yes asks for the name and
+email and writes them with no signing key. No asks for the username again, and
+a blank answer there writes the config without an identity; fill in `[user]`
+with `dot config` later, then `dot apply`.
 
 ```
 ▲ wizard       GitHub did not list your signing keys -- commits will not be signed
