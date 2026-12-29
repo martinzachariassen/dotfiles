@@ -729,10 +729,12 @@ case "${1:-}" in
     shift
     case ${1:-} in
       apply | add | remove | config | doctor) __help "$1" ;;
-      *) usage ;;
+      '') usage ;;
+      *) die "dot help: there is no page '$1'" see 'dot --help' ;;
     esac
     ;;
   -h | --help | '')
+    (($# <= 1)) || die "dot: unknown argument '$2' after $1" see 'dot --help'
     usage
     ;;
   *)
