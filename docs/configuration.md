@@ -90,9 +90,9 @@ One thing no route can undo:
 `dot config --init` offers the profiles in [`profiles.toml`](../profiles.toml)
 as starting points for the checklist, plus **`pick my own`**, which opens the
 checklist with nothing marked, and **`none`**, which skips it and writes an
-empty list. There is no "custom" profile in `profiles.toml` — a list built by
-hand belongs in the config file. Profiles are a first-run
-convenience only; `dot apply` never reads `profiles.toml`.
+empty list. Profiles are a first-run convenience only; `dot apply` never reads
+`profiles.toml`, and the list is yours to change afterwards with `dot add`,
+`dot remove` or an edit.
 
 The picker previews the highlighted row: a profile's modules, each with its
 description, or what `pick my own` and `none` lead to.
