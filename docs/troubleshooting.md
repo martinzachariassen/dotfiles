@@ -254,7 +254,8 @@ Every option is matched exactly, and anything unknown stops the run, so
 the general usage. `add` and `remove` say the same for a
 missing name (`add: which module?`), two names
 (`add: one module at a time -- got '<a>' and '<b>'`) or a name with no module
-(`add: there is no module '<name>'`, followed by the ones there are). A path
+(`add: there is no module '<name>'`, followed by the ones there are, and by
+`did you mean` when the name is part of one, as `k8s` is of `cloud-k8s`). A path
 such as `git/` or `./git` is not a module name and is refused the same way.
 `add` and `remove` also refuse while `enabled` lists a module that does not
 exist, as `dot apply` does.

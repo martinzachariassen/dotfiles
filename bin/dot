@@ -412,6 +412,13 @@ __module_gate() {
 
   if ! module_exists "$name"; then
     available=$(modules_all | tr '\n' ' ')
+    local mod near=''
+    for mod in $available; do
+      if [[ ${#name} -ge 2 && ($mod == *"$name"* || $name == *"$mod"*) ]]; then near+=" $mod"; fi
+    done
+    if [[ -n $near ]]; then
+      die "$verb: there is no module '$name'" 'did you mean' "${near:1}" available "${available% }"
+    fi
     die "$verb: there is no module '$name'" available "${available% }"
   fi
   modules_require_known
