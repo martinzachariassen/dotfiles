@@ -173,7 +173,7 @@ __wizard_key_short() {
 # for no such user, 2 for no usable answer, 3 for an organisation, 4 for a cancel.
 wizard_github() {
   local login=$1 user keys id name type list titles row rows='' state=ok key=''
-  local -a opts
+  local -a opts chosen
   __wizard_login_ok "$login" || return 1
 
   user=$(__wizard_fetch "https://api.github.com/users/$login") || return $?
@@ -332,7 +332,7 @@ wizard_claude_keygen() {
 wizard_run() {
   __WIZARD_VERB=${1:-config --init}
   local profiles profile modules name email signingkey packages files problem
-  local -a opts
+  local -a opts chosen
   mapfile -t opts < <(__wizard_fzf_opts)
 
   problem=$(cfg_target_problem)
@@ -369,13 +369,18 @@ wizard_run() {
   heading 'Review' 'step 4 of 4'
   if [[ -n $modules ]]; then
     IFS=$'\t' read -r packages files < <(__wizard_totals "$modules")
-    say modules "$(grep -c . <<<"$modules") chosen: $(tr '\n' ' ' <<<"$modules" | sed 's/ *$//')"
+    mapfile -t chosen <<<"$modules"
+    ui_list modules "${#chosen[@]} chosen:" "${chosen[@]}"
     say packages "$packages named across their Brewfiles"
     say files "$files linked into your home directory"
   else
     say modules 'none -- you add them to the config yourself'
   fi
-  say identity "${name:-(unset)} <${email:-(unset)}>"
+  if [[ -z $name && -z $email ]]; then
+    say identity 'none -- set [user] later with dot config'
+  else
+    say identity "${name:-(unset)} <${email:-(unset)}>"
+  fi
   if [[ -n $signingkey ]]; then
     say signing "$(__wizard_key_short "$signingkey")"
   else
