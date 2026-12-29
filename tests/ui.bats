@@ -100,6 +100,13 @@ record() {
   [ "$longest" -le 40 ]
 }
 
+@test "a heading note too long for the width drops its explanation before it is cut" {
+  run env DOT_COLUMNS=40 DOT_ASCII=1 NO_COLOR=1 bash -c \
+    "source '$DOT_ROOT/lib/ui.sh'; heading 'dot add cloud-k8s' 'DRY RUN -- nothing will change' warn"
+  [[ $output =~ \ DRY\ RUN$ ]]
+  [[ $output != *'...'* ]]
+}
+
 @test "a step carries its counter, and drops it when there is not one" {
   run bash -c "source '$DOT_ROOT/lib/ui.sh'; step 3 9 containers 'Docker via colima'"
   [[ $output == *"[3/9]"* ]]

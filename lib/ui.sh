@@ -193,6 +193,10 @@ heading() {
   if [[ $tone == warn ]]; then colour=$__C_YELLOW$__C_BOLD; fi
 
   n=$((__UI_COLS - ${#left} - ${#right}))
+  if ((n < 1)) && [[ $right == *' -- '* ]]; then
+    right=${right%% -- *}
+    n=$((__UI_COLS - ${#left} - ${#right}))
+  fi
   if ((n < 1)) && [[ -n $right ]]; then
     right=" $(__ui_fit "${right:1}" $((__UI_COLS - ${#left} - 2)))"
     n=$((__UI_COLS - ${#left} - ${#right}))
