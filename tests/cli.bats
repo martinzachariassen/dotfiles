@@ -735,6 +735,17 @@ staged_git() {
   [ "$status" -ne 0 ]
 }
 
+@test "add: a name that is part of a module's name suggests that module" {
+  listing zsh
+  pass_core_checks
+
+  run "$DOT_ROOT/bin/dot" add k8s
+  [ "$status" -ne 0 ]
+  [[ $output =~ did\ you\ mean\ +cloud-k8s ]]
+  run cfg_list 'modules.enabled'
+  [[ $output != *cloud-k8s* ]]
+}
+
 @test "add and remove refuse an array they cannot edit safely" {
   printf 'schema = 1\n\n[modules]\nenabled = ["git"]\n' >"$DOT_CONFIG"
   pass_core_checks
