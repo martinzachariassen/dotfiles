@@ -146,23 +146,25 @@ does not recognise, so an unknown key is never an error:
 signingkey = "ssh-ed25519 AAAA..."
 ```
 
-The table name is the module name. Three modules take settings today:
+The table name is the module name. Four modules take settings today:
 [`git`](../modules/git/README.md) reads `signingkey`,
 [`macos-defaults`](../modules/macos-defaults/README.md) reads `dock_autohide`,
 `dock_tilesize`, `screenshot_dir`, `macos_auto_update`, `browser` and
-`security_checks`, and [`claude-code`](../modules/claude-code/README.md) reads
-`auth_check` and `git_key`. Each README lists its keys, their defaults, and how a bad value
+`security_checks`, [`claude-code`](../modules/claude-code/README.md) reads
+`auth_check` and `git_key`, and [`cloud-k8s`](../modules/cloud-k8s/README.md#settings)
+reads `az_check`. Each README lists its keys, their defaults, and how a bad value
 is handled.
 
-**Four of them are a kind of their own:** they steer a *check* rather than
+**Five of them are a kind of their own:** they steer a *check* rather than
 changing what a run writes. FileVault, the firewall and the software update
-switches, the default browser and Claude Code's sign-in all need root, a GUI confirmation or a login this
-repo cannot perform, so the only thing it can do about them is keep mentioning
-them — and a machine that would rather hold macOS versions back, open links
-in another browser or authenticate some way nobody here anticipated needs a way
-to stop being told.
+switches, the default browser, Claude Code's sign-in and the Azure sign-in all
+need root, a GUI confirmation or a login this repo cannot perform, so the only
+thing it can do about them is keep mentioning them — and a machine that would
+rather hold macOS versions back, open links in another browser, authenticate
+some way nobody here anticipated or never use AKS needs a way to stop being
+told.
 
-That is the rule rather than four exceptions: **anything this repo reports
+That is the rule rather than five exceptions: **anything this repo reports
 and cannot fix gets an off switch**, because a line that is yellow on every
 machine forever says exactly as little as a summary that is green on a broken
 one.
