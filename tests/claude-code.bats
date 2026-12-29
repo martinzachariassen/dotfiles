@@ -398,6 +398,16 @@ TOML
   [ "$(<"$HOME/.config/git/config.claude")" = mine ]
 }
 
+@test "remove: the real run announces the settings edit in the words its dry run uses" {
+  linked_statusline
+  hook remove 1
+  local planned
+  planned=$(grep 'settings.json' <<<"$output")
+  [ -n "$planned" ]
+  hook remove 0
+  [[ $output == *"$planned"* ]]
+}
+
 @test "git key: remove takes the config back and leaves the key, saying so" {
   claude_key
   linked_statusline
