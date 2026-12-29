@@ -6,15 +6,16 @@ data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/defaults.tsv"
 locale="${DOT_MODULE_DIR:-$(dirname "$0")}/data/locale.tsv"
 
 domains=''
-in_force=0
+rows=0 matched=0
 while IFS=$'\t' read -r domain key type value _; do
   domains+=$domain$'\n'
+  rows=$((rows + 1))
   case "$type:$value" in
     bool:true) value=1 ;;
     bool:false) value=0 ;;
   esac
   if [[ $(defaults read "$domain" "$key" 2>/dev/null) == "$value" ]]; then
-    in_force=1
+    matched=$((matched + 1))
   fi
 done < <(grep -v '^[[:space:]]*\(#\|$\)' "$data" 2>/dev/null)
 
@@ -25,7 +26,8 @@ done < <(grep -v '^[[:space:]]*\(#\|$\)' "$locale" 2>/dev/null)
 
 [[ -n $domains ]] ||
   die "cannot read ${data#"$DOT_ROOT"/}, which names the domains this warning is about"
-((in_force)) || exit 0
+# An owner who set a few of these by hand shares their values; a Mac this module ran holds most.
+((matched * 2 > rows)) || exit 0
 
 warn 'macOS preferences were changed and cannot be put back'
 dim 'Values from before this repo ran were never recorded. Domains written to:'

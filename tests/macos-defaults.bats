@@ -491,6 +491,15 @@ wrote() { grep -qF "$1" "$CALLS"; }
   [ -z "$output" ]
 }
 
+@test "remove: says nothing on a Mac whose owner only turned on tap to click" {
+  with_store
+  with_settings '# nothing set'
+  with_updates_domain com.apple.AppleMultitouchTrackpad Clicking 1
+  remove
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
 @test "remove: says nothing on a Mac whose region already wrote the units" {
   with_store
   with_settings '# nothing set'
