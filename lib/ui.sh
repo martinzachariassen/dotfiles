@@ -366,11 +366,12 @@ __ui_lg_field() {
 # A record can follow another program's partial line, and a stream can end
 # without a newline; read whole, either would hide the record or lose the text.
 __ui_lines() {
-  local line
+  local line rest
   while IFS= read -r line || [[ -n $line ]]; do
-    while [[ $line == ?*"$__UI_RS"* ]]; do
-      printf '%s\n' "${line%%"$__UI_RS"*}"
-      line=$__UI_RS${line#*"$__UI_RS"}
+    while [[ ${line:1} == *"$__UI_RS"* ]]; do
+      rest=${line:1}
+      printf '%s\n' "${line:0:1}${rest%%"$__UI_RS"*}"
+      line=$__UI_RS${rest#*"$__UI_RS"}
     done
     printf '%s\n' "$line"
   done
