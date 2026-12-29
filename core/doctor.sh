@@ -42,6 +42,19 @@ case ":$PATH:" in
     ;;
 esac
 
+backups="$DOT_STATE/backups"
+if [[ -d $backups ]]; then
+  runs=$(find "$backups" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+  if ((runs > 0)); then
+    if kb=$(du -sk "$backups" 2>/dev/null | cut -f1) && [[ $kb =~ ^[0-9]+$ ]]; then
+      size=$(ui_megabytes $((kb * 1024)))
+    else
+      size='size unknown'
+    fi
+    dim backups "$(ui_count "$runs" run), $size in ${backups/#$HOME/\~}"
+  fi
+fi
+
 if cfg_exists; then
   # Through a file, not `$(...)`: cfg_parse_problems sets DOT_CFG_UNCHECKED, and
   # a subshell would drop it.
