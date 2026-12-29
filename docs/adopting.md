@@ -84,7 +84,7 @@ the module they belong to:
 | `macos-defaults` | [`defaults.tsv`](../modules/macos-defaults/data/defaults.tsv), [`locale.tsv`](../modules/macos-defaults/data/locale.tsv), [`handlers.tsv`](../modules/macos-defaults/data/handlers.tsv) | metric units, a 24-hour clock, and VS Code for text files; the [`browser` setting](../modules/macos-defaults/README.md#settings) expects Safari, and `macos_auto_update` expects every macOS version installed as it comes |
 | `ssh` | [`agent.toml`](../modules/ssh/home/.config/1Password/ssh/agent.toml) | it names a 1Password vault called `Development` |
 | `work-apps` | [`Brewfile`](../modules/work-apps/Brewfile) | it is what my employer requires |
-| `zsh` | [`aliases.zsh`](../modules/zsh/home/.config/zsh/aliases.zsh) | `ls`, `cat` and `grep` become `eza`, `bat` and `rg` |
+| `zsh` | [`aliases.zsh`](../modules/zsh/home/.config/zsh/aliases.zsh) | `ls` and `cat` become `eza` and `bat`, where they are installed |
 
 Then:
 

@@ -129,7 +129,7 @@ with_git() {
 printf '%s\\n' "\$*" >>"$DOT_TMP/git-calls"
 case "\$*" in
   *"rev-parse --git-dir"*) [[ -n "${GIT_NOT_A_REPO:-}" ]] && exit 128; echo .git ;;
-  *"status --porcelain"*) printf '%s' "${GIT_DIRTY:-}" ;;
+  *"status --porcelain"*) [[ -n "${GIT_STATUS_FAILS:-}" ]] && exit 128; printf '%s' "${GIT_DIRTY:-}" ;;
   *"pull --ff-only"*) echo "pulling"; exit ${GIT_PULL:-0} ;;
   *"fetch"*) exit ${GIT_FETCH:-0} ;;
   *"--abbrev-ref"*) [[ -n "${GIT_NO_UPSTREAM:-}" ]] && exit 1; echo origin/main ;;

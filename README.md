@@ -124,7 +124,7 @@ result repeats what needs attention.
 
 ```
 ── Checking ────────────────────────────────────────────── core + 11 modules
-  ✓ core           packages · xcode · homebrew · dot · PATH · config · repo…
+  ✓ core           packages · xcode · homebrew · dot · PATH · config +2
   ✓ apps           packages · Raycast · Stats
   ✓ claude-code    packages · files · settings · auth · plugins
   ✓ cmux           packages · files
@@ -133,8 +133,8 @@ result repeats what needs attention.
   ✓ dev-cli        packages · files · runtimes · npmrc · gh · gcloud
   ✓ dotfiles-dev   packages
   ✓ git            packages · files
-  ✓ ios            packages · files · Xcode · runtimes · extensions · plugi…
-  ✓ macos-defaults packages · defaults · handlers · filevault · firewall · …
+  ✓ ios            packages · files · Xcode · runtimes · extensions +1
+  ✓ macos-defaults packages · defaults · handlers · filevault · firewall +2
   ✓ ssh            packages · files
   ✓ zsh            packages · files · op
   ✓ orphans        none

@@ -157,6 +157,16 @@ itself failing after the questions, such as on a full disk. There is no
 half-written file to clean up; make room and run the command again.
 
 ```
+✗ profiles.toml did not parse
+    problem      <dasel's reason, with the line>
+    edit         <checkout>/profiles.toml
+```
+
+The wizard reads its profiles from the checkout before it asks anything.
+Fix the line named, or `git -C <checkout> checkout profiles.toml` for the
+shipped one.
+
+```
 ✗ config       ~/.config/dotfiles/config.toml already exists -- move it aside first to regenerate
 ```
 
@@ -233,10 +243,15 @@ changed it.
     next         dot doctor [--verbose] [--fetch]
 ✗ dot: unknown command '<word>'
     see          dot --help
+✗ dot help: there is no page '<word>'
+    see          dot --help
+✗ dot: unknown argument '<word>' after --help
+    see          dot --help
 ```
 
 Every option is matched exactly, and anything unknown stops the run, so
-`dot apply --dry` never applies. `add` and `remove` say the same for a
+`dot apply --dry` never applies, and `dot help aply` is an error rather than
+the general usage. `add` and `remove` say the same for a
 missing name (`add: which module?`), two names
 (`add: one module at a time -- got '<a>' and '<b>'`) or a name with no module
 (`add: there is no module '<name>'`, followed by the ones there are). A path
@@ -333,6 +348,14 @@ of the answer. The second
 form is dasel's own error, shown where `taplo` could not run.
 
 ```
+▲ editor       exited with status <n> -- the config is checked as it is on disk
+```
+
+The editor quit with an error, such as `:cq` in vim. Whatever it saved before
+that stays, so `dot config` still checks the file. Run `dot config` again to
+change it.
+
+```
 ▲ config       cannot be read until phase 1 installs dasel -- the plan stops here
 ▲ config       could not be read -- dasel is not installed; run: dot apply
 ✗ dasel is missing -- phase 1 did not complete
@@ -398,8 +421,9 @@ any shape other than the one the wizard writes: `enabled = [` alone on its
 line, one entry per line indented by two spaces with a trailing comma, and
 `]` alone. Blank lines and comments in between are fine.
 
-`dot remove` of a module the list does not name is the exception: it writes
-nothing to the list, so it goes ahead whatever the shape.
+`dot remove` of a module the list does not name, and `dot add` of one it
+already names, are the exceptions: neither writes to the list, so both go
+ahead whatever the shape.
 
 ```toml
 enabled = [
@@ -686,6 +710,14 @@ or rebase by hand before `--pull` will work; see
 commits not yet pushed are shown dim, not as warnings.
 
 ```
+▲ git          could not read the working tree -- run: git -C <checkout> status
+```
+
+`git status` failed, so doctor cannot say whether the checkout is clean. Run
+the command it names to see git's own reason: usually a checkout owned by
+another user (`safe.directory`) or a damaged `.git/index`.
+
+```
   repo         <checkout> -- not a git checkout, so dot apply --pull cannot update it
 ```
 
@@ -768,6 +800,7 @@ authenticates some other way sets `auth_check = false` under
 ▲ git          git_key is on, but there is no ~/.ssh/claude_github
   make one: ssh-keygen -t ed25519 -N '' -C claude-code -f ~/.ssh/claude_github
 ▲ git          GitHub does not have ~/.ssh/claude_github.pub as: Authentication Key, Signing Key
+▲ git          ~/.ssh/claude_github.pub holds no key -- run: ssh-keygen -y -f ~/.ssh/claude_github > ~/.ssh/claude_github.pub
 ```
 
 With `git_key = true`, Claude Code commits and pushes with
@@ -776,6 +809,8 @@ prints the missing-key warning too, and never makes a key.
 The last line names what GitHub lacks: without the Authentication Key pushes
 fail, without the Signing Key commits are not marked Verified. Add the same key
 once per type at <https://github.com/settings/ssh/new>.
+An empty or cut-short `.pub` cannot be looked up on GitHub; the command
+derives it again from the private key.
 Take a passphrase off with `ssh-keygen -p -f ~/.ssh/claude_github`; `dot apply`
 prints the same warning. See
 [a git key of its own](../modules/claude-code/README.md#a-git-key-of-its-own).
@@ -870,7 +905,8 @@ to your own.
 ▲ az           could not read ~/.azure/azureProfile.json -- check: ls -l ~/.azure
 ```
 
-The first is also what a machine shows after `az logout`. The second means the
+The first is also what a machine shows after `az logout`. A Mac that never
+uses AKS sets `az_check = false` under `[settings.cloud-k8s]`. The second means the
 file belongs to another user or lost its read bit, usually from an `az` run
 under `sudo`: `sudo chown -R "$USER" ~/.azure`.
 

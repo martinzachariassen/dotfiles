@@ -409,6 +409,16 @@ diff ~/.local/state/dotfiles/backups/<run>/<path> ~/<path>
 Copying the old file back over the link lasts only until the next
 `dot apply`, which moves it aside again. Nothing ever removes the backup tree;
 delete a run's folder yourself once you are done with it.
+`dot doctor --verbose` counts what is there, under core:
+
+```
+        backups      2 runs, 2.0 MB in ~/.local/state/dotfiles/backups
+```
+
+```sh
+ls ~/.local/state/dotfiles/backups/
+rm -r ~/.local/state/dotfiles/backups/<run>
+```
 
 ## Keep a machine-local override
 

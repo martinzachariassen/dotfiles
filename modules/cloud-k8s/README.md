@@ -219,13 +219,28 @@ about each are in
 | Line | Green when | Otherwise |
 | --- | --- | --- |
 | `shell` | `kube.zsh` is linked and `~/.config/zsh/.zshrc` sources `conf.d/*.zsh` | warning: the aliases and functions do not exist |
-| `az` | `~/.azure/azureProfile.json` names a signed-in user | warning: `az login`; also when the file is unreadable |
+| `az` | `~/.azure/azureProfile.json` names a signed-in user | warning: `az login`; also when the file is unreadable; silent with `az_check = false` |
 | `kubelogin` | the `kubelogin` on `PATH` is Azure's | failure when it is int128's; warning when it cannot be read |
 | `gke` | the plugin sits next to `gcloud` and is on `PATH` | failure when not installed; warning when off `PATH`; dim when the next shell fixes it |
 | `kubeconfig` | every file in `KUBECONFIG` (or `~/.kube/config`) is readable and uses current auth | failure for the removed `azure` and `gcp` auth-providers; warning for device-code AKS logins; dim when there is no cluster yet |
 
 The `az` check reads the profile, not the token: a sign-in that has since
 expired still shows green, and kubectl's own error is how you learn of it.
+
+## Settings
+
+```toml
+[settings.cloud-k8s]
+az_check = true
+```
+
+| Key | Default | Notes |
+|---|---|---|
+| `az_check` | `true` | anything but `true` turns the `az` check off, silently |
+
+`azure-cli` comes with the module, so a Mac that only reaches GKE would warn
+about `az login` forever. Nothing is written for it; it only decides whether
+the `az` check speaks.
 
 ## Removing it
 

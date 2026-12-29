@@ -193,6 +193,10 @@ heading() {
   if [[ $tone == warn ]]; then colour=$__C_YELLOW$__C_BOLD; fi
 
   n=$((__UI_COLS - ${#left} - ${#right}))
+  if ((n < 1)) && [[ $right == *' -- '* ]]; then
+    right=${right%% -- *}
+    n=$((__UI_COLS - ${#left} - ${#right}))
+  fi
   if ((n < 1)) && [[ -n $right ]]; then
     right=" $(__ui_fit "${right:1}" $((__UI_COLS - ${#left} - 2)))"
     n=$((__UI_COLS - ${#left} - ${#right}))
@@ -286,23 +290,28 @@ ui_frame() {
 
 ui_progress() {
   local name=$1 got=$2 total=$3 rate=$4 us=$5 tick=$6
-  local spin head body tail='' bar fill w full half secs clock
+  local spin head body tail='' bar fill w full half secs clock size speed='' room
 
   spin=${__G_SPIN:tick%${#__G_SPIN}:1}
   printf -v head '%s      %s%s%s %-*s ' "$DOT_UI_INDENT" "$__C_BLUE" "$spin" "$__C_RESET" \
     "$__UI_LABEL_W" "$(__ui_fit "$name" "$__UI_LABEL_W")"
+  # A frame that wraps leaves a row the next one cannot reach to overwrite.
+  room=$((__UI_COLS - ${#DOT_UI_INDENT} - 21 - 1))
   secs=$((us / 1000000))
   printf -v clock '%d:%02d' $((secs / 60)) $((secs % 60))
 
   if ((total > 0 && got > 0)); then
     ((got <= total)) || got=$total
-    tail="  $(printf '%3d' $((got * 100 / total)))%  $((got / 1000000))/$(ui_megabytes "$total")"
+    tail="  $(printf '%3d' $((got * 100 / total)))%"
+    size="  $((got / 1000000))/$(ui_megabytes "$total")"
     if ((rate > 0 && __UI_COLS >= 72)); then
       secs=$(((total - got) / rate))
-      tail+="  $(ui_megabytes "$rate")/s"
-      ((secs < 1)) || tail+="  ~$(ui_elapsed "$secs")"
+      speed="  $(ui_megabytes "$rate")/s"
+      ((secs < 1)) || speed+="  ~$(ui_elapsed "$secs")"
     fi
-    w=$((__UI_COLS - ${#DOT_UI_INDENT} - 21 - ${#tail} - 1))
+    if ((room - ${#tail} - ${#size} >= 6)); then tail+=$size; fi
+    if ((room - ${#tail} - ${#speed} >= 6)); then tail+=$speed; fi
+    w=$((room - ${#tail}))
     ((w <= 24)) || w=24
     ((w >= 6)) || w=6
     full=$((got * w / total))
@@ -315,9 +324,18 @@ ui_progress() {
     bar+="$__C_RESET$__C_DIM${fill// /$__G_BAR_EMPTY}$__C_RESET"
     body="$bar$tail"
   elif ((got > 0)); then
-    body="downloading  $__C_DIM$(ui_megabytes "$got")"
-    if ((rate > 0)); then body+=" $__G_DOT $(ui_megabytes "$rate")/s"; fi
-    body+=" $__G_DOT $clock$__C_RESET"
+    size=$(ui_megabytes "$got")
+    if ((rate > 0)); then speed=" $__G_DOT $(ui_megabytes "$rate")/s"; fi
+    for body in "downloading  $size$speed $__G_DOT $clock" "downloading  $size $__G_DOT $clock" \
+      "$size $__G_DOT $clock" "$size"; do
+      fill=${body//"$__G_DOT"/.}
+      ((${#fill} > room)) || break
+    done
+    if [[ $body == 'downloading  '* ]]; then
+      body="downloading  $__C_DIM${body#downloading  }$__C_RESET"
+    else
+      body=$__C_DIM$body$__C_RESET
+    fi
   else
     body="installing  $__C_DIM$clock$__C_RESET"
   fi
@@ -362,11 +380,12 @@ __ui_lg_field() {
 # A record can follow another program's partial line, and a stream can end
 # without a newline; read whole, either would hide the record or lose the text.
 __ui_lines() {
-  local line
+  local line rest
   while IFS= read -r line || [[ -n $line ]]; do
-    while [[ $line == ?*"$__UI_RS"* ]]; do
-      printf '%s\n' "${line%%"$__UI_RS"*}"
-      line=$__UI_RS${line#*"$__UI_RS"}
+    while [[ ${line:1} == *"$__UI_RS"* ]]; do
+      rest=${line:1}
+      printf '%s\n' "${line:0:1}${rest%%"$__UI_RS"*}"
+      line=$__UI_RS${rest#*"$__UI_RS"}
     done
     printf '%s\n' "$line"
   done
@@ -544,6 +563,7 @@ ui_group() {
   local -a detail=()
   local worst='ok'
   local in_fold=0 fold_fail=0 fold_warn=0 add_fail=0 add_warn=0
+  local room=$((__UI_COLS - ${#DOT_UI_INDENT} - 5 - __UI_GROUP_W))
 
   while IFS= read -r line; do
     if [[ $line != "$__UI_RS"* ]]; then
@@ -624,29 +644,45 @@ ui_group() {
   if [[ $worst == ok ]]; then
     DOT_GROUPS_CLEAN=$((DOT_GROUPS_CLEAN + 1))
     if [[ -n ${DOT_UI_HIDE_CLEAN:-} && -z ${DOT_VERBOSE:-} && $raw == 0 ]]; then return 0; fi
-    note=$(__ui_checked "$name" "$note" ${detail[@]+"${detail[@]}"})
+    note=$(__ui_checked "$name" "$note" "$room" ${detail[@]+"${detail[@]}"})
   fi
 
-  __ui_render "$worst" "$name" "$(__ui_fit "$note" $((__UI_COLS - ${#DOT_UI_INDENT} - 5 - __UI_GROUP_W)))" "$__UI_GROUP_W"
+  __ui_render "$worst" "$name" "$(__ui_fit "$note" "$room")" "$__UI_GROUP_W"
   if [[ $worst != ok ]] || ((raw)) || [[ -n ${DOT_VERBOSE:-} ]]; then
     __ui_detail ${detail[@]+"${detail[@]}"}
   fi
 }
 
-# A clean group names what passed rather than repeating its description.
+# A clean group names what passed rather than repeating its description, and
+# drops whole names rather than cutting one.
 __ui_checked() {
-  local name=$1 note=$2 entry sev label out=''
+  local name=$1 note=$2 room=$3 entry sev label out more i
+  local -a names=()
   local -A seen=()
-  shift 2
+  shift 3
   for entry in "$@"; do
     sev=${entry%%"$__UI_FS"*}
     entry=${entry#*"$__UI_FS"}
     label=${entry%%"$__UI_FS"*}
     [[ $sev == ok && -n $label && $label != "$name" && -z ${seen[$label]:-} ]] || continue
     seen[$label]=1
-    out+=" $__G_DOT $label"
+    names+=("$label")
   done
-  if [[ -n $out ]]; then printf '%s\n' "${out:3}"; else printf '%s\n' "$note"; fi
+  if ((${#names[@]} == 0)); then
+    printf '%s\n' "$note"
+    return 0
+  fi
+  out=${names[0]}
+  for ((i = 1; i < ${#names[@]}; i++)); do
+    more=''
+    if ((i < ${#names[@]} - 1)); then more=" +$((${#names[@]} - i - 1))"; fi
+    if ((${#out} + 3 + ${#names[i]} + ${#more} > room)); then
+      out+=" +$((${#names[@]} - i))"
+      break
+    fi
+    out+=" $__G_DOT ${names[i]}"
+  done
+  printf '%s\n' "$out"
 }
 
 __ui_detail() {

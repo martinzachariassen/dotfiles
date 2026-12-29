@@ -554,6 +554,25 @@ EOF
   [ "$(cfg_get 'user.name')" = "Ada" ]
 }
 
+@test "identity: a mistyped answer is echoed back without its control characters" {
+  github_user ada '"Ada"'
+  fzf() { printf 'none\n'; }
+  run wizard_run < <(printf 'a\033[2Jb\nada\ny\ny\n')
+  [ "$status" -eq 0 ]
+  [[ $output != *$'\033[2J'* ]]
+}
+
+@test "profile: a profiles.toml that does not parse stops the wizard instead of offering only none" {
+  DOT_PROFILES="$DOT_TMP/profiles.toml"
+  printf '[profiles]\nwork = ["git"\n' >"$DOT_PROFILES"
+  fzf() { cat >"$DOT_TMP/offered"; printf 'none\n'; }
+  run wizard_run < <(printf '\ny\n')
+  [ "$status" -ne 0 ]
+  [[ $output == *"profiles.toml did not parse"*"array is incomplete"* ]]
+  [ ! -f "$DOT_TMP/offered" ]
+  [ ! -f "$DOT_CONFIG" ]
+}
+
 @test "identity: an unknown user, then a blank answer, writes no identity" {
   fake_github
   fzf() { printf 'none\n'; }
