@@ -305,6 +305,13 @@ EOF
   [[ $output == *'no trailing newline'* ]]
 }
 
+@test "a line holding two records splits into both, instead of spinning forever" {
+  run perl -e 'alarm 5; exec @ARGV' bash -c \
+    "source '$DOT_ROOT/lib/ui.sh'; __ui_lines <<<$'\036one\036two'"
+  [ "$status" -eq 0 ]
+  [ "$output" = $'\036one\n\036two' ]
+}
+
 @test "elapsed: formats under and over a minute" {
   run bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_elapsed 45"
   [ "$output" = 45s ]
