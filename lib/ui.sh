@@ -819,6 +819,20 @@ ui_join() {
   printf '%s\n' "${out:3}"
 }
 
+ui_list() {
+  local label=$1 line='' item room=$((__UI_COLS - ${#DOT_UI_INDENT} - 4 - __UI_LABEL_W - 1))
+  shift
+  for item in "$@"; do
+    if [[ -n $line ]] && ((${#line} + 1 + ${#item} > room)); then
+      say "$label" "$line"
+      label=' ' line=$item
+    else
+      line+=${line:+ }$item
+    fi
+  done
+  say "$label" "$line"
+}
+
 ui_row() {
   __ui_render say "$2" "$3" "$1"
 }
