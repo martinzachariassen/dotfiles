@@ -128,6 +128,19 @@ doctor_with_git() {
   [[ $output != *"warning"* ]]
 }
 
+@test "doctor: a backup tree that cannot be read is a finding, not a crash of the checks" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+  mkdir -p "$DOT_STATE/backups/20261201-100000-1"
+  chmod 000 "$DOT_STATE/backups"
+  doctor_with_git
+  chmod 755 "$DOT_STATE/backups"
+
+  says backups 'could not read'
+  [[ $output != *'doctor.sh:'* ]]
+  [[ $(tr -s ' ' <<<"$output") == *'git clean'* ]]
+}
+
 @test "doctor: no backups says nothing about them" {
   config_generate "A" "a@b.c" ""
   pass_core_checks

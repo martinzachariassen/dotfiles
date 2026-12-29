@@ -343,6 +343,14 @@ EOF
   [ "$(cfg_get 'user.email')" = ada@example.com ]
 }
 
+@test "identity: a hand-typed email with a space inside is refused, not glued together" {
+  fzf() { printf 'none\n'; }
+  run wizard_run < <(printf 'ada\ny\nAda\nada lovelace@example.com\n ada@example.com \ny\n')
+  [ "$status" -eq 0 ]
+  [[ $output == *"'ada lovelace@example.com' is not an email address"* ]]
+  [ "$(cfg_get 'user.email')" = ada@example.com ]
+}
+
 @test "identity: a reply that is not a user record is out of reach, not a user" {
   fake_github
   printf '{"message": "rate limited"}\n' >"$DOT_TMP/github/users/ada.json"

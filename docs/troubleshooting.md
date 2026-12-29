@@ -245,6 +245,8 @@ changed it.
     see          dot --help
 ✗ dot help: there is no page '<word>'
     see          dot --help
+✗ dot help: one page at a time -- got '<a>' and '<b>'
+    see          dot --help
 ✗ dot: unknown argument '<word>' after --help
     see          dot --help
 ```
@@ -709,6 +711,14 @@ fetches first). Behind is fixed by `dot apply --pull`. Diverged needs a merge
 or rebase by hand before `--pull` will work; see
 [--pull refuses](#dot-apply---pull-refuses). Uncommitted changes and
 commits not yet pushed are shown dim, not as warnings.
+
+```
+▲ backups      could not read ~/.local/state/dotfiles/backups -- check: ls -ld ~/.local/state/dotfiles/backups
+```
+
+The folder exists but cannot be listed, so doctor cannot count what is in it.
+Usually it belongs to another user after a run under `sudo`:
+`sudo chown -R "$USER" ~/.local/state/dotfiles`.
 
 ```
 ▲ git          could not read the working tree -- run: git -C <checkout> status

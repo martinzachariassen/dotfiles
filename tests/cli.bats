@@ -41,6 +41,12 @@ dot() { run "$DOT_ROOT/bin/dot" "$@"; }
   [[ $output == *"aply"* ]]
 }
 
+@test "cli: help for a real page followed by junk is an error" {
+  dot help apply junk
+  [ "$status" -ne 0 ]
+  [[ $output == *"junk"* ]]
+}
+
 @test "cli: --help followed by junk is an error" {
   dot --help junk
   [ "$status" -ne 0 ]

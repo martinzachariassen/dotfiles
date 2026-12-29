@@ -538,6 +538,16 @@ shared_current() { sed -n 's/^current: //p' "$HOME/.kube/config"; }
   [ "$(shared_current)" = t-dev ]
 }
 
+@test "kube.zsh: a failed kubelogin conversion still leaves every other shell on its context" {
+  with_fake_kubectl
+  with_contexts t-dev t-dev
+  with_fetcher az p-aks
+  with_tool kubelogin 'exit 1'
+  kube 'aks-creds my-rg p-aks'
+  [ "$status" -ne 0 ]
+  [ "$(shared_current)" = t-dev ]
+}
+
 @test "kube.zsh: aks-creds with the wrong arguments prints usage and runs nothing" {
   with_tool az
   kube 'aks-creds only-one'
