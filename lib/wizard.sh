@@ -134,9 +134,11 @@ __wizard_fetch() {
 }
 
 __wizard_str() {
-  local v
-  v=$(__cfg_json_str "$1")
-  v=${v//[[:cntrl:]]/ }
+  __wizard_trim "$(__cfg_json_str "$1")"
+}
+
+__wizard_trim() {
+  local v=${1//[[:cntrl:]]/ }
   v=$(tr -s ' ' <<<"$v")
   v=${v#"${v%%[! ]*}"}
   v=${v%"${v##*[! ]}"}
@@ -290,12 +292,37 @@ __wizard_identity() {
         3) say "'$login' is an organisation, not a person. Try again." ;;
         4) __wizard_cancel ;;
         *)
-          say 'No usable answer from GitHub. Try again, or leave it blank for no identity.'
+          say 'No usable answer from GitHub.'
           dim 'It refuses for up to an hour after too many lookups from one network.'
+          if __wizard_yes 'Type your name and email instead?' n; then
+            __wizard_by_hand
+            return 0
+          fi
+          say 'Try again, or leave it blank for no identity.'
           ;;
       esac
     fi
   done
+}
+
+__wizard_by_hand() {
+  local name email
+  while :; do
+    say 'Your name, as commits should show it:'
+    read -r name || __wizard_cancel
+    name=$(__wizard_trim "$name")
+    [[ -z $name ]] || break
+    say 'A name is needed. Try again.'
+  done
+  while :; do
+    say 'Your email for commits:'
+    read -r email || __wizard_cancel
+    email=${email//[[:space:][:cntrl:]]/}
+    [[ ! $email =~ ^[^@]+@[^@]+$ ]] || break
+    say "'$email' is not an email address. Try again."
+  done
+  __WIZARD_NAME=$name __WIZARD_EMAIL=$email __WIZARD_KEY=''
+  dim 'No signing key: commits will not be signed. To sign later: dot config, set signingkey under [settings.git], then dot apply'
 }
 
 __wizard_claude_key() {

@@ -275,12 +275,30 @@ EOF
 
 @test "identity: GitHub out of reach asks again, and a blank answer goes on without one" {
   fzf() { printf 'none\n'; }
-  run wizard_run < <(printf 'ada\n\ny\n')
+  run wizard_run < <(printf 'ada\n\n\ny\n')
   [ "$status" -eq 0 ]
   [[ $output == *"No usable answer from GitHub"* ]]
   [ -z "$(cfg_get 'user.name')" ]
   [ -z "$(cfg_get 'user.email')" ]
   [ -z "$(cfg_get 'settings["git"].signingkey')" ]
+}
+
+@test "identity: GitHub out of reach offers the name and email by hand, quoted into the file" {
+  fzf() { printf 'none\n'; }
+  run wizard_run < <(printf 'ada\ny\n  Ada "The" O\\Brien\r\nada@example.com\ny\n')
+  [ "$status" -eq 0 ]
+  [ "$(cfg_get 'user.name')" = 'Ada "The" O\Brien' ]
+  [ "$(cfg_get 'user.email')" = ada@example.com ]
+  [ -z "$(cfg_get 'settings["git"].signingkey')" ]
+  [[ $output == *"commits will not be signed"* ]]
+}
+
+@test "identity: a hand-typed email with no @ or a blank name is asked for again" {
+  fzf() { printf 'none\n'; }
+  run wizard_run < <(printf 'ada\ny\n\nAda\nnot-an-email\nada@example.com\ny\n')
+  [ "$status" -eq 0 ]
+  [ "$(cfg_get 'user.name')" = Ada ]
+  [ "$(cfg_get 'user.email')" = ada@example.com ]
 }
 
 @test "identity: a reply that is not a user record is out of reach, not a user" {
