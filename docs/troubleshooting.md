@@ -686,6 +686,14 @@ or rebase by hand before `--pull` will work; see
 commits not yet pushed are shown dim, not as warnings.
 
 ```
+▲ git          could not read the working tree -- run: git -C <checkout> status
+```
+
+`git status` failed, so doctor cannot say whether the checkout is clean. Run
+the command it names to see git's own reason: usually a checkout owned by
+another user (`safe.directory`) or a damaged `.git/index`.
+
+```
   repo         <checkout> -- not a git checkout, so dot apply --pull cannot update it
 ```
 

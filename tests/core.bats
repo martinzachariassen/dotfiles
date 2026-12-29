@@ -170,6 +170,14 @@ doctor_with_git() {
   [[ $output != *"git -C ~/.local/bin/dot"* ]]
 }
 
+@test "doctor: a git status that could not run is never called clean" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+  GIT_STATUS_FAILS=1 doctor_with_git
+
+  [[ $(tr -s ' ' <<<"$output") != *"git clean"* ]]
+}
+
 @test "doctor: a checkout that is not a git repo is not called a healthy repo" {
   config_generate "A" "a@b.c" ""
   pass_core_checks

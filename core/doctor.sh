@@ -73,7 +73,9 @@ if ! git -C "$DOT_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
   dim repo "$repo -- not a git checkout, so dot apply --pull cannot update it"
 else
   ok repo "$repo"
-  if [[ -n $(git -C "$DOT_ROOT" status --porcelain) ]]; then
+  if ! changed=$(git -C "$DOT_ROOT" status --porcelain 2>/dev/null); then
+    warn git "could not read the working tree -- run: git -C $repo status"
+  elif [[ -n $changed ]]; then
     dim git 'uncommitted changes in the repo'
   else
     ok git 'clean'
