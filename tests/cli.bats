@@ -769,6 +769,15 @@ staged_git() {
   [[ $output == *"edit it by hand"* ]]
 }
 
+@test "add: a module a hand-written list already holds is applied without touching the list" {
+  printf 'schema = 1\n\n[modules]\nenabled = ["zsh"]\n' >"$DOT_CONFIG"
+  pass_core_checks
+
+  run "$DOT_ROOT/bin/dot" add zsh --dry-run
+  [ "$status" -eq 0 ]
+  [[ $output == *"already in the list"* ]]
+}
+
 @test "add: one module at a time, and a mistyped flag is fatal" {
   listing zsh
   pass_core_checks
