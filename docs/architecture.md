@@ -288,7 +288,8 @@ joined, and how long it took on the right. The first change, problem or line of
 another program's output lets the group out, header first, and from then on it
 streams, so a two-minute `brew bundle` is watched rather than awaited. A group
 that opened closes on a line counting its changes. A dry run is the same run, so
-it reads the same:
+it reads the same; in a narrow terminal its heading keeps `DRY RUN` and drops the
+rest:
 
 ```
 ── dot apply ──────────────────────────────── DRY RUN -- nothing will change
