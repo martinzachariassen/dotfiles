@@ -423,7 +423,7 @@ null" ]
   with_plugins
   run_hook "$DOT_ROOT/modules/claude-code" remove.sh
   [ "$status" -eq 0 ]
-  says removed "this module's keys"
+  says remove "this module's keys"
   [ "$(jq -c . "$HOME/.claude/settings.json")" = '{"theirs":1}' ]
 }
 
