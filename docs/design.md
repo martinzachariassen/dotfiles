@@ -351,9 +351,10 @@ new arguments.
   ([containers](../modules/containers/README.md)).
 - **A `ship` skill of the repo's own.** Claude Code has a built-in `/ship` and
   refuses a user skill with the same name (CHANGELOG, 0.3.0).
-- **A "custom" profile in the wizard.** Putting a module list together by hand
-  is what `config.toml` is for
-  ([configuration.md](configuration.md#profiles)).
+- **A "custom" profile in `profiles.toml`.** A profile is a list to start from,
+  and a custom one has none to give. The wizard's `pick my own` opens the
+  checklist with nothing marked instead
+  ([above](#why-does-the-wizard-offer-both-pick-my-own-and-none)).
 - **`claude mcp add` for Context7.** It writes `~/.claude.json`, which Claude
   Code owns, and a second install mechanism beside the plugin one would do the
   same job. The Context7 plugin brings the server and its skill

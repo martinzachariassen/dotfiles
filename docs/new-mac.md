@@ -27,16 +27,27 @@ does not manage.
 2. **Commit and push the checkout.**
    `git -C ~/Developer/personal/dotfiles status` should show a clean tree
    that is not ahead of its upstream. Anything else exists only on this disk.
-3. **Copy `~/.config/zsh/local.zsh`** if it exists. It is sourced by
+3. **Do the same for every other repo.** `dot doctor` looks only at this one.
+   In each of the others:
+
+   ```sh
+   git status --short                              # not committed
+   git stash list                                  # stashed
+   git log --branches --not --remotes --oneline    # not pushed
+   ```
+
+   A squash-merged branch shows up in the last one too, though its work is
+   safe. A repo with no remote exists only on this disk.
+4. **Copy `~/.config/zsh/local.zsh`** if it exists. It is sourced by
    `.zshrc` and never tracked, so it holds this machine's own shell lines.
    The same goes for `~/.ssh/config.local`, which ssh reads before the
    tracked config.
-4. **Keep a copy of `~/.config/dotfiles/config.toml`.** It holds the module
+5. **Keep a copy of `~/.config/dotfiles/config.toml`.** It holds the module
    list and any `[settings.<module>]` values you chose here. To reuse it, put
    it back at `~/.config/dotfiles/config.toml` on the new Mac before running
    the installer, and the wizard is skipped. See
    [configuration.md](configuration.md#the-file).
-5. **Look through `~/.local/state/dotfiles/backups/`.** It holds every
+6. **Look through `~/.local/state/dotfiles/backups/`.** It holds every
    file `dot apply` moved out of the way of a link, one folder per run, and
    nothing ever removes it. If you never went back for one of them, now is
    the last chance.

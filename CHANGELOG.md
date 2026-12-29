@@ -7,6 +7,63 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+A module for Kubernetes, a git key for Claude Code, and a wizard that explains
+its choices.
+
+### Added
+
+- `cloud-k8s`: a new module for AKS and GKE clusters, with kubectl, stern, k9s,
+  kubectx, az and kubelogin. `kx` and `kn` switch one shell only, and the prompt
+  turns red on production. `az_check = false` silences the Azure sign-in check
+  on a Mac that only uses GKE.
+- `claude-code`: Claude Code can have a git key of its own, so it commits and
+  pushes while the screen is locked. The wizard offers it and `git_key = true`
+  turns it on. The key has no passphrase, so the default is no.
+- `apps`: `dot apply` opens Raycast and Stats once if they never were. "Launch
+  at login" is still a switch in each app.
+- The wizard previews what each profile starts from, offers `pick my own`, a
+  checklist with nothing marked, and takes a name and email by hand when GitHub
+  has no answer.
+- `zsh`: Tab completes `dot`'s verbs, options and module names.
+- `dot add` and `dot remove` suggest the module a mistyped name is part of.
+- `dot doctor --verbose` counts and sizes the backup tree.
+
+### Changed
+
+- `macos-defaults`: `dot doctor` expects macOS to install new versions by
+  itself, and Safari to be the default browser. `macos_auto_update = false` and
+  `browser` change that.
+- `claude-code`: the `keep-awake` hook lets the display sleep once the screen is
+  locked. The Mac itself stays awake.
+- `dot help` with an unknown page or a stray argument is an error, not usage and
+  exit 0.
+
+### Removed
+
+- `zsh`: `alias grep='rg'`. The two take different flags, so `grep -rn` printed
+  wrong matches. `rg` is still installed.
+
+### Fixed
+
+- `macos-defaults`: key repeat is set where macOS 27 reads it.
+- `macos-defaults`: uninstall no longer warns about settings on a Mac the module
+  never ran on.
+- `ios`: `dot apply` fetches the simulators the selected Xcode builds for, and
+  `dot doctor` warns until they are there.
+- `zsh`: `ls` and `cat` keep working when `eza` or `bat` is missing.
+- `claude-code`: `dot remove` announces its edit of `settings.json` before
+  making it.
+- `dot doctor` no longer calls the checkout clean when `git status` failed.
+- `dot config` checks the file even when the editor exits with an error.
+- `dot add` accepts a module that a hand-written list already names.
+- The wizard stops on a broken `profiles.toml`, strips control characters from a
+  mistyped username, wraps the module list in its review, and says so when there
+  is no identity.
+- Output fits the terminal: progress lines and the dry-run heading no longer
+  break in a narrow window, and a clean module counts the names it has no room
+  for.
+- A hook line holding two records no longer hangs `dot`.
+
 ## [1.1.1] - 2026-12-23
 
 Fixes to completion and the first run, and a few more macOS settings.
