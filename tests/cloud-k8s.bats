@@ -139,6 +139,14 @@ users:
   [[ $output == *'run: az login'* ]]
 }
 
+@test "doctor az: a Mac that only uses GKE can turn the sign-in check off" {
+  printf 'schema = 1\n\n[modules]\nenabled = ["cloud-k8s"]\n\n[settings.cloud-k8s]\naz_check = false\n' >"$DOT_CONFIG"
+  with_tool az
+  AZ=az doctor
+  [ "$status" -eq 0 ]
+  [[ $output != *'az login'* ]]
+}
+
 @test "doctor az: a profile left by a logout still warns" {
   with_tool az
   with_az_profile '{"installationId": "x", "subscriptions": []}'
