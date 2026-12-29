@@ -399,7 +399,7 @@ __module_arg() {
 }
 
 __module_gate() {
-  local verb=$1 name=$2 available problems
+  local verb=$1 name=$2 available problems listed
   cfg_exists ||
     die 'There is no config yet' \
       config "${DOT_CONFIG/#$HOME/\~}" next "$(dot_cmd) config --init"
@@ -415,8 +415,10 @@ __module_gate() {
     die "$verb: there is no module '$name'" available "${available% }"
   fi
   modules_require_known
-  # A remove of an unlisted module never writes the list, so its shape is moot.
-  if [[ $verb == add ]] || grep -qxF -- "$name" < <(modules_enabled); then
+  # Only an add of an unlisted module or a remove of a listed one writes the list.
+  listed=0
+  if grep -qxF -- "$name" < <(modules_enabled); then listed=1; fi
+  if [[ $verb == add && $listed == 0 || $verb == remove && $listed == 1 ]]; then
     cfg_enabled_editable ||
       die "$verb: the \`enabled\` list is not in a shape this can edit safely" \
         expected 'one "name", per line' \
