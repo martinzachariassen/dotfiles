@@ -233,10 +233,15 @@ changed it.
     next         dot doctor [--verbose] [--fetch]
 ✗ dot: unknown command '<word>'
     see          dot --help
+✗ dot help: there is no page '<word>'
+    see          dot --help
+✗ dot: unknown argument '<word>' after --help
+    see          dot --help
 ```
 
 Every option is matched exactly, and anything unknown stops the run, so
-`dot apply --dry` never applies. `add` and `remove` say the same for a
+`dot apply --dry` never applies, and `dot help aply` is an error rather than
+the general usage. `add` and `remove` say the same for a
 missing name (`add: which module?`), two names
 (`add: one module at a time -- got '<a>' and '<b>'`) or a name with no module
 (`add: there is no module '<name>'`, followed by the ones there are). A path

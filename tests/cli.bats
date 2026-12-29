@@ -35,6 +35,18 @@ dot() { run "$DOT_ROOT/bin/dot" "$@"; }
   [[ $output == *"read-only"* ]]
 }
 
+@test "cli: help for a page that does not exist is an error" {
+  dot help aply
+  [ "$status" -ne 0 ]
+  [[ $output == *"aply"* ]]
+}
+
+@test "cli: --help followed by junk is an error" {
+  dot --help junk
+  [ "$status" -ne 0 ]
+  [[ $output == *"junk"* ]]
+}
+
 @test "cli: the usage lists the modules and which are enabled" {
   config_generate "A" "a@b.c" "git"
   dot --help
