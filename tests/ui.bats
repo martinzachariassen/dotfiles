@@ -498,6 +498,17 @@ record_line() {
   [[ $output == *'installing  1:15'* ]]
 }
 
+@test "progress: every kind of frame fits a 40-column terminal" {
+  local args
+  for args in 'widget 50000000 2000000000 10000000 3000000 0' \
+    'jq 350000000 0 10000000 4000000 0' \
+    'jq 0 0 0 75000000 0'; do
+    run env DOT_COLUMNS=40 DOT_PROGRESS=1 DOT_ASCII=1 NO_COLOR=1 bash -c \
+      "source '$DOT_ROOT/lib/ui.sh'; ui_progress $args"
+    [ "$(printf '%s' "${output#"$__UI_FRAME"}" | wc -c | tr -d ' ')" -lt 40 ]
+  done
+}
+
 @test "progress: with no terminal there is no frame at all" {
   run env DOT_PROGRESS=0 bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_progress jq 0 0 0 0 0"
   [ -z "$output" ]

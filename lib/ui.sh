@@ -290,23 +290,28 @@ ui_frame() {
 
 ui_progress() {
   local name=$1 got=$2 total=$3 rate=$4 us=$5 tick=$6
-  local spin head body tail='' bar fill w full half secs clock
+  local spin head body tail='' bar fill w full half secs clock size speed='' room
 
   spin=${__G_SPIN:tick%${#__G_SPIN}:1}
   printf -v head '%s      %s%s%s %-*s ' "$DOT_UI_INDENT" "$__C_BLUE" "$spin" "$__C_RESET" \
     "$__UI_LABEL_W" "$(__ui_fit "$name" "$__UI_LABEL_W")"
+  # A frame that wraps leaves a row the next one cannot reach to overwrite.
+  room=$((__UI_COLS - ${#DOT_UI_INDENT} - 21 - 1))
   secs=$((us / 1000000))
   printf -v clock '%d:%02d' $((secs / 60)) $((secs % 60))
 
   if ((total > 0 && got > 0)); then
     ((got <= total)) || got=$total
-    tail="  $(printf '%3d' $((got * 100 / total)))%  $((got / 1000000))/$(ui_megabytes "$total")"
+    tail="  $(printf '%3d' $((got * 100 / total)))%"
+    size="  $((got / 1000000))/$(ui_megabytes "$total")"
     if ((rate > 0 && __UI_COLS >= 72)); then
       secs=$(((total - got) / rate))
-      tail+="  $(ui_megabytes "$rate")/s"
-      ((secs < 1)) || tail+="  ~$(ui_elapsed "$secs")"
+      speed="  $(ui_megabytes "$rate")/s"
+      ((secs < 1)) || speed+="  ~$(ui_elapsed "$secs")"
     fi
-    w=$((__UI_COLS - ${#DOT_UI_INDENT} - 21 - ${#tail} - 1))
+    if ((room - ${#tail} - ${#size} >= 6)); then tail+=$size; fi
+    if ((room - ${#tail} - ${#speed} >= 6)); then tail+=$speed; fi
+    w=$((room - ${#tail}))
     ((w <= 24)) || w=24
     ((w >= 6)) || w=6
     full=$((got * w / total))
@@ -319,9 +324,18 @@ ui_progress() {
     bar+="$__C_RESET$__C_DIM${fill// /$__G_BAR_EMPTY}$__C_RESET"
     body="$bar$tail"
   elif ((got > 0)); then
-    body="downloading  $__C_DIM$(ui_megabytes "$got")"
-    if ((rate > 0)); then body+=" $__G_DOT $(ui_megabytes "$rate")/s"; fi
-    body+=" $__G_DOT $clock$__C_RESET"
+    size=$(ui_megabytes "$got")
+    if ((rate > 0)); then speed=" $__G_DOT $(ui_megabytes "$rate")/s"; fi
+    for body in "downloading  $size$speed $__G_DOT $clock" "downloading  $size $__G_DOT $clock" \
+      "$size $__G_DOT $clock" "$size"; do
+      fill=${body//"$__G_DOT"/.}
+      ((${#fill} > room)) || break
+    done
+    if [[ $body == 'downloading  '* ]]; then
+      body="downloading  $__C_DIM${body#downloading  }$__C_RESET"
+    else
+      body=$__C_DIM$body$__C_RESET
+    fi
   else
     body="installing  $__C_DIM$clock$__C_RESET"
   fi
