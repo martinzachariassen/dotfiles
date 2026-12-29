@@ -115,6 +115,29 @@ doctor_with_git() {
   [[ $output != *"warning"* ]]
 }
 
+@test "doctor: backups that pile up are counted and sized, without a warning" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+  mkdir -p "$DOT_STATE/backups/20261201-100000-1/.config" "$DOT_STATE/backups/20261202-100000-2"
+  head -c 2000000 /dev/zero >"$DOT_STATE/backups/20261201-100000-1/.config/big"
+  printf 'x\n' >"$DOT_STATE/backups/20261202-100000-2/.zshrc"
+  doctor_with_git
+
+  [ "$status" -eq 0 ]
+  says backups "2 runs, 2.0 MB"
+  [[ $output != *"warning"* ]]
+}
+
+@test "doctor: no backups says nothing about them" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+  mkdir -p "$DOT_STATE/backups"
+  doctor_with_git
+
+  [ "$status" -eq 0 ]
+  [[ $output != *"backups"* ]]
+}
+
 @test "doctor: a repo level with its upstream passes, and says how fresh that is" {
   config_generate "A" "a@b.c" ""
   pass_core_checks
@@ -168,6 +191,14 @@ doctor_with_git() {
 
   [[ $output == *"git -C ${DOT_ROOT/#$HOME/\~} status"* ]]
   [[ $output != *"git -C ~/.local/bin/dot"* ]]
+}
+
+@test "doctor: a git status that could not run is never called clean" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+  GIT_STATUS_FAILS=1 doctor_with_git
+
+  [[ $(tr -s ' ' <<<"$output") != *"git clean"* ]]
 }
 
 @test "doctor: a checkout that is not a git repo is not called a healthy repo" {

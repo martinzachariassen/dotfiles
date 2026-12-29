@@ -262,3 +262,22 @@ kube_segment() {
   [ "$status" -eq 0 ]
   [[ $output == *"op will read it"* ]]
 }
+
+@test "aliases: grep keeps grep's own flags" {
+  command -v zsh >/dev/null || skip 'no zsh on this machine'
+  command -v rg >/dev/null || skip 'no rg on this machine'
+  printf 'hello TODO world\n' >"$DOT_TMP/f"
+  run zsh -f -c "source '$DOT_ROOT/modules/zsh/home/.config/zsh/aliases.zsh'
+    eval \"grep -rn TODO '$DOT_TMP/f'\""
+  [ "$status" -eq 0 ]
+  [[ $output == *"1:hello TODO world"* ]]
+}
+
+@test "aliases: a shell without the packages still has ls, cat and grep" {
+  command -v zsh >/dev/null || skip 'no zsh on this machine'
+  printf 'hello\n' >"$DOT_TMP/f"
+  run env PATH=/usr/bin:/bin zsh -f -c "source '$DOT_ROOT/modules/zsh/home/.config/zsh/aliases.zsh'
+    eval \"ls '$DOT_TMP' && cat '$DOT_TMP/f' && grep hello '$DOT_TMP/f'\""
+  [ "$status" -eq 0 ]
+  [[ $output != *"command not found"* ]]
+}

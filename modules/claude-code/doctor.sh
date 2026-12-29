@@ -45,7 +45,11 @@ on_github() {
     return 0
   fi
   login=${BASH_REMATCH[1]}
-  read -r _ body _ <"$key.pub"
+  body=$(awk '{ print $2; exit }' "$key.pub")
+  if [[ -z $body ]]; then
+    warn git "${key/#$HOME/\~}.pub holds no key -- run: ssh-keygen -y -f ${key/#$HOME/\~} > ${key/#$HOME/\~}.pub"
+    return 0
+  fi
   for kind in keys ssh_signing_keys; do
     status=0
     wizard_github_key "$login" "$kind" "$body" || status=$?

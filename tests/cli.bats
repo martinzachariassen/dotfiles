@@ -35,6 +35,18 @@ dot() { run "$DOT_ROOT/bin/dot" "$@"; }
   [[ $output == *"read-only"* ]]
 }
 
+@test "cli: help for a page that does not exist is an error" {
+  dot help aply
+  [ "$status" -ne 0 ]
+  [[ $output == *"aply"* ]]
+}
+
+@test "cli: --help followed by junk is an error" {
+  dot --help junk
+  [ "$status" -ne 0 ]
+  [[ $output == *"junk"* ]]
+}
+
 @test "cli: the usage lists the modules and which are enabled" {
   config_generate "A" "a@b.c" "git"
   dot --help
@@ -438,6 +450,16 @@ touch "%s"
   [[ $output == *"fix it with: dot config"* ]]
 }
 
+@test "config: an editor that quits with an error still gets the config checked" {
+  config_generate "A" "a@b.c" ""
+  printf '#!/usr/bin/env bash\nprintf "enabled = [\\n" >>"$1"\nexit 1\n' >"$DOT_TMP/quitting-editor"
+  chmod +x "$DOT_TMP/quitting-editor"
+
+  EDITOR="$DOT_TMP/quitting-editor" dot config
+  [[ $output == *"editor"*"exited with status 1"* ]]
+  [[ $output == *"config"*"not valid TOML"* ]]
+}
+
 @test "apply: a dry run on a fresh machine does not run the wizard" {
   mkdir -p "$DOT_TMP/stub"
   printf '#!/usr/bin/env bash\necho WIZARD-RAN\n' >"$DOT_TMP/stub/fzf"
@@ -767,6 +789,15 @@ staged_git() {
   run "$DOT_ROOT/bin/dot" add git --dry-run
   [ "$status" -ne 0 ]
   [[ $output == *"edit it by hand"* ]]
+}
+
+@test "add: a module a hand-written list already holds is applied without touching the list" {
+  printf 'schema = 1\n\n[modules]\nenabled = ["zsh"]\n' >"$DOT_CONFIG"
+  pass_core_checks
+
+  run "$DOT_ROOT/bin/dot" add zsh --dry-run
+  [ "$status" -eq 0 ]
+  [[ $output == *"already in the list"* ]]
 }
 
 @test "add: one module at a time, and a mistyped flag is fatal" {

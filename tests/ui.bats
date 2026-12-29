@@ -100,6 +100,13 @@ record() {
   [ "$longest" -le 40 ]
 }
 
+@test "a heading note too long for the width drops its explanation before it is cut" {
+  run env DOT_COLUMNS=40 DOT_ASCII=1 NO_COLOR=1 bash -c \
+    "source '$DOT_ROOT/lib/ui.sh'; heading 'dot add cloud-k8s' 'DRY RUN -- nothing will change' warn"
+  [[ $output =~ \ DRY\ RUN$ ]]
+  [[ $output != *'...'* ]]
+}
+
 @test "a step carries its counter, and drops it when there is not one" {
   run bash -c "source '$DOT_ROOT/lib/ui.sh'; step 3 9 containers 'Docker via colima'"
   [[ $output == *"[3/9]"* ]]
@@ -133,6 +140,14 @@ record() {
   run env DOT_ASCII=1 bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_group demo 'a demo module' '$SINK'"
   [ "$(printf '%s\n' "$output" | grep -c .)" -eq 1 ]
   says demo 'packages - files'
+}
+
+@test "a clean group too long for the width drops whole names and counts them" {
+  record eval 'ok packages x; ok extensions x; ok simulators x; ok runtimes x; ok plugins x'
+  run env DOT_ASCII=1 DOT_COLUMNS=60 bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_group demo 'a demo module' '$SINK'"
+  [[ $output != *'...'* ]]
+  [[ $output =~ demo\ +packages\ -\ extensions\ -\ simulators\ \+2$ ]]
+  [ "${#output}" -le 60 ]
 }
 
 @test "a clean group with nothing to name keeps its description" {
@@ -305,6 +320,13 @@ EOF
   [[ $output == *'no trailing newline'* ]]
 }
 
+@test "a line holding two records splits into both, instead of spinning forever" {
+  run perl -e 'alarm 5; exec @ARGV' bash -c \
+    "source '$DOT_ROOT/lib/ui.sh'; __ui_lines <<<$'\036one\036two'"
+  [ "$status" -eq 0 ]
+  [ "$output" = $'\036one\n\036two' ]
+}
+
 @test "elapsed: formats under and over a minute" {
   run bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_elapsed 45"
   [ "$output" = 45s ]
@@ -474,6 +496,17 @@ record_line() {
   run env DOT_PROGRESS=1 DOT_ASCII=1 NO_COLOR=1 bash -c \
     "source '$DOT_ROOT/lib/ui.sh'; ui_progress jq 0 0 0 75000000 0"
   [[ $output == *'installing  1:15'* ]]
+}
+
+@test "progress: every kind of frame fits a 40-column terminal" {
+  local args
+  for args in 'widget 50000000 2000000000 10000000 3000000 0' \
+    'jq 350000000 0 10000000 4000000 0' \
+    'jq 0 0 0 75000000 0'; do
+    run env DOT_COLUMNS=40 DOT_PROGRESS=1 DOT_ASCII=1 NO_COLOR=1 bash -c \
+      "source '$DOT_ROOT/lib/ui.sh'; ui_progress $args"
+    [ "$(printf '%s' "${output#"$__UI_FRAME"}" | wc -c | tr -d ' ')" -lt 40 ]
+  done
 }
 
 @test "progress: with no terminal there is no frame at all" {

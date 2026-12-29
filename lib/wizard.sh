@@ -241,6 +241,7 @@ wizard_github() {
 # for no, 2 for no usable answer.
 wizard_github_key() {
   local login=$1 kind=$2 body=$3 keys list
+  [[ -n $body ]] || return 2
   __wizard_login_ok "$login" || return 2
   keys=$(__wizard_fetch "https://api.github.com/users/$login/$kind?per_page=100") &&
     list=$(__wizard_json_list "$keys" 'map(key)') || return 2
@@ -284,7 +285,7 @@ __wizard_identity() {
       return 0
     fi
     if ! __wizard_login_ok "$login"; then
-      say "'$login' is not a GitHub username. Try again."
+      say "'${login//[[:cntrl:]]/}' is not a GitHub username. Try again."
       continue
     fi
     say 'Asking GitHub...'
@@ -364,6 +365,11 @@ wizard_run() {
   [[ -z $problem ]] ||
     die 'The config could not be written there' \
       config "${DOT_CONFIG/#$HOME/\~}" problem "$problem"
+  # toml_list reads a broken file as no profiles, which would offer only none.
+  if [[ -f $DOT_PROFILES ]] && ! problem=$(dasel -i toml -o json <"$DOT_PROFILES" 2>&1 >/dev/null); then
+    die 'profiles.toml did not parse' \
+      problem "${problem#dasel: error: }" edit "${DOT_PROFILES/#$HOME/\~}"
+  fi
 
   heading 'Profile' 'step 1 of 4'
   say 'A profile is a starting list of modules. You edit it in the next step.'
