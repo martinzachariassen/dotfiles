@@ -1,9 +1,13 @@
-alias ls='eza --group-directories-first'
-alias ll='eza -l --group-directories-first --git'
-alias la='eza -la --group-directories-first --git'
-alias tree='eza --tree'
-alias cat='bat --paging=never'
-alias grep='rg'
+# Linked even when brew failed, so a missing tool must not take ls or cat with it.
+if (( $+commands[eza] )); then
+  alias ls='eza --group-directories-first'
+  alias ll='eza -l --group-directories-first --git'
+  alias la='eza -la --group-directories-first --git'
+  alias tree='eza --tree'
+fi
+if (( $+commands[bat] )); then
+  alias cat='bat --paging=never'
+fi
 
 alias g='git'
 alias gs='git status --short --branch'
