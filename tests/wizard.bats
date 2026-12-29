@@ -203,6 +203,24 @@ github_user() {
   [[ $output != *'(unset)'* ]]
 }
 
+@test "wizard: pick my own opens the picker with nothing marked" {
+  fzf() {
+    if [[ -f $DOT_TMP/picked ]]; then
+      cat >"$DOT_TMP/offered"
+      printf 'git\tgit\n'
+    else
+      grep -x 'pick my own' >"$DOT_TMP/picked"
+      cat "$DOT_TMP/picked"
+    fi
+  }
+  run wizard_run < <(printf '\ny\n')
+  [ "$status" -eq 0 ]
+  [ -s "$DOT_TMP/offered" ]
+  [[ $output != *"'pick my own' profile"* ]]
+  ! cut -f2 "$DOT_TMP/offered" | grep -q '^\*'
+  [ "$(cfg_list 'modules.enabled')" = "git" ]
+}
+
 @test "wizard: end-of-input at the confirm prompt cancels and writes nothing" {
   in_strict_shell '
     fzf() { printf "none\n"; }
