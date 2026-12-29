@@ -179,6 +179,30 @@ github_user() {
   [ "$(cfg_list 'modules.enabled')" = "" ]
 }
 
+@test "review: every module fits the width, and no identity reads as words" {
+  __UI_COLS=60
+  fzf() {
+    if [[ -f $DOT_TMP/picked ]]; then
+      cat
+    else
+      : >"$DOT_TMP/picked"
+      printf 'personal\n'
+    fi
+  }
+  run wizard_run < <(printf '\n\ny\n')
+  [ "$status" -eq 0 ]
+  local line name
+  while IFS= read -r line; do
+    [[ $line == '    config '* ]] && continue
+    [ "${#line}" -le 60 ] || {
+      echo "too wide: $line"
+      return 1
+    }
+  done < <(sed -n '/Review/,/^$/p' <<<"$output")
+  for name in $(modules_all); do [[ $output == *" $name"* ]]; done
+  [[ $output != *'(unset)'* ]]
+}
+
 @test "wizard: end-of-input at the confirm prompt cancels and writes nothing" {
   in_strict_shell '
     fzf() { printf "none\n"; }

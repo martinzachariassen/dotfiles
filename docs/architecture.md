@@ -288,7 +288,8 @@ joined, and how long it took on the right. The first change, problem or line of
 another program's output lets the group out, header first, and from then on it
 streams, so a two-minute `brew bundle` is watched rather than awaited. A group
 that opened closes on a line counting its changes. A dry run is the same run, so
-it reads the same:
+it reads the same; in a narrow terminal its heading keeps `DRY RUN` and drops the
+rest:
 
 ```
 ── dot apply ──────────────────────────────── DRY RUN -- nothing will change
@@ -340,13 +341,14 @@ frames; a `no output for 45s -- still running` line comes every
 else.
 
 In `dot doctor` a module that reports nothing wrong collapses to one line naming
-the checks that passed. One that does expands, showing only what needs
+the checks that passed; names that do not fit are counted, as `+2`, rather than
+cut. One that does expands, showing only what needs
 attention, and the run ends by repeating those findings rather than telling you
 to scroll:
 
 ```
 ── Checking ────────────────────────────────────────────── core + 11 modules
-  ✓ core           packages · xcode · homebrew · dot · PATH · config · repo…
+  ✓ core           packages · xcode · homebrew · dot · PATH · config +2
   ✓ apps           packages · Raycast · Stats
   ✓ claude-code    packages · files · settings · auth · plugins
   ✓ cmux           packages · files
@@ -355,8 +357,8 @@ to scroll:
   ✓ dev-cli        packages · files · runtimes · npmrc · gh · gcloud
   ✓ dotfiles-dev   packages
   ✓ git            packages · files
-  ✓ ios            packages · files · Xcode · runtimes · extensions · plugi…
-  ✓ macos-defaults packages · defaults · handlers · filevault · firewall · …
+  ✓ ios            packages · files · Xcode · runtimes · extensions +1
+  ✓ macos-defaults packages · defaults · handlers · filevault · firewall +2
   ✓ ssh            packages · files
   ✓ zsh            packages · files · op
   ✓ orphans        none

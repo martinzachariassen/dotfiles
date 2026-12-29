@@ -100,6 +100,13 @@ record() {
   [ "$longest" -le 40 ]
 }
 
+@test "a heading note too long for the width drops its explanation before it is cut" {
+  run env DOT_COLUMNS=40 DOT_ASCII=1 NO_COLOR=1 bash -c \
+    "source '$DOT_ROOT/lib/ui.sh'; heading 'dot add cloud-k8s' 'DRY RUN -- nothing will change' warn"
+  [[ $output =~ \ DRY\ RUN$ ]]
+  [[ $output != *'...'* ]]
+}
+
 @test "a step carries its counter, and drops it when there is not one" {
   run bash -c "source '$DOT_ROOT/lib/ui.sh'; step 3 9 containers 'Docker via colima'"
   [[ $output == *"[3/9]"* ]]
@@ -133,6 +140,14 @@ record() {
   run env DOT_ASCII=1 bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_group demo 'a demo module' '$SINK'"
   [ "$(printf '%s\n' "$output" | grep -c .)" -eq 1 ]
   says demo 'packages - files'
+}
+
+@test "a clean group too long for the width drops whole names and counts them" {
+  record eval 'ok packages x; ok extensions x; ok simulators x; ok runtimes x; ok plugins x'
+  run env DOT_ASCII=1 DOT_COLUMNS=60 bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_group demo 'a demo module' '$SINK'"
+  [[ $output != *'...'* ]]
+  [[ $output =~ demo\ +packages\ -\ extensions\ -\ simulators\ \+2$ ]]
+  [ "${#output}" -le 60 ]
 }
 
 @test "a clean group with nothing to name keeps its description" {

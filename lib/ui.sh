@@ -193,6 +193,10 @@ heading() {
   if [[ $tone == warn ]]; then colour=$__C_YELLOW$__C_BOLD; fi
 
   n=$((__UI_COLS - ${#left} - ${#right}))
+  if ((n < 1)) && [[ $right == *' -- '* ]]; then
+    right=${right%% -- *}
+    n=$((__UI_COLS - ${#left} - ${#right}))
+  fi
   if ((n < 1)) && [[ -n $right ]]; then
     right=" $(__ui_fit "${right:1}" $((__UI_COLS - ${#left} - 2)))"
     n=$((__UI_COLS - ${#left} - ${#right}))
@@ -544,6 +548,7 @@ ui_group() {
   local -a detail=()
   local worst='ok'
   local in_fold=0 fold_fail=0 fold_warn=0 add_fail=0 add_warn=0
+  local room=$((__UI_COLS - ${#DOT_UI_INDENT} - 5 - __UI_GROUP_W))
 
   while IFS= read -r line; do
     if [[ $line != "$__UI_RS"* ]]; then
@@ -624,29 +629,45 @@ ui_group() {
   if [[ $worst == ok ]]; then
     DOT_GROUPS_CLEAN=$((DOT_GROUPS_CLEAN + 1))
     if [[ -n ${DOT_UI_HIDE_CLEAN:-} && -z ${DOT_VERBOSE:-} && $raw == 0 ]]; then return 0; fi
-    note=$(__ui_checked "$name" "$note" ${detail[@]+"${detail[@]}"})
+    note=$(__ui_checked "$name" "$note" "$room" ${detail[@]+"${detail[@]}"})
   fi
 
-  __ui_render "$worst" "$name" "$(__ui_fit "$note" $((__UI_COLS - ${#DOT_UI_INDENT} - 5 - __UI_GROUP_W)))" "$__UI_GROUP_W"
+  __ui_render "$worst" "$name" "$(__ui_fit "$note" "$room")" "$__UI_GROUP_W"
   if [[ $worst != ok ]] || ((raw)) || [[ -n ${DOT_VERBOSE:-} ]]; then
     __ui_detail ${detail[@]+"${detail[@]}"}
   fi
 }
 
-# A clean group names what passed rather than repeating its description.
+# A clean group names what passed rather than repeating its description, and
+# drops whole names rather than cutting one.
 __ui_checked() {
-  local name=$1 note=$2 entry sev label out=''
+  local name=$1 note=$2 room=$3 entry sev label out more i
+  local -a names=()
   local -A seen=()
-  shift 2
+  shift 3
   for entry in "$@"; do
     sev=${entry%%"$__UI_FS"*}
     entry=${entry#*"$__UI_FS"}
     label=${entry%%"$__UI_FS"*}
     [[ $sev == ok && -n $label && $label != "$name" && -z ${seen[$label]:-} ]] || continue
     seen[$label]=1
-    out+=" $__G_DOT $label"
+    names+=("$label")
   done
-  if [[ -n $out ]]; then printf '%s\n' "${out:3}"; else printf '%s\n' "$note"; fi
+  if ((${#names[@]} == 0)); then
+    printf '%s\n' "$note"
+    return 0
+  fi
+  out=${names[0]}
+  for ((i = 1; i < ${#names[@]}; i++)); do
+    more=''
+    if ((i < ${#names[@]} - 1)); then more=" +$((${#names[@]} - i - 1))"; fi
+    if ((${#out} + 3 + ${#names[i]} + ${#more} > room)); then
+      out+=" +$((${#names[@]} - i))"
+      break
+    fi
+    out+=" $__G_DOT ${names[i]}"
+  done
+  printf '%s\n' "$out"
 }
 
 __ui_detail() {
@@ -796,6 +817,20 @@ ui_join() {
   local out='' part
   for part in "$@"; do out+=" $__G_DOT $part"; done
   printf '%s\n' "${out:3}"
+}
+
+ui_list() {
+  local label=$1 line='' item room=$((__UI_COLS - ${#DOT_UI_INDENT} - 4 - __UI_LABEL_W - 1))
+  shift
+  for item in "$@"; do
+    if [[ -n $line ]] && ((${#line} + 1 + ${#item} > room)); then
+      say "$label" "$line"
+      label=' ' line=$item
+    else
+      line+=${line:+ }$item
+    fi
+  done
+  say "$label" "$line"
 }
 
 ui_row() {
