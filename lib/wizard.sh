@@ -200,7 +200,7 @@ __wizard_key_short() {
 # for no such user, 2 for no usable answer, 3 for an organisation, 4 for a cancel.
 wizard_github() {
   local login=$1 user keys id name type list titles row rows='' state=ok key=''
-  local -a opts chosen
+  local -a opts
   __wizard_login_ok "$login" || return 1
 
   user=$(__wizard_fetch "https://api.github.com/users/$login") || return $?
@@ -343,8 +343,8 @@ __wizard_by_hand() {
   while :; do
     say 'Your email for commits:'
     read -r email || __wizard_cancel
-    email=${email//[[:space:][:cntrl:]]/}
-    [[ ! $email =~ ^[^@]+@[^@]+$ ]] || break
+    email=$(__wizard_trim "$email")
+    [[ ! $email =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]] || break
     say "'$email' is not an email address. Try again."
   done
   __WIZARD_NAME=$name __WIZARD_EMAIL=$email __WIZARD_KEY=''

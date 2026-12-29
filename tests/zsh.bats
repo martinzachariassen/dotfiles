@@ -328,6 +328,24 @@ complete_dot() {
   [[ $output != *"--verbose"* ]]
 }
 
+@test "completion: each verb's options are exactly the ones bin/dot parses" {
+  local verb body parsed offered
+  for verb in apply add remove config doctor; do
+    body=$(sed -n "/^cmd_$verb() {\$/,/^}\$/p" "$DOT_ROOT/bin/dot")
+    if [[ $body == *__module_arg* ]]; then
+      body+=$(sed -n '/^__module_arg() {$/,/^}$/p' "$DOT_ROOT/bin/dot")
+    fi
+    parsed=$(grep -oE -- '--[a-z-]+\)' <<<"$body" | tr -d ')' | sort -u)
+    complete_dot "$verb" ''
+    offered=$(sed -n 's/^\(--[a-z-]*\):.*/\1/p' <<<"$output" | sort -u)
+    [ -n "$parsed" ]
+    [ "$parsed" = "$offered" ] || {
+      printf '%s parses:\n%s\noffered:\n%s\n' "$verb" "$parsed" "$offered"
+      return 1
+    }
+  done
+}
+
 @test "zshrc: the completions directory is on fpath before compinit runs" {
   local zshrc="$DOT_ROOT/modules/zsh/home/.config/zsh/.zshrc" fp ci
   fp=$(grep -n 'fpath=.*ZDOTDIR/completions' "$zshrc" | cut -d: -f1)

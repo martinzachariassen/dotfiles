@@ -44,8 +44,9 @@ esac
 
 backups="$DOT_STATE/backups"
 if [[ -d $backups ]]; then
-  runs=$(find "$backups" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
-  if ((runs > 0)); then
+  if ! runs=$(find "$backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' '); then
+    warn backups "could not read ${backups/#$HOME/\~} -- check: ls -ld ${backups/#$HOME/\~}"
+  elif ((runs > 0)); then
     if kb=$(du -sk "$backups" 2>/dev/null | cut -f1) && [[ $kb =~ ^[0-9]+$ ]]; then
       size=$(ui_megabytes $((kb * 1024)))
     else

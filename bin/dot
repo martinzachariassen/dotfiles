@@ -736,6 +736,7 @@ case "${1:-}" in
     ;;
   help)
     shift
+    (($# <= 1)) || die "dot help: one page at a time -- got '$1' and '$2'" see 'dot --help'
     case ${1:-} in
       apply | add | remove | config | doctor) __help "$1" ;;
       '') usage ;;

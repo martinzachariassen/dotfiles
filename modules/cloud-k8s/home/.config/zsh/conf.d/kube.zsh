@@ -77,13 +77,15 @@ kn() {
 # az and gcloud make the cluster they fetch current for every shell; keep that to this one.
 __kube_fetch() {
   local -x KUBECONFIG=$KUBECONFIG_SHARED
-  local before
+  local before code=0
   before=$(kubectl config current-context 2>/dev/null)
-  "$@" || return
-  REPLY=$(kubectl config current-context) || return
+  # A fetch can fail after it moved the context, so a failure restores it too.
+  "$@" || code=$?
+  REPLY=$(kubectl config current-context 2>/dev/null) || return $(( code ? code : 1 ))
   if [[ -n $before && $before != "$REPLY" ]]; then
-    kubectl config use-context "$before" >/dev/null
+    kubectl config use-context "$before" >/dev/null || return
   fi
+  return $code
 }
 
 __aks_fetch() {
