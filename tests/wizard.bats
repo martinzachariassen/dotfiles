@@ -657,6 +657,40 @@ EOF
   done < <(modules_all)
 }
 
+@test "profile preview: a profile lists each of its modules, described, and no other" {
+  run wizard_profile_preview minimal
+  [ "$status" -eq 0 ]
+  [[ $output == *"$(module_desc git)"* ]]
+  [[ $output == *"$(module_desc zsh)"* ]]
+  [[ $output != *"$(module_desc ssh)"* ]]
+}
+
+@test "profile preview: pick my own and none say what they lead to" {
+  run wizard_profile_preview 'pick my own'
+  [ "$status" -eq 0 ]
+  [[ $output == *"next step"* ]]
+  run wizard_profile_preview none
+  [ "$status" -eq 0 ]
+  [[ $output == *"dot add"* ]]
+}
+
+@test "profile picker: the preview survives the quoting fzf runs it through" {
+  local arg preview=''
+  fzf() {
+    cat >/dev/null
+    printf '%s\0' "$@" >"$DOT_TMP/args"
+  }
+  run wizard_run
+  mapfile -d '' -t args <"$DOT_TMP/args"
+  for arg in "${args[@]}"; do
+    if [[ $arg == *wizard_profile_preview* ]]; then preview=$arg; fi
+  done
+  [ -n "$preview" ]
+  run sh -c "${preview/'{}'/"'pick my own'"}"
+  [ "$status" -eq 0 ]
+  [[ $output == *"next step"* ]]
+}
+
 @test "review: the totals count the chosen modules, and only those" {
   local one two
   IFS=$'\t' read -r _ one < <(__wizard_totals "$(printf 'git\n')")

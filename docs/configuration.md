@@ -94,6 +94,9 @@ empty list. There is no "custom" profile in `profiles.toml` — a list built by
 hand belongs in the config file. Profiles are a first-run
 convenience only; `dot apply` never reads `profiles.toml`.
 
+The picker previews the highlighted row: a profile's modules, each with its
+description, or what `pick my own` and `none` lead to.
+
 `minimal` leaves out [`ssh`](../modules/ssh/README.md), which points every host
 at 1Password's agent and does nothing useful without it. Tick it in the picker,
 or run `dot add ssh` later.

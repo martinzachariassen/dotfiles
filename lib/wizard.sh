@@ -69,6 +69,31 @@ wizard_preview() {
   if [[ -n $hooks ]]; then say hooks "${hooks:2}"; fi
 }
 
+wizard_profile_preview() {
+  local name=$1 mod
+  local -a mods
+  case $name in
+    'pick my own')
+      say 'Start from nothing, and toggle each module you want in the next step.'
+      return 0
+      ;;
+    none)
+      say 'Core only: packages every machine gets, and the dot command.'
+      say 'Add modules later, one at a time, with dot add.'
+      return 0
+      ;;
+  esac
+  mapfile -t mods < <(toml_list "$DOT_PROFILES" "profiles[\"$name\"]")
+  say "$(ui_count "${#mods[@]}" module) to start from. You edit the list in the next step."
+  printf '\n'
+  for mod in "${mods[@]}"; do
+    say "$mod"
+    ui_nest
+    dim "$(module_desc "$mod")"
+    ui_unnest
+  done
+}
+
 wizard_pick_modules() {
   local preset=$1 name mark i=0 preselect=''
   local -a names opts
@@ -346,6 +371,8 @@ wizard_run() {
   profile=$(__wizard_fzf "${opts[@]}" --prompt='Profile > ' \
     --border-label=' Step 1 of 4 -- profile ' \
     --header=$'pick my own = start from nothing in the next step\nnone = core only, add modules later. Esc to abort.' \
+    --preview "'$BASH' -c 'source \"\$DOT_ROOT/lib/dot.sh\"; wizard_profile_preview \"\$1\"' _ {}" \
+    --preview-window='right,50%,border-left,wrap' \
     < <(printf '%s\n' "$profiles" | grep -v '^$')) ||
     die 'fzf failed, so nothing was asked -- its reason is above'
   [[ -z $profile ]] && __wizard_cancel
