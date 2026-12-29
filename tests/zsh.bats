@@ -137,6 +137,43 @@ doctor() {
   [ "$checked" -gt 0 ]
 }
 
+# Starship's rule, without starship: the first [[kubernetes.contexts]] whose
+# pattern matches the whole name decides the style and the alias.
+kube_segment() {
+  perl -e '
+    my ($file, $ctx) = @ARGV;
+    open my $fh, "<", $file or die "$file: $!";
+    my (@rules, $rule);
+    while (<$fh>) {
+      if (/^\[\[kubernetes\.contexts\]\]/) { push @rules, $rule = {}; next }
+      if (/^\[/) { undef $rule; next }
+      next unless $rule && /^(\w+)\s*=\s*"(.*)"\s*$/;
+      my ($key, $value) = ($1, $2);
+      $value =~ s/\\\\/\\/g;
+      $rule->{$key} = $value;
+    }
+    for my $r (@rules) {
+      next unless $ctx =~ /^(?:$r->{context_pattern})$/;
+      my %group = %+;
+      (my $name = $r->{context_alias} // $ctx) =~ s/\$(\w+)/$group{$1}/g;
+      print "$name ", $r->{style} // "default", "\n";
+      exit;
+    }
+    print "$ctx default\n";
+  ' "$DOT_ROOT/modules/zsh/home/.config/starship.toml" "$1"
+}
+
+@test "prompt: a production context is red, from AKS and GKE alike" {
+  [ "$(kube_segment p-aks-01)" = 'p-aks-01 bold red' ]
+  [ "$(kube_segment gke_my-proj_europe-north1_p-gke)" = 'p-gke bold red' ]
+}
+
+@test "prompt: any other context keeps the normal colour, and GKE's gets a short name" {
+  [ "$(kube_segment t-aks-01)" = 't-aks-01 default' ]
+  [ "$(kube_segment app-p-01)" = 'app-p-01 default' ]
+  [ "$(kube_segment gke_my-proj_europe-north1_t-gke)" = 'gke-t-gke default' ]
+}
+
 @test "completion: a tool installed after the first shell still gets its completions" {
   command -v zsh >/dev/null || skip 'no zsh on this machine'
   local zdotdir="$HOME/.config/zsh" site="$HOME/site-functions"

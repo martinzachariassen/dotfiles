@@ -41,8 +41,12 @@ first: its `kube.zsh` holds `k`, `kx`, `kn` and `aks-creds`.
 The prompt shows the current kubectl context and namespace whenever a
 kubeconfig names one, and nothing on a machine without one. A context whose
 name starts with `p-`, the prefix production clusters carry, is drawn in bold
-red so a command aimed at production is hard to miss. Rename a context that
-should match: `kubectl config rename-context <old> p-<name>`.
+red so a command aimed at production is hard to miss. GKE's contexts,
+`gke_<project>_<location>_<cluster>`, are shown as `gke-<cluster>`, or as just
+the cluster when it is a `p-` one, also in red. Starship matches a pattern
+against the whole context name, so each one in `starship.toml` ends in `.*` or
+spells out the rest. Rename a context that should match:
+`kubectl config rename-context <old> p-<name>`.
 
 ## Using it
 

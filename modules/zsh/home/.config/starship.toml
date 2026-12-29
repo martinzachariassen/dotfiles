@@ -114,10 +114,20 @@ symbol = "☸ "
 style = "sky"
 format = 'on [$symbol$context( \($namespace\))]($style) '
 
-# Prod clusters are named p-<...>; a context that matches turns the segment red.
+# Prod clusters are named p-<...>. Starship matches the whole context name, so
+# a pattern without a trailing .* matches nothing. The first match wins.
 [[kubernetes.contexts]]
-context_pattern = "^p-"
+context_pattern = "gke_.*_(?P<cluster>p-[\\w-]+)"
+context_alias = "$cluster"
 style = "bold red"
+
+[[kubernetes.contexts]]
+context_pattern = "p-.*"
+style = "bold red"
+
+[[kubernetes.contexts]]
+context_pattern = "gke_.*_(?P<cluster>[\\w-]+)"
+context_alias = "gke-$cluster"
 
 [conda]
 symbol = " "
