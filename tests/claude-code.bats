@@ -468,6 +468,23 @@ registered_key() {
   says git 'GitHub does not have ~/.ssh/claude_github.pub as: Authentication Key, Signing Key'
 }
 
+@test "git key: a .pub file with no key in it is never found on GitHub" {
+  registered_key
+  github_lists
+  printf 'ssh-ed25519\n' >"$HOME/.ssh/claude_github.pub"
+  doctor
+  [[ $output != *'GitHub has the key'* ]]
+}
+
+@test "git key: an empty .pub file is a finding, not a crash of the check" {
+  registered_key
+  github_lists
+  : >"$HOME/.ssh/claude_github.pub"
+  doctor
+  [[ $output != *'doctor.sh:'* ]]
+  [[ $output == *'auth'* ]]
+}
+
 @test "git key: no answer from GitHub, or no username to ask for, is not called green" {
   registered_key
   doctor
