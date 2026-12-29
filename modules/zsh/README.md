@@ -21,12 +21,17 @@ prompt's icons need. `apply.sh` does one thing: it sets `~/.config/op` to mode
 | `.config/zsh/.zshrc` | `~/.config/zsh/.zshrc` | history, options, completion, key bindings, and the tools' init lines |
 | `.config/zsh/path.zsh` | `~/.config/zsh/path.zsh` | Homebrew's environment and `~/.local/bin` |
 | `.config/zsh/aliases.zsh` | `~/.config/zsh/aliases.zsh` | the aliases |
+| `.config/zsh/completions/_dot` | `~/.config/zsh/completions/_dot` | Tab completion for `dot`: its verbs, each verb's options, and the module names |
 | `.config/starship.toml` | `~/.config/starship.toml` | the prompt |
 | `.config/op/env` | `~/.config/op/env` | `op://` references to API keys; see below |
 
 `.zshenv` points `ZDOTDIR` at `~/.config/zsh`, so zsh never reads a
 `~/.zshrc`. `~/.config/zsh/local.zsh` is the machine-local file: not tracked,
 and sourced near the end of `.zshrc` when it exists.
+
+`.zshrc` puts `~/.config/zsh/completions` on `fpath` before `compinit`. `_dot`
+reads the module names from the checkout its link points into, so a new module
+completes as soon as it exists, with no list to keep in step.
 
 ### Other modules' shell lines
 

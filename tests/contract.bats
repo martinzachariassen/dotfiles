@@ -187,7 +187,7 @@ shadow_machine() {
         fi
         ;;
       *.sh) shellcheck "$f" >/dev/null 2>&1 || bad+=("$f -- shellcheck") ;;
-      *.zsh | */.zshrc | */.zshenv | */.zprofile) zsh -n "$f" 2>/dev/null || bad+=("$f -- zsh -n") ;;
+      *.zsh | */.zshrc | */.zshenv | */.zprofile | */completions/_*) zsh -n "$f" 2>/dev/null || bad+=("$f -- zsh -n") ;;
     esac
   done < <(find "$DOT_ROOT/modules" \( -path '*/home/*' -o -path '*/data/*' \) -type f)
 
