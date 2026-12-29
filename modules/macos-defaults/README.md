@@ -255,10 +255,11 @@ not what you had. Making it reversible means recording state at apply time, and
 this repo derives rather than records.
 
 So `remove.sh` deletes nothing. It prints the domains that were written to and
-says plainly that they cannot be put back — and only when at least one row of
-`defaults.tsv` is **still in force**, because `uninstall.sh` runs every module's
-`remove.sh`, enabled or not, and a machine that never turned this one on must
-not be told its preferences were changed.
+says plainly that they cannot be put back — and only when more than half the
+rows of `defaults.tsv` are **still in force**, because `uninstall.sh` runs every
+module's `remove.sh`, enabled or not, and a machine that never turned this one
+on must not be told its preferences were changed. One row is not enough: an
+owner who turned on tap to click in System Settings holds that value too.
 
 Putting a value back is manual, in System Settings or with `defaults write`. The
 domains are listed for you; the values from before are gone.
