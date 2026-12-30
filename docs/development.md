@@ -60,12 +60,12 @@ request, so neither may fail a PR about something else.
 
 - **`make brew-audit`** asks Homebrew whether the Brewfiles still resolve, and
   reads a third-party package from its tap's repo. A package it got no answer
-  about is a failure, never a pass. It runs weekly on GitHub and files an issue. Run it here before merging a change
-  to a Brewfile; nothing enforces that.
+  about is a failure, never a pass. It runs weekly on GitHub and files an issue.
+  Run it here before merging a change to a Brewfile; nothing enforces that.
 - **`install-smoke`** runs `install.sh` for real on two fresh runners, weekly:
   one with `zsh` alone, one with every module but `ios`, which needs its
   simulators, and `work-apps`, which is gigabytes of Office. It
-  runs it under `/bin/bash`, the 3.2 that `curl | bash` gets, as
+  runs under `/bin/bash`, the 3.2 that `curl | bash` gets, as
   `tests/install.bats` also does with stubs. Never run its steps on your own Mac:
   they write to `$HOME`. For a change to the bootstrap, start it on the branch:
 
@@ -79,8 +79,8 @@ red without having tested anything. `gh run rerun <id>` tries again.
 
 `install-smoke` cannot cover steps 1 and 2 — a hosted runner already has the
 Command Line Tools and Homebrew, so both take their "already installed" branch.
-Nor can it sign in to anything, so those checks only warn there.
-**Those two stay a hand test on a clean Mac.**
+**Those two stay a hand test on a clean Mac.** Nor can it sign in to anything,
+so those checks only warn there.
 
 ## The structural limits
 
