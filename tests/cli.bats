@@ -315,6 +315,25 @@ EOF
   [[ $output != *"return 1"* ]]
 }
 
+@test "doctor: with Homebrew off PATH the enabled modules are still checked" {
+  config_generate "A" "a@b.c" "git"
+  pass_core_checks
+  with_git
+  mkdir -p "$DOT_TMP/prefix"
+  local t
+  for t in dasel taplo jq; do ln -s "$(command -v "$t")" "$DOT_TMP/prefix/$t"; done
+  printf '#!/bin/bash\nif [[ $1 == shellenv ]]; then echo "export PATH=\\"%s:\\$PATH\\""; fi\n' \
+    "$DOT_TMP/prefix" >"$DOT_TMP/prefix/brew"
+  chmod +x "$DOT_TMP/prefix/brew"
+  rm -f "$DOT_TMP/stub/brew"
+
+  run env PATH="$DOT_TMP/stub:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    DOT_BREW_BIN="$DOT_TMP/prefix/brew" "$DOT_ROOT/bin/dot" doctor
+  [ "$status" -eq 1 ]
+  [[ $output == *"core + 1 module"* ]]
+  [[ $output != *"Everything looks right"* ]]
+}
+
 @test "doctor: a healthy module is one line, and --verbose is the way back" {
   config_generate "A" "a@b.c" "git"
   pass_core_checks

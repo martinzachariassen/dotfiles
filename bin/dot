@@ -713,6 +713,10 @@ cmd_doctor() {
   fi
 }
 
+# The terminal that ran install.sh has no Homebrew on PATH, and without dasel
+# every module reads as disabled.
+brew_load || true
+
 case "${1:-}" in
   apply)
     shift
