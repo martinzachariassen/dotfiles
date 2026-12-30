@@ -312,8 +312,10 @@ scan covers scripts, as `contract.bats` always did, and CLAUDE.md now says so.
 *(2026-12-30)* GitHub often had no macOS runner to give. Jobs waited up to 40
 minutes or were cancelled without starting, and a pull request stayed red with
 nothing wrong in it. The same `make check` takes about two minutes here, so
-`make check-pr` runs it and posts the status `main` requires. The cost is that
-this Mac is not a clean one, so CI still runs on `main` after the merge. More in
+`make check-pr` runs it and posts the status `main` requires. No
+workflow runs on a pull request or a merge. The cost is that this Mac is not a
+clean one: only the weekly `install-smoke` starts from nothing, so a fault that
+needs a clean machine can be a week old when it shows. More in
 [development.md](development.md#checking-a-pull-request).
 
 ## What does a major version protect?

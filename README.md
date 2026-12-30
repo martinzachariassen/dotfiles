@@ -6,7 +6,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/martinzachariassen/dotfiles/actions/workflows/ci.yml"><img src="https://github.com/martinzachariassen/dotfiles/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/martinzachariassen/dotfiles" alt="License: MIT"></a>
 </p>
 
@@ -271,7 +270,7 @@ A Brewfile and nothing else: tools this repo installs but does not configure.
 | **Understand it** | [Design](docs/design.md) | Why it is built this way, as questions: why not chezmoi or Nix, why no state file, why five verbs |
 | | [Architecture](docs/architecture.md) | The three phases, the link engine, the orphan scan, and a tour of the code |
 | | [Glossary](docs/glossary.md) | The repo's words, one entry each: orphan, claim, record, group, tally, shim, the `DOT_*` variables |
-| **Work on the repo** | [Development](docs/development.md) | `make check`, the structural limits CI enforces, and reading a crash |
+| **Work on the repo** | [Development](docs/development.md) | `make check`, the structural limits it enforces, and reading a crash |
 | | [`CLAUDE.md`](CLAUDE.md) | The rules for changing the repo, for a person or an agent |
 
 Each module also has its own `README.md`, linked from the tables above, in
@@ -283,8 +282,8 @@ one shared shape that starts with what it manages.
 make check     # shellcheck, shfmt, bats
 ```
 
-That is the whole list, and exactly what CI runs on `main`. On a pull request,
-`make check-pr` runs it here and reports the result. The tools are the
+That is the whole list. On a pull request, `make check-pr` runs it on the Mac
+and reports the result, so no merge waits for a GitHub runner. The tools are the
 `dotfiles-dev` module rather than part of the core, so install them with
 `brew bundle --file modules/dotfiles-dev/Brewfile`. See
 [docs/development.md](docs/development.md).

@@ -23,14 +23,6 @@ from `core/Brewfile`, which every machine has.
 `core/Brewfile` is the machinery `dot` itself runs. A linter there would land
 on every machine, including one that never opens this repo.
 
-### CI
-
-`.github/workflows/ci.yml` installs the same set with one `brew install` line,
-for the run on `main`.
-`tests/contract.bats` compares that line with the Brewfiles, so a tool added
-here and not there, or the other way round, fails `make check`. See
-[development](../../docs/development.md).
-
 ## Using it
 
 ### Without enabling it

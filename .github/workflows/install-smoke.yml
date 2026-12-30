@@ -1,18 +1,9 @@
 name: install-smoke
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    paths:
-      - 'install.sh'
-      - 'bin/dot'
-      - 'lib/**'
-      - 'core/**'
-      - 'modules/zsh/**'
-      - '.github/workflows/install-smoke.yml'
   schedule:
-    - cron: '43 6 * * 1'
+    # Early Sunday UTC, when macOS runners are least in demand.
+    - cron: '43 3 * * 0'
   workflow_dispatch:
 
 permissions:

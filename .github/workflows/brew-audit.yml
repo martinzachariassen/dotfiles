@@ -2,12 +2,9 @@ name: brew-audit
 
 on:
   schedule:
-    - cron: '17 6 * * 1'
+    # Early Sunday UTC, when macOS runners are least in demand.
+    - cron: '17 3 * * 0'
   workflow_dispatch:
-  pull_request:
-    paths:
-      - '**/Brewfile'
-      - 'tests/brewfiles.bats'
 
 permissions:
   contents: read
@@ -20,8 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # This job runs PR-controlled tests under a token with issues: write; keep it
-          # out of .git/config.
+          # The token can write issues; keep it out of .git/config.
           persist-credentials: false
 
       - name: Install tooling
@@ -35,7 +31,7 @@ jobs:
         run: make brew-audit 2>&1 | tee "$RUNNER_TEMP/audit.log"
 
       - name: Open or update an issue
-        if: failure() && github.event_name != 'pull_request'
+        if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: 'brew-audit: a Brewfile no longer resolves'
