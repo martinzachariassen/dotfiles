@@ -766,6 +766,13 @@ From `dot apply`:
 session, as over SSH. Run `dot apply` again from the Mac itself, or the
 command shown.
 
+```
+  Raycast      macOS has not opened it yet -- answer its dialog, if there is one
+```
+
+Not a problem: the run went on without it. Click **Open** in the dialog macOS
+shows for an app downloaded from the internet, and the app starts.
+
 ## claude-code
 
 From `dot doctor`:

@@ -131,7 +131,7 @@ With a config you put back, copy `~/.config/zsh/local.zsh` and
    Signing Key; `dot doctor` warns until it has both. See
    [how-to](how-to.md#let-claude-code-commit-with-the-screen-locked).
 4. **Turn on "launch at login" for Raycast and Stats**, for the `apps`
-   module. `dot apply` opens both once, and the switch is in each one's own
+   module. `dot apply` opens both once; click **Open** if macOS asks. The switch is in each one's own
    setup window; Raycast also asks for its hotkey there. Until then Raycast
    has no hotkey and Stats has no menu bar item after a restart. See
    [what apply does](../modules/apps/README.md#what-apply-does).
