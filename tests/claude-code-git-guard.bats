@@ -177,3 +177,11 @@ EOF'
   allowed 'git clean -n -e build'
   allowed 'git reset --soft HEAD~1'
 }
+
+@test "under macOS's own bash the guard still denies" {
+  [[ $(/bin/bash -c 'echo $BASH_VERSINFO') -lt 5 ]] || skip '/bin/bash is already 5'
+  run env DOT_BASH_BIN="$BASH" /bin/bash "$DOT_ROOT/modules/claude-code/home/.claude/hooks/git-guard.sh" \
+    <<<'{"tool_input":{"command":"git push --force origin main"},"cwd":"/"}'
+  [ "$status" -eq 0 ]
+  [[ $output == *'"deny"'* ]]
+}

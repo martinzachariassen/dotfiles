@@ -76,7 +76,7 @@ brew_bundle() {
         esac
       done <<<"$missing"
       if grep -q '^Cask ' <<<"$missing"; then
-        dim 'a cask already in /Applications by hand: brew install --cask --adopt <name>'
+        dim 'a cask whose app is already in /Applications: move the app out, then run: dot apply'
       fi
       ;;
     2) dim 'brew could not say what is missing -- see its output above' ;;

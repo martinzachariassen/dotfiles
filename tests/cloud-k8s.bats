@@ -124,9 +124,10 @@ users:
 }
 
 @test "apply: a failed install is a failure, not a silent pass" {
-  with_gcloud 'exit 1'
+  with_gcloud 'echo "no route to host" >&2; exit 1'
   hook apply DOT_DRY_RUN=0
   [ "$status" -eq 1 ]
+  [[ $output == *'no route to host'* ]]
   [[ $output == *'could not install gke-gcloud-auth-plugin'* ]]
 }
 

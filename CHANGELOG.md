@@ -24,6 +24,24 @@ All notable changes to this repo. The format follows
 - `claude-code`: the Concise output style takes effect, and a session's first
   push from a new Mac no longer stops on GitHub's unknown host key.
 - `docs/new-mac.md` covers what to save outside git, and a config put back.
+- `apps`: `dot apply` no longer stops until somebody answers macOS's dialog about
+  opening Raycast or Stats.
+- `claude-code` and `ios`: Claude Code plugins install during `install.sh`, where
+  the CLI used to crash on the terminal it was handed.
+- `macos-defaults`: `dot apply` says when macOS is asking which app opens a file
+  type, and no longer reports `.go` and `.rs` as failed on a new Mac.
+- `dev-cli`: a runtime whose install was cut short is installed again, and a
+  project's own `mise.toml` no longer joins in.
+- `git-guard` still denies when Claude Code starts it under macOS's bash 3.2.
+- `uninstall.sh` stops when brew cannot list the casks, and removes only the
+  checkout it is in.
+- An error inside a module's group ends `dot apply`, where it could hang.
+- A double-click in the module picker marks a row and does not confirm.
+- `install.sh` warns below macOS 15, the oldest Homebrew still supports.
+- `make brew-audit` asks the real Homebrew again. Since 15 December it had asked
+  a test stub that approves everything, and its workflow could not go red.
+- `install-smoke` also installs every module but `ios` and `work-apps`, not only
+  `zsh`.
 
 ## [1.2.0] - 2026-12-30
 

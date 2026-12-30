@@ -353,3 +353,28 @@ real_uninstall() {
   [ "$status" -eq 0 ]
   [[ $output == *"1 of those is named by no Brewfile here -- it goes too"* ]]
 }
+
+@test "uninstall: casks brew cannot list stop the run before Homebrew" {
+  throwaway_checkout
+  printf '#!/bin/bash\n[[ $1 == list && $2 == --cask ]] && exit 1\nexit 0\n' >"$STUBS/brew"
+
+  run env -i PATH="$STUBS:/usr/bin:/bin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
+    DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" \
+    "$BASH" "$CHECKOUT/uninstall.sh" --dry-run
+  [ "$status" -eq 1 ]
+  [[ $output == *"brew could not list them"* ]]
+  [[ $output != *"none installed"* ]]
+  [[ $output == *"stopping before Homebrew"* ]]
+}
+
+@test "uninstall: removes the checkout it is in, whatever DOT_ROOT says" {
+  throwaway_checkout
+  mkdir -p "$DOT_TMP/other"
+
+  run env -i PATH="$STUBS:/usr/bin:/bin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
+    DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" DOT_ROOT="$DOT_TMP/other" \
+    "$BASH" "$CHECKOUT/uninstall.sh" --dry-run
+  [ "$status" -eq 0 ]
+  [[ $output == *"$CHECKOUT"* ]]
+  [[ $output != *"$DOT_TMP/other"* ]]
+}

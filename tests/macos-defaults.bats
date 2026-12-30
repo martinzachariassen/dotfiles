@@ -984,6 +984,29 @@ md_opens_in() { printf 'Some App\n/Applications/Some.app\n%s\n' "$1" >"$DUTI_STA
   [[ $output == *"did not move"* ]]
 }
 
+@test "handlers: a type macOS only asked about is said to wait, and is no failure" {
+  with_store
+  mkdir -p "$APPS/Visual Studio Code.app"
+  printf 'Xcode.app\n/Applications/Xcode.app\ncom.apple.dt.Xcode\n' >"$DUTI_STATE"
+
+  apply
+  [ "$status" -eq 0 ]
+  [[ $output == *"macOS asks about 16 file types"* ]]
+}
+
+@test "handlers: a type the app already holds when duti refuses it is no failure" {
+  with_store
+  mkdir -p "$APPS/Visual Studio Code.app"
+  # Held only from the first write on, as when macOS notices a new app.
+  printf '#!/bin/bash\nif [[ $1 == -s ]]; then touch "%s"; exit 2; fi\n[[ -e "%s" ]] && echo com.microsoft.VSCode\n' \
+    "$DOT_TMP/noticed" "$DOT_TMP/noticed" >"$BIN/duti"
+
+  apply
+  [ "$status" -eq 0 ]
+  [[ $output != *"did not move"* ]]
+  [[ $output != *"macOS asks"* ]]
+}
+
 @test "handlers: no row names Xcode" {
   run grep -i 'xcode' "$DOT_ROOT/modules/macos-defaults/data/handlers.tsv"
   [ "$status" -ne 0 ]

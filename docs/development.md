@@ -7,7 +7,8 @@ make check     # shellcheck, shfmt, bats
 That is the whole list, and the commands live in the
 `Makefile` and nowhere else, so a workflow cannot grow a second copy free to
 disagree with the first. Individually: `make lint`, `make fmt` (rewrites
-files), `make test`. `make check` runs those three side by side, and
+files), `make test`. `make check` runs lint, tests and `fmt-check`, which rewrites
+nothing, side by side, and
 `make test` runs one bats per test file, all at once and largest first, so the
 suite takes about as long as its slowest file. Every test has its own sandbox,
 which is what makes that safe.
@@ -58,11 +59,14 @@ reasoning is in
 both need the network and change verdict for reasons outside any one pull
 request, so neither may fail a PR about something else.
 
-- **`make brew-audit`** asks Homebrew whether the Brewfiles still resolve. It
-  runs weekly on GitHub and files an issue. Run it here before merging a change
-  to a Brewfile; nothing enforces that.
-- **`install-smoke`** runs `install.sh` for real on a fresh runner, weekly. It
-  runs it under `/bin/bash`, the 3.2 that `curl | bash` gets, as
+- **`make brew-audit`** asks Homebrew whether the Brewfiles still resolve, and
+  reads a third-party package from its tap's repo. A package it got no answer
+  about is a failure, never a pass. It runs weekly on GitHub and files an issue.
+  Run it here before merging a change to a Brewfile; nothing enforces that.
+- **`install-smoke`** runs `install.sh` for real on two fresh runners, weekly:
+  one with `zsh` alone, one with every module but `ios`, which needs its
+  simulators, and `work-apps`, which is gigabytes of Office. It
+  runs under `/bin/bash`, the 3.2 that `curl | bash` gets, as
   `tests/install.bats` also does with stubs. Never run its steps on your own Mac:
   they write to `$HOME`. For a change to the bootstrap, start it on the branch:
 
@@ -76,7 +80,8 @@ red without having tested anything. `gh run rerun <id>` tries again.
 
 `install-smoke` cannot cover steps 1 and 2 — a hosted runner already has the
 Command Line Tools and Homebrew, so both take their "already installed" branch.
-**Those two stay a hand test on a clean Mac.**
+**Those two stay a hand test on a clean Mac.** Nor can it sign in to anything,
+so those checks only warn there.
 
 ## The structural limits
 

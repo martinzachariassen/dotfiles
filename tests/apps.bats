@@ -20,7 +20,7 @@ doctor() {
 
 apply() {
   run env HOME="$HOME" DOT_ROOT="$DOT_ROOT" DOT_APPS_DIR="$APPS" DOT_OPEN_BIN="$OPEN" \
-    DOT_DRY_RUN="${DOT_DRY_RUN:-0}" "$BASH" "$APPLY"
+    DOT_OPEN_WAIT="${DOT_OPEN_WAIT:-10}" DOT_DRY_RUN="${DOT_DRY_RUN:-0}" "$BASH" "$APPLY"
 }
 
 stub_open() {
@@ -164,6 +164,18 @@ first_row() { rows | head -1; }
   [ "$status" -eq "$DOT_STATUS_WARN" ]
   [[ $output == *"did not open"* ]]
   [ "$(wc -l <"$DOT_TMP/open-calls")" -eq "$(rows | wc -l)" ]
+}
+
+@test "an open that waits for its dialog holds nothing up, and the next app is still tried" {
+  local app pid
+  printf '#!/bin/sh\necho $$ >>"%s"\nexec tail -f /dev/null\n' "$DOT_TMP/open-pids" >"$OPEN"
+  while IFS=$'\t' read -r app _; do installed "$app"; done < <(rows)
+
+  DOT_OPEN_WAIT=1 apply
+  while read -r pid; do kill "$pid"; done <"$DOT_TMP/open-pids"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'has not opened it yet' <<<"$output")" -eq "$(rows | wc -l)" ]
+  [ "$(wc -l <"$DOT_TMP/open-pids")" -eq "$(rows | wc -l)" ]
 }
 
 @test "apply writes nothing to \$HOME itself" {

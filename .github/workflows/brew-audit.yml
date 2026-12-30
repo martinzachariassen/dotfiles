@@ -28,6 +28,7 @@ jobs:
 
       - name: make brew-audit
         id: audit
+        shell: bash
         run: make brew-audit 2>&1 | tee "$RUNNER_TEMP/audit.log"
 
       - name: Open or update an issue

@@ -783,6 +783,8 @@ picker_args() {
   done
   [ "$(FZF_SELECT_COUNT=2 sh -c "$enter")" = accept ]
   [[ $(FZF_SELECT_COUNT=0 sh -c "$enter") == change-header* ]]
+  # fzf accepts on a double-click by default, past the refusal above.
+  [[ " ${PICKER_ARGS[*]} " == *"double-click:toggle"* ]]
 }
 
 @test "picker: the user's own fzf options do not reach it" {

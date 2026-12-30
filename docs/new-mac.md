@@ -78,11 +78,16 @@ Then open a new terminal window, so the shell picks up `~/.local/bin` and the
 
 With the `work-apps` module, stay near the keyboard: Office, Teams and Company
 Portal are installer packages, and macOS can ask for your password while they
-install. If the employer already put one of the apps on the Mac, the run ends
-with `cask <name> did not install`; hand that app to Homebrew with
-`brew install --cask --adopt <name>`, then run `dot apply` again.
+install. If the employer already put another version of one of the apps on the Mac, the
+run ends with `cask <name> did not install`; move that app out of
+`/Applications`, then run `dot apply` again.
 
 ## The manual steps
+
+It takes a while, and a Mac that goes to sleep stalls it: run `caffeinate -dims`
+in a second window. While it runs, macOS asks which app should open each file type VS Code takes
+over, up to 16 dialogs. Click *Use "Code"* in each; the run does not wait for
+them.
 
 The first `dot apply` installs every package and links every file, then ends
 with warnings: several things still do not work, because they need a
@@ -131,10 +136,10 @@ With a config you put back, copy `~/.config/zsh/local.zsh` and
    Signing Key; `dot doctor` warns until it has both. See
    [how-to](how-to.md#let-claude-code-commit-with-the-screen-locked).
 4. **Turn on "launch at login" for Raycast and Stats**, for the `apps`
-   module. `dot apply` opens both once, and the switch is in each one's own
-   setup window; Raycast also asks for its hotkey there. Until then Raycast
-   has no hotkey and Stats has no menu bar item after a restart. See
-   [what apply does](../modules/apps/README.md#what-apply-does).
+   module. `dot apply` opens both once; click **Open** if macOS asks. The
+   switch is in each one's own setup window; Raycast also asks for its hotkey
+   there. Until then Raycast has no hotkey and Stats has no menu bar item after
+   a restart. See [what apply does](../modules/apps/README.md#what-apply-does).
 5. **`colima start`**, for the `containers` module. Until the VM exists,
    `docker` has nothing to talk to. See
    [containers](../modules/containers/README.md).

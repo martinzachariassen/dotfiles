@@ -18,6 +18,7 @@ fi
 info 'gcloud components install gke-gcloud-auth-plugin'
 if [[ $DOT_DRY_RUN == 1 ]]; then exit 0; fi
 
-if ! "$gcloud" components install gke-gcloud-auth-plugin --quiet >/dev/null 2>&1; then
-  fail gke 'gcloud could not install gke-gcloud-auth-plugin -- run it yourself to see why: gcloud components install gke-gcloud-auth-plugin'
+if ! out=$("$gcloud" components install gke-gcloud-auth-plugin --quiet 2>&1); then
+  ui_quote <<<"$out"
+  fail gke 'gcloud could not install gke-gcloud-auth-plugin -- its output is above. Try: gcloud components install gke-gcloud-auth-plugin'
 fi

@@ -74,7 +74,7 @@ main() {
     exit 1
   }
 
-  MACOS_FLOOR=14
+  MACOS_FLOOR=15
   if macos=$(sw_vers -productVersion 2>/dev/null); then
     case "${macos%%.*}" in
       '' | *[!0-9]*) ;;
@@ -147,6 +147,8 @@ main() {
     # Killing the loop orphans its sleep, which would hold a piped run's stdout.
     while sudo -n true; do sleep 50; done >/dev/null 2>&1 &
     keepalive=$!
+    # Or bash 3.2 reports the kill below as if something had crashed.
+    disown "$keepalive"
     trap 'kill "$keepalive" 2>/dev/null || true' EXIT
 
     if ! NONINTERACTIVE=1 /bin/bash -c "$installer"; then

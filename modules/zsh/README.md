@@ -136,4 +136,5 @@ Mac, and then every `op run` aborts with "permissions are too broad".
 `dot remove zsh` disables the module and unlinks its files, and the packages
 stay installed. Removing one is `brew uninstall <name>`, see
 [configuration](../../docs/configuration.md#enabling-and-disabling). Your
-login shell stays zsh, now reading an empty `~/.config/zsh`.
+login shell stays zsh. `ZDOTDIR` was set by the linked `~/.zshenv`, so a new
+shell reads `~/.zshrc` again.

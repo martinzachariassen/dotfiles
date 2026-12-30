@@ -53,17 +53,31 @@ if [[ ! -d $screenshot_dir ]]; then
   if [[ $DOT_DRY_RUN != 1 ]]; then mkdir -p "$screenshot_dir"; fi
 fi
 
+handler_of() { "$duti" -x "${1#.}" 2>/dev/null | tail -n 1 | tr '[:upper:]' '[:lower:]'; }
+
+asking=0
 while IFS=$'\t' read -r bundle ext target app _; do
   if [[ -z $bundle || $bundle == '#'* ]]; then continue; fi
   if [[ ! -d $apps_dir/$app.app ]]; then continue; fi
-  current=$("$duti" -x "${ext#.}" 2>/dev/null | tail -n 1) || current=''
-  if [[ ${current,,} == "${bundle,,}" ]]; then continue; fi
+  current=$(handler_of "$ext") || current=''
+  if [[ $current == "${bundle,,}" ]]; then continue; fi
   info handler "$ext opens in $app"
   if [[ $DOT_DRY_RUN == 1 ]]; then continue; fi
-  if ! "$duti" -s "$bundle" "$target" all 2>/dev/null; then
+  status=0
+  "$duti" -s "$bundle" "$target" all 2>/dev/null || status=$?
+  # The type decides, not duti: it refuses one the app came to hold by being
+  # installed, and says yes to one macOS has only asked about.
+  current=$(handler_of "$ext") || current=''
+  if [[ $current == "${bundle,,}" ]]; then continue; fi
+  if ((status)); then
     fail handler "$ext did not move to $app -- is duti installed? Run: dot apply"
+  else
+    asking=$((asking + 1))
   fi
 done <"$handlers"
+if ((asking)); then
+  dim handler "macOS asks about $(ui_count "$asking" 'file type') -- answer each dialog with the new app"
+fi
 
 if ((${#pending[@]} == 0)); then
   if ((DOT_FAILURES == 0)); then ok defaults "$(ui_count "$total" key) already set"; fi

@@ -125,6 +125,7 @@ wizard_pick_modules() {
     --bind "load:${preselect}first" \
     --with-shell='sh -c' \
     --bind='enter:transform:if [ "$FZF_SELECT_COUNT" -gt 0 ]; then echo accept; else echo "change-header(Nothing is selected. TAB to toggle, Esc to abort.)"; fi' \
+    --bind='double-click:toggle' \
     --preview "'$BASH' -c 'source \"\$DOT_ROOT/lib/dot.sh\"; wizard_preview \"\$1\"' _ {1}" \
     --preview-window='right,50%,border-left' \
     --header=$'TAB to toggle, Enter to confirm\nEsc to abort, * = in the profile' \

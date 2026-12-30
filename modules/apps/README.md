@@ -58,7 +58,9 @@ at login". `apply.sh` does not set the login item itself:
   doctor could not read the result without the same permission.
 
 An app that was opened once is left alone, so a second `dot apply` opens
-nothing, and the module's line says `2 apps opened once`. On a dry run the
+nothing, and the module's line says `2 apps opened once`. macOS can ask whether
+to open an app downloaded from the internet, and `open` waits for the answer;
+the run waits ten seconds (`DOT_OPEN_WAIT`), says so and goes on. On a dry run the
 `→ open` lines print and nothing opens. Without anyone logged in at the screen,
 over SSH for instance, `open` cannot start an app; that is a warning naming
 the command, and the rest of the run carries on.

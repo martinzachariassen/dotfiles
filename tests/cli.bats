@@ -188,6 +188,19 @@ pull_apply() {
   grep -q Done "$DOT_STATE/logs/$DOT_RUN_ID-apply.log"
 }
 
+@test "apply: a die inside a group ends the run instead of hanging it" {
+  config_generate "A" "a@b.c" "git"
+  local root=$DOT_TMP/root
+  mkdir -p "$root"
+  cp -R "$DOT_ROOT/bin" "$DOT_ROOT/lib" "$DOT_ROOT/core" "$root/"
+  ln -s "$DOT_ROOT/modules" "$root/modules"
+  printf '\nmodule_apply() { die "boom in the group"; }\n' >>"$root/lib/modules.sh"
+
+  run perl -e 'alarm 30; exec @ARGV' "$root/bin/dot" apply
+  [ "$status" -eq 1 ]
+  [[ $output == *"boom in the group"* ]]
+}
+
 @test "apply: a dry run writes no log" {
   config_generate "A" "a@b.c" ""
 
@@ -474,6 +487,15 @@ touch "%s"
   EDITOR="$DOT_TMP/fake-editor" dot config
   [ "$status" -eq 0 ]
   [ "$output" = "EDITED[$DOT_CONFIG]" ]
+}
+
+@test "config: the editor does not inherit the run's id" {
+  config_generate "A" "a@b.c" ""
+  printf '#!/bin/sh\necho "id=${DOT_RUN_ID:-none}" >"%s"\n' "$DOT_TMP/editor-saw" >"$DOT_TMP/editor"
+  chmod +x "$DOT_TMP/editor"
+
+  EDITOR="$DOT_TMP/editor" run "$DOT_ROOT/bin/dot" config
+  [ "$(cat "$DOT_TMP/editor-saw")" = id=none ]
 }
 
 @test "config: a config left broken by the editor is reported when it closes" {

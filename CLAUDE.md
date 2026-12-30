@@ -65,11 +65,13 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - **A baked-in path to a binary is an input with that path as its default**
   (`DOT_BREW_BIN`, `DOT_TAPLO_BIN`, `DOT_SSH_ADD`, `DOT_CURL_BIN`). Without
   one, the branch a test needs is the one the machine never takes.
-- **Bash 5 in five places that must agree:**
+- **Bash 5 in seven places that must agree:**
   - `install.sh` installs it;
   - `core/Brewfile` keeps it managed;
   - `bin/dot` and `uninstall.sh` re-exec into it;
-  - `lib/dot.sh` refuses anything below 5.
+  - `lib/dot.sh` refuses anything below 5;
+  - Claude Code starts `git-guard.sh` and `statusline.sh` itself, so both
+    re-exec into it when there is one.
 - **`install.sh` shares nothing.** Plain `echo`, no library: it runs before the
   clone exists.
 - **No secret value enters the repo.** API keys are `op://` references in

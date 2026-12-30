@@ -466,7 +466,7 @@ setup() {
   [ "$line" = mine ]
 }
 
-@test "bundle: a missing cask points at the one flag that fixes it" {
+@test "bundle: a missing cask says what to do about an app that is in the way" {
   printf 'cask "docker"\n' >"$DOT_TMP/Brewfile"
   brew_load() { return 0; }
   brew() { return 1; }
@@ -477,7 +477,7 @@ setup() {
 
   run brew_bundle "$DOT_TMP/Brewfile" demo
   [ "$status" -eq 1 ]
-  [[ $output == *"--adopt"* ]]
+  [[ $output == *"already in /Applications"* ]]
 }
 
 @test "bundle: a formula-only failure does not offer the cask advice" {
@@ -490,7 +490,7 @@ setup() {
   }
 
   run brew_bundle "$DOT_TMP/Brewfile" demo
-  [[ $output != *"--adopt"* ]]
+  [[ $output != *"already in /Applications"* ]]
 }
 
 @test "bundle: brew that cannot say what is missing says so, not nothing" {

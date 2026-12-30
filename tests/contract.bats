@@ -81,6 +81,14 @@ shadow_machine() {
   done < <(modules_all)
 }
 
+# A hook that died on its first line would leave $HOME alone too.
+ran_whole() {
+  if ((status > DOT_STATUS_WARN)) || [[ $output == *'(exit '* ]]; then
+    printf '%s crashed (exit %s):\n%s\n' "$1" "$status" "$output"
+    return 1
+  fi
+}
+
 @test "no doctor.sh changes anything in \$HOME" {
   shadow_machine
   local name before after
@@ -89,6 +97,7 @@ shadow_machine() {
     [ -f "$DOT_ROOT/modules/$name/doctor.sh" ] || continue
     run env DOT_MODULE="$name" DOT_MODULE_DIR="$DOT_ROOT/modules/$name" \
       bash "$DOT_ROOT/modules/$name/doctor.sh"
+    ran_whole "$name/doctor.sh"
   done < <(modules_all)
   after=$(home_snapshot)
 
@@ -100,8 +109,9 @@ shadow_machine() {
 }
 
 @test "every profile refers only to modules that exist" {
-  local profile name
+  local profile name seen=0
   while IFS= read -r profile; do
+    seen=$((seen + 1))
     while IFS= read -r name; do
       module_exists "$name" || {
         echo "profile '$profile' lists unknown module '$name'"
@@ -109,6 +119,7 @@ shadow_machine() {
       }
     done < <(toml_list "$DOT_ROOT/profiles.toml" "profiles[\"$profile\"]")
   done < <(toml_list "$DOT_ROOT/profiles.toml" 'profiles.keys()')
+  [ "$seen" -gt 0 ]
 }
 
 @test "every script with a shebang is executable" {
@@ -206,6 +217,7 @@ shadow_machine() {
     [ -f "$DOT_ROOT/modules/$name/remove.sh" ] || continue
     run env DOT_DRY_RUN=1 DOT_MODULE="$name" DOT_MODULE_DIR="$DOT_ROOT/modules/$name" \
       bash "$DOT_ROOT/modules/$name/remove.sh"
+    ran_whole "$name/remove.sh"
   done < <(modules_all)
   after=$(home_snapshot)
 
@@ -519,7 +531,8 @@ op_env_bad_lines() {
 }
 
 @test "bash 5: every place that guards it is named by all the others" {
-  local -a places=(install.sh uninstall.sh bin/dot lib/dot.sh core/Brewfile)
+  local -a places=(install.sh uninstall.sh bin/dot lib/dot.sh core/Brewfile
+    modules/claude-code/home/.claude/hooks/git-guard.sh modules/claude-code/home/.claude/statusline.sh)
   local f found
 
   for f in "${places[@]}"; do
@@ -538,7 +551,7 @@ op_env_bad_lines() {
     "$DOT_ROOT"/lib "$DOT_ROOT"/core "$DOT_ROOT"/modules 2>/dev/null |
     while IFS= read -r f; do
       case ${f#"$DOT_ROOT"/} in
-        install.sh | uninstall.sh | bin/dot | lib/dot.sh) ;;
+        install.sh | uninstall.sh | bin/dot | lib/dot.sh | */hooks/git-guard.sh | */statusline.sh) ;;
         *) echo "${f#"$DOT_ROOT"/}" ;;
       esac
     done || true)
@@ -548,8 +561,8 @@ op_env_bad_lines() {
     return 1
   }
 
-  grep -q 'Bash 5 in five places' "$DOT_ROOT/CLAUDE.md" || {
-    echo "root CLAUDE.md does not say five places; ${#places[@]} guard it"
+  grep -q 'Bash 5 in seven places' "$DOT_ROOT/CLAUDE.md" || {
+    echo "root CLAUDE.md does not say seven places; ${#places[@]} guard it"
     return 1
   }
 }
@@ -629,6 +642,7 @@ op_env_bad_lines() {
     [ -f "$DOT_ROOT/modules/$name/apply.sh" ] || continue
     run env DOT_DRY_RUN=1 DOT_MODULE="$name" DOT_MODULE_DIR="$DOT_ROOT/modules/$name" \
       bash "$DOT_ROOT/modules/$name/apply.sh"
+    ran_whole "$name/apply.sh"
   done < <(modules_all)
   run env DOT_DRY_RUN=1 bash "$DOT_ROOT/core/apply.sh"
   after=$(home_snapshot)

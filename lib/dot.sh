@@ -73,6 +73,12 @@ __dot_on_exit() {
   # Drained here so `die` is covered too, or the transcript loses its last lines.
   if [[ -n ${__DOT_TEE_PID:-} ]]; then
     exec 1>&3 2>&4
+    # A die inside an apply group: bash still holds the stdout it saved for the
+    # group's redirect, and sed would wait for that copy forever.
+    if [[ -n ${__DOT_GROUP_FIFO:-} ]]; then
+      local fd
+      for fd in {10..19}; do eval "exec $fd>&-"; done
+    fi
     wait "$__DOT_TEE_PID" 2>/dev/null || true
   fi
 
