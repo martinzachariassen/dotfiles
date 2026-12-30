@@ -84,6 +84,10 @@ with `cask <name> did not install`; hand that app to Homebrew with
 
 ## The manual steps
 
+While it runs, macOS asks which app should open each file type VS Code takes
+over, up to 16 dialogs. Click *Use "Code"* in each; the run does not wait for
+them.
+
 The first `dot apply` installs every package and links every file, then ends
 with warnings: several things still do not work, because they need a
 password, a click or an Apple ID. With the `ios` module it also ends with a

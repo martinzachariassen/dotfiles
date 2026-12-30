@@ -28,6 +28,8 @@ All notable changes to this repo. The format follows
   opening Raycast or Stats.
 - `claude-code` and `ios`: Claude Code plugins install during `install.sh`, where
   the CLI used to crash on the terminal it was handed.
+- `macos-defaults`: `dot apply` says when macOS is asking which app opens a file
+  type, and no longer reports `.go` and `.rs` as failed on a new Mac.
 - `make brew-audit` asks the real Homebrew again. Since 15 December it had asked
   a test stub that approves everything, and its workflow could not go red.
 - `install-smoke` also installs every module but `ios` and `work-apps`, not only

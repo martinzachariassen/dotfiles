@@ -1317,6 +1317,14 @@ Another app took the file type. `dot apply` sets it back, and installs
 [file handlers](../modules/macos-defaults/README.md#file-handlers).
 
 ```
+  handler      macOS asks about <n> file types -- answer each dialog with the new app
+```
+
+From `dot apply`: macOS shows one dialog per type and changes nothing until it
+is answered. Click *Use "Code"* in each. If they are gone, `dot apply` asks
+again.
+
+```
 ▲ filevault    off -- the disk is readable by anyone holding the machine
   System Settings > Privacy & Security > FileVault
 ▲ firewall     off -- every listening port on this Mac is reachable

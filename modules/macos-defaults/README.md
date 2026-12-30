@@ -84,6 +84,12 @@ sets it with [`duti`](https://github.com/moretension/duti) (`duti -s <bundle>
 type, and says so first. The target is the type's UTI, because `duti -s` with a bare extension exits 0 and changes nothing on this macOS; it is the extension only for `.go` and `.rs`, which have no UTI. `.env` has neither, so it cannot be set. Nothing is written when it already matches, and a row
 for an app that is not installed is skipped.
 
+**macOS asks about each type another app holds**, one dialog per type, and
+changes nothing until it is answered: *Use "Code"*. No program can answer for
+you, so `apply.sh` says how many wait and goes on, and `doctor.sh` warns until
+they are answered. `apply.sh` judges a write by who holds the type afterwards,
+not by `duti`'s exit status.
+
 **Xcode is never a default handler, for any type.** It stays an app you open
 on purpose. `tests/macos-defaults.bats` fails if a row names it.
 
