@@ -744,7 +744,7 @@ ui_count() {
 }
 
 ui_verdict() {
-  local good=$1 unit=${2:-group} line=''
+  local good=$1 unit=${2:-group} line='' more=$((DOT_FAILURES + DOT_WARNINGS - ${#DOT_PROBLEMS[@]}))
 
   if ((DOT_FAILURES > 0)); then
     line=$(ui_count "$DOT_FAILURES" problem)
@@ -768,6 +768,9 @@ ui_verdict() {
   fi
 
   ui_problems
+  if ((${#DOT_PROBLEMS[@]} > 0 && more > 0)); then
+    dim "$more of them came up earlier in the run, and are shown there"
+  fi
   if ((DOT_GROUPS_CLEAN > 0)); then
     ok "$(ui_count "$DOT_GROUPS_CLEAN" "$unit") clean"
   fi

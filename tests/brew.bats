@@ -822,3 +822,122 @@ installed() {
   [ "$DOT_FAILURES" -eq 0 ]
   [ "$DOT_WARNINGS" -eq 1 ]
 }
+
+flaky_brew() {
+  local fails=$1 text=$2
+  printf 'cask "widget"\n' >"$DOT_TMP/Brewfile"
+  printf '%s\n' "$text" >"$DOT_TMP/brew-error"
+  : >"$DOT_TMP/bundles"
+  export FLAKY=$fails
+  brew_load() { return 0; }
+  brew() {
+    if [[ $2 == check ]]; then
+      (($(wc -l <"$DOT_TMP/bundles") > FLAKY)) && return 0
+      printf 'Cask widget needs to be installed.\n'
+      return 1
+    fi
+    printf '%s\n' "${HOMEBREW_CURLRC:-}" >>"$DOT_TMP/bundles"
+    printf 'Installing widget\n'
+    (($(wc -l <"$DOT_TMP/bundles") > FLAKY)) && return 0
+    cat "$DOT_TMP/brew-error"
+    printf 'Installing widget has failed!\n'
+    return 1
+  }
+  mkdir -p "$DOT_TMP/net"
+  printf '#!/bin/sh\necho slept >>"%s/slept"\n' "$DOT_TMP" >"$DOT_TMP/net/sleep"
+  printf '#!/bin/sh\necho probe >>"%s/probes"\n[ "$(grep -c . "%s/probes")" -gt "${PROBES_DOWN:-0}" ]\n' \
+    "$DOT_TMP" "$DOT_TMP" >"$DOT_TMP/net/curl"
+  chmod +x "$DOT_TMP/net/sleep" "$DOT_TMP/net/curl"
+  export DOT_CURL_BIN="$DOT_TMP/net/curl" PATH="$DOT_TMP/net:$PATH"
+}
+
+bundles() { grep -c '' "$DOT_TMP/bundles"; }
+
+@test "network: a download that failed once is tried again, and nothing counts as failed" {
+  flaky_brew 1 'Error: widget: Download failed for widget.'
+
+  brew_bundle "$DOT_TMP/Brewfile" demo >"$DOT_TMP/out" 2>&1
+  output=$(cat "$DOT_TMP/out")
+  [ "$DOT_FAILURES" -eq 0 ]
+  [ "$(bundles)" -eq 2 ]
+  says installed 'cask widget'
+  [[ $output != *"did not install"* ]]
+}
+
+@test "network: a run waits for the connection before it tries again" {
+  export PROBES_DOWN=3
+  flaky_brew 1 'curl: (6) Could not resolve host: example.com'
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 0 ]
+  [ "$(grep -c . "$DOT_TMP/slept")" -eq 3 ]
+  [[ $output == *"waiting about 10 minutes"* ]]
+  [[ $output == *"connected again"* ]]
+}
+
+@test "network: a connection that never returns ends the wait, and the failure is said once" {
+  export PROBES_DOWN=9999
+  flaky_brew 9 'curl: (28) Operation too slow'
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 1 ]
+  [ "$(bundles)" -eq 1 ]
+  [ "$(grep -c 'did not install' <<<"$output")" -eq 1 ]
+  [[ $output == *"gave up waiting"* ]]
+  [[ $output != *"already in /Applications"* ]]
+}
+
+@test "network: three tries are the most, and the failure is counted once" {
+  flaky_brew 9 'curl: (56) Recv failure'
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 1 ]
+  [ "$(bundles)" -eq 3 ]
+  [ "$(grep -c 'did not install' <<<"$output")" -eq 1 ]
+}
+
+@test "network: a failure that is not the network's is not tried again" {
+  local text
+  for text in 'Error: widget: Download failed: https://x
+curl: (22) The requested URL returned error: 404' \
+    'Error: widget: Download failed: SHA-256 mismatch' \
+    'Error: It seems there is already an App at /Applications/Widget.app.'; do
+    flaky_brew 9 "$text"
+    run brew_bundle "$DOT_TMP/Brewfile" demo
+    [ "$status" -eq 1 ]
+    [ "$(bundles)" -eq 1 ]
+  done
+}
+
+@test "network: another brew's lock is named, and not tried again" {
+  flaky_brew 9 'Error: A `brew install` process has already locked x.incomplete.
+Error: widget: Download failed for widget.'
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 1 ]
+  [ "$(bundles)" -eq 1 ]
+  [[ $output == *"another brew holds the download"* ]]
+  [[ $output != *"already in /Applications"* ]]
+}
+
+@test "network: brew gets a stall limit, unless the user has a curlrc of their own" {
+  unset HOMEBREW_CURLRC
+  flaky_brew 0 ''
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$(cat "$DOT_TMP/bundles")" = "$DOT_ROOT/core/data/curlrc" ]
+  grep -q '^speed-time' "$DOT_ROOT/core/data/curlrc"
+
+  flaky_brew 0 ''
+  HOMEBREW_CURLRC=/mine run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$(cat "$DOT_TMP/bundles")" = /mine ]
+}
+
+@test "partial download: a file gone before it is read says nothing" {
+  mkdir -p "$DOT_TMP/dl"
+  : >"$DOT_TMP/dl/gone.incomplete"
+  stat() { rm -f "$DOT_TMP/dl/gone.incomplete"; command stat "$@"; }
+
+  run __brew_partial "$DOT_TMP/dl" 0
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}

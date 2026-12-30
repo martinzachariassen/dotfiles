@@ -167,4 +167,4 @@ Inputs a run reads from the environment, and the state it hands to hooks.
 | `DOT_UI_INDENT` | the current indent, exported so a hook's lines nest under its group |
 | `DOT_FAILURES`, `DOT_WARNINGS` | the [tallies](#tally) |
 | `DOT_STATUS_WARN` | `3`, the exit status of a hook that only warned |
-| `DOT_BREW_BIN`, `DOT_TAPLO_BIN`, `DOT_CURL_BIN`, `DOT_SSH_ADD`, `DOT_APPS_DIR`, `DOT_CLAUDE_KEYCHAIN`, ... | a binary, directory, file or name the machine supplies, made an input so a test can reach the branch the machine never takes ([`CLAUDE.md`](../CLAUDE.md#invariants)) |
+| `DOT_BREW_BIN`, `DOT_TAPLO_BIN`, `DOT_CURL_BIN`, `DOT_LOCKF_BIN`, `DOT_SSH_ADD`, `DOT_APPS_DIR`, `DOT_CLAUDE_KEYCHAIN`, ... | a binary, directory, file or name the machine supplies, made an input so a test can reach the branch the machine never takes ([`CLAUDE.md`](../CLAUDE.md#invariants)) |

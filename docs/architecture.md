@@ -262,6 +262,20 @@ rather than rewrite a file they can no longer claim to understand.
 Hand-editing is a supported workflow; being reformatted behind your back is
 not.
 
+## When the network goes away
+
+curl has no stall limit of its own under Homebrew, so a transfer that lost its
+network would hang for good. `brew bundle` therefore runs with
+`core/data/curlrc`, which cuts off a transfer after 30 seconds near zero.
+`brew_bundle` then reads what brew said: a network failure is waited out and
+the same Brewfile run again, three tries in all. A held lock, a bad checksum,
+a 404 and everything else fail at once, since trying again would not help.
+
+Only one `apply`, `add` or `remove` runs at a time. The lock is `lockf` on an
+open `$HOME`, so nothing is written and nothing goes stale. Ctrl-C does not
+reach brew by itself, since bash starts it with that signal ignored, so the
+EXIT trap stops brew and every process below it.
+
 ## Dry runs
 
 `--dry-run` is not a hand-written summary: it is the real code path with every
@@ -427,6 +441,10 @@ A record is recognised wherever it starts on a line: a hook whose last
 `printf` had no newline would otherwise glue the `foldshut` record to its
 text, and the group would show green over a failure. `__ui_lines` splits such a
 line before a record and keeps a last line that has no newline.
+
+The verdict counts what went wrong during the whole run, and lists what the
+checks found at the end. When the two differ, a line under the list says how
+many came up earlier.
 
 The verdict's "in X of Y modules" is earned the same way: it is appended only
 when the grouped findings account for every counted one. Orphan links, the

@@ -665,3 +665,11 @@ hook() {
     ui_changes \$__T"
   [[ $(tail -n 1 <<<"$output") == $'2\t1 cask - 1 plugin' ]]
 }
+
+@test "the verdict says where the problems it does not list were shown" {
+  DOT_FAILURES=3 DOT_GROUPS_TOTAL=1
+  DOT_PROBLEMS=("fail${__UI_FS}ios${__UI_FS}runtimes: none")
+  run ui_verdict '' module
+  says '3' problems
+  [[ $output == *"2 of them came up earlier in the run"* ]]
+}

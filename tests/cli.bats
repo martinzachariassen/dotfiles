@@ -1211,3 +1211,76 @@ repo_copy() {
   run env PATH="$HOME/.local/bin:$PATH" "$DOT_ROOT/bin/dot" apply
   [[ $output != *"open a new terminal"* ]]
 }
+
+@test "apply: a second run refuses while one is going, and writes no log" {
+  config_generate "A" "a@b.c" ""
+  exec {held}<"$HOME"
+  /usr/bin/lockf -s -t 0 "$held"
+
+  dot apply
+  [ "$status" -eq 1 ]
+  [[ $output == *"Another dot run is still working"* ]]
+  [ ! -d "$DOT_STATE/logs" ]
+
+  dot apply --dry-run
+  [ "$status" -eq 0 ]
+  exec {held}<&-
+}
+
+@test "apply: a lock that cannot be tried is said, and the run goes on" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+  DOT_LOCKF_BIN="$DOT_TMP/no-lockf" dot apply
+  [[ $output == *"could not be taken"* ]]
+  [[ $output == *"Done"* ]]
+}
+
+interrupted_apply() {
+  mkdir -p "$DOT_TMP/stub"
+  cat >"$DOT_TMP/stub/brew" <<'STUB'
+#!/usr/bin/env bash
+if [[ $1 == bundle && $2 == "$STOP_AT" ]]; then
+  if [[ $2 == --file ]]; then
+    echo 'Installing jq'
+    sleep 300 &
+    echo $! >"$DOT_TMP/child"
+  fi
+  kill -"$STOP_WITH" "$(cat "$DOT_TMP/driver")"
+  wait
+fi
+STUB
+  chmod +x "$DOT_TMP/stub/brew"
+  export STOP_WITH=$1 STOP_AT=$2
+  run env PATH="$DOT_TMP/stub:$PATH" perl -e 'alarm 30; exec @ARGV' \
+    bash -c 'echo $$ >"$DOT_TMP/driver"; exec "$DOT_ROOT/bin/dot" apply'
+}
+
+child_is_gone() {
+  local i
+  for ((i = 0; i < 2000; i++)); do
+    kill -0 "$(cat "$DOT_TMP/child")" 2>/dev/null || return 0
+  done
+  return 1
+}
+
+@test "apply: an interrupted run says so, stops brew and never calls the group done" {
+  local signal
+  config_generate "A" "a@b.c" ""
+  for signal in INT TERM; do
+    interrupted_apply "$signal" --file
+    [ "$status" -eq 1 ]
+    [ "$(grep -c 'interrupted -- nothing is rolled back' <<<"$output")" -eq 1 ]
+    [[ $output == *"1 problem"* ]]
+    [[ ! $output =~ (✓|\+)\ done ]]
+    child_is_gone
+    grep -q 'interrupted --' "$DOT_STATE/logs/$DOT_RUN_ID-apply.log"
+  done
+}
+
+@test "apply: an interrupt during the checks is said too" {
+  config_generate "A" "a@b.c" ""
+  interrupted_apply INT check
+  [ "$status" -eq 1 ]
+  [[ $output == *"Checking"* ]]
+  [[ $output == *"interrupted -- nothing is rolled back"* ]]
+}

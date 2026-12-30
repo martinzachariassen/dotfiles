@@ -19,11 +19,43 @@ __DOT_EXIT_WARN=0
 
 __DOT_LOG=''
 
+# A lock on an open directory: no file to go stale, and a brew that outlived its
+# run still holds it.
+__run_lock() {
+  local status=0 fd
+  { exec {fd}<"$HOME"; } 2>/dev/null || return 0
+  "${DOT_LOCKF_BIN:-/usr/bin/lockf}" -s -t 0 "$fd" 2>/dev/null || status=$?
+  case $status in
+    0) ;;
+    75)
+      die 'Another dot run is still working on this Mac -- nothing was changed' \
+        next 'let it finish, or press Ctrl-C in its window' \
+        'find it' "pgrep -fl 'bin/dot|brew'"
+      ;;
+    *) dim lock 'could not be taken -- make sure no other dot run is going' ;;
+  esac
+}
+
+__DOT_STOPPED=0
+
+# A check group's output goes to a file, so the message waits for the group to end.
+__run_interrupted() {
+  __DOT_STOPPED=1
+  if [[ -z $__checks_sink ]]; then __run_stop; fi
+}
+
+__run_stop() {
+  trap '' INT TERM
+  fail 'interrupted -- nothing is rolled back; run the same command again to carry on'
+  exit 1
+}
+
 __transcript_start() {
   local verb=$1 old
   if [[ $DOT_DRY_RUN == 1 ]]; then
     return 0
   fi
+  __run_lock
 
   __DOT_LOG="$DOT_STATE/logs/$DOT_RUN_ID-$verb.log"
   # A byte, not a touch: a full disk still makes an empty file, and then sed
@@ -286,6 +318,7 @@ __RUN_BEGAN=0
 __run_start() {
   local title=$1 mode='' tone=''
   __RUN_BEGAN=$(ui_now)
+  trap __run_interrupted INT TERM
   __UI_TALLY=$(mktemp "${TMPDIR:-/tmp}/dot-changes.XXXXXX" 2>/dev/null) ||
     die 'No temporary file can be made' TMPDIR "${TMPDIR:-/tmp}"
   if [[ $DOT_DRY_RUN == 1 ]]; then
@@ -557,6 +590,7 @@ __check_group() {
   "$@" >"$__checks_sink" 2>&1 || status=$?
   if ((status)); then fail "$name: checks stopped (exit $status)" 2>>"$__checks_sink"; fi
   unset DOT_UI_RECORDS
+  if ((__DOT_STOPPED)); then __run_stop; fi
   ui_group "$name" "$note" "$__checks_sink"
 }
 

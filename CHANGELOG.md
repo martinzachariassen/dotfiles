@@ -15,6 +15,11 @@ All notable changes to this repo. The format follows
 
 ### Fixed
 
+- A lost network no longer hangs `dot apply`. A stalled download is cut off,
+  the run waits for the connection and tries again.
+- Ctrl-C says the run was interrupted, and stops the brew it started. A second
+  run refuses while one is still going.
+- The verdict says when some of the problems it counts came up earlier.
 - A package that failed under Homebrew 7 is no longer shown as installed. A
   package gets its `installed` line only once brew has exited.
 - `dot doctor` checks every enabled module in the terminal that ran

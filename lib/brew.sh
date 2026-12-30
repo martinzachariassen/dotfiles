@@ -60,11 +60,24 @@ brew_bundle() {
     return 0
   fi
 
-  __brew_follow "$file" "$named" && return 0
+  local missing kind name link status=0 try=1 offline locked reason
+  local -a broke
+  while true; do
+    offline=0 locked=0 broke=()
+    __brew_follow "$file" "$named" && return 0
+    if ((locked || ! offline || try == __BREW_TRIES)) || ! __brew_wait_online; then break; fi
+    try=$((try + 1))
+    say network "a download failed -- trying again ($try of $__BREW_TRIES)"
+  done
 
+  for name in ${broke[@]+"${broke[@]}"}; do
+    reason=${name#*$'\t'}
+    name=${name%%$'\t'*}
+    fail packages "$(__brew_kind "$file" "$name") $name did not install"
+    if [[ -n $reason ]]; then __ui_quoted "$reason"; fi
+  done
   fail packages "brew bundle failed for $label"
 
-  local missing kind name link status=0
   missing=$(brew_missing "$file") || status=$?
   case $status in
     1)
@@ -75,13 +88,77 @@ brew_bundle() {
           *) dim 'still missing' "$kind $name" ;;
         esac
       done <<<"$missing"
-      if grep -q '^Cask ' <<<"$missing"; then
+      if ((offline == 0 && locked == 0)) && grep -q '^Cask ' <<<"$missing"; then
         dim 'a cask whose app is already in /Applications: move the app out, then run: dot apply'
       fi
       ;;
     2) dim 'brew could not say what is missing -- see its output above' ;;
   esac
+  if ((locked)); then
+    dim 'another brew holds the download -- let it finish, then run the same command again'
+  elif ((offline)); then
+    dim 'the network failed -- run the same command again once it is back'
+  fi
   return 1
+}
+
+__BREW_TRIES=3
+__BREW_NET_PROBES=120
+
+__brew_online() {
+  "${DOT_CURL_BIN:-curl}" -fsI -o /dev/null --max-time 5 https://formulae.brew.sh/ 2>/dev/null
+}
+
+# Counted in probes, not by the clock, so a test that shadows sleep ends at once.
+__brew_wait_online() {
+  local n
+  __brew_online && return 0
+  say network 'no connection -- waiting about 10 minutes for it to come back'
+  for ((n = 1; n < __BREW_NET_PROBES; n++)); do
+    sleep 5
+    if __brew_online; then
+      say network 'connected again'
+      return 0
+    fi
+    if ((n % 12 == 0)); then say network 'still no connection -- waiting'; fi
+  done
+  say network 'no connection -- gave up waiting'
+  return 1
+}
+
+# Reads what brew said into the caller's `offline` and `locked`.
+__brew_diagnose() {
+  local said=$1
+  local net='curl: \((5|6|7|18|28|35|52|55|56)\)|Could not resolve host|Failed to connect to'
+  if [[ $said == *'has already locked'* ]]; then
+    locked=1
+  elif [[ $said =~ $net ]]; then
+    offline=1
+  elif [[ $said =~ 'Download failed'|'Failed to download' && ! $said =~ 'curl: ('|mismatch ]]; then
+    offline=1
+  fi
+}
+
+__BREW_PID=''
+
+# Ctrl-C does not reach brew: bash starts a process substitution with SIGINT
+# ignored, and curl sits in a process group of its own.
+__brew_stop() {
+  local root=$__BREW_PID
+  local -a pids
+  __BREW_PID=''
+  [[ -n $root ]] || return 0
+  mapfile -t pids < <(ps -axo pid=,ppid= | awk -v root="$root" '
+    { kids[$2] = kids[$2] " " $1 }
+    END {
+      n = split(root, todo)
+      for (i = 1; i <= n; i++) {
+        print todo[i]
+        m = split(kids[todo[i]], more)
+        for (j = 1; j <= m; j++) todo[++n] = more[j]
+      }
+    }')
+  kill -TERM "${pids[@]}" 2>/dev/null || true
 }
 
 __brew_kind() {
@@ -110,15 +187,16 @@ __brew_cask_size() {
 
 # The newest download brew has open since `since` (epoch seconds), or nothing.
 __brew_partial() {
-  local dir=$1 since=$2 f m best='' newest=0
+  local dir=$1 since=$2 f m size best='' newest=0
   for f in "$dir"/*.incomplete; do
     [[ -f $f ]] || continue
-    m=$(stat -f '%m' "$f") || continue
+    # One call: brew renames the file the moment its download ends.
+    read -r m size < <(stat -f '%m %z' "$f" 2>/dev/null) || continue
     if ((m >= since && m >= newest)); then
-      best=$f newest=$m
+      best=$size newest=$m
     fi
   done
-  if [[ -n $best ]]; then stat -f '%z' "$best"; fi
+  if [[ -n $best ]]; then printf '%s\n' "$best"; fi
 }
 
 # brew announces a whole batch before it installs any of it, so nothing is
@@ -150,7 +228,7 @@ __brew_follow() {
   local file=$1 named=$2 fd pid status=0 line chunk got
   local pkg='' kind='' since=0 began=0 total=0 bytes=0 first=0 first_at=0 rate tick=0
   local using=0 installed=0 idle=0 beat=$__UI_BEAT wait_s cache='' live=0
-  local failed='' name
+  local failed='' name said=''
   local -a announced=()
 
   if ((__UI_LIVE)) && [[ -n ${DOT_UI_RECORDS:-} ]]; then
@@ -160,8 +238,10 @@ __brew_follow() {
   wait_s=$beat
   ((live == 0)) || wait_s=0.25
 
-  exec {fd}< <(brew bundle --file "$file" --no-upgrade 2>&1)
+  exec {fd}< <(HOMEBREW_CURLRC=${HOMEBREW_CURLRC:-$DOT_ROOT/core/data/curlrc} \
+    brew bundle --file "$file" --no-upgrade 2>&1)
   pid=$!
+  __BREW_PID=$pid
   line=''
   while true; do
     chunk=''
@@ -191,6 +271,7 @@ __brew_follow() {
     fi
     idle=0
     if ((status != 0)) && [[ -z $line ]]; then break; fi
+    said+=$line$'\n'
 
     case $line in
       'Using '*) using=$((using + 1)) ;;
@@ -201,9 +282,14 @@ __brew_follow() {
         name=${name%%[ :]*}
         if ! grep -qxF "$name" <<<"$failed"; then
           failed+=$name$'\n'
-          fail packages "$(__brew_kind "$file" "$name") $name did not install"
+          if [[ $line == 'Failed to install '* ]]; then
+            broke+=("$name"$'\t'"${line#*: }")
+          else
+            broke+=("$name"$'\t')
+          fi
+        elif [[ $line == 'Failed to install '* ]]; then
+          __ui_quoted "${line#*: }"
         fi
-        if [[ $line == 'Failed to install '* ]]; then __ui_quoted "${line#*: }"; fi
         # The out-of-band form can name another package, or this one by its full tap name.
         if [[ $line != 'Failed to install '* || ${name##*/} == "${pkg##*/}" ]]; then pkg=''; fi
         ;;
@@ -236,6 +322,8 @@ __brew_follow() {
   exec {fd}<&-
   status=0
   wait "$pid" || status=$?
+  __BREW_PID=''
+  if ((status)); then __brew_diagnose "$said"; fi
   __brew_settle "$file" "$status"
   ((status == 0)) || return 1
 

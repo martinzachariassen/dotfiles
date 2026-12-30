@@ -70,6 +70,8 @@ fi
 __dot_on_exit() {
   local status=$?
 
+  __brew_stop
+
   # Drained here so `die` is covered too, or the transcript loses its last lines.
   if [[ -n ${__DOT_TEE_PID:-} ]]; then
     exec 1>&3 2>&4
