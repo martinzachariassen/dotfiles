@@ -68,7 +68,10 @@ repo to `~/Developer/personal/dotfiles`.
 machine should have and writes your answer to `~/.config/dotfiles/config.toml`.
 From then on, `dot apply` applies it.
 
-**3. Check the result.** `dot doctor` should end with *Everything looks right.*
+**3. Finish by hand.** Open a new terminal, then follow
+[the manual steps](docs/new-mac.md#the-manual-steps): sign-ins and switches no
+script can take for you, which the first run lists as warnings. After them,
+`dot doctor` should end with *Everything looks right.*
 
 ## What it does
 
