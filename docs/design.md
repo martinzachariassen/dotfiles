@@ -37,6 +37,7 @@ is the reasoning behind them.
 **Working on it**
 [Why is CLAUDE.md the rulebook?](#why-is-claudemd-the-rulebook) ·
 [Why must scripts be ASCII, and docs not?](#why-must-scripts-be-ascii-and-docs-not) ·
+[Why do pull request checks run on my Mac?](#why-do-pull-request-checks-run-on-my-mac) ·
 [What does a major version protect?](#what-does-a-major-version-protect) ·
 [Considered and rejected](#considered-and-rejected) ·
 [Adding a decision](#adding-a-decision)
@@ -306,6 +307,15 @@ are not output. Their sample blocks are pasted from real runs, glyphs
 included, and a rule they all broke was a rule nobody followed. So the ASCII
 scan covers scripts, as `contract.bats` always did, and CLAUDE.md now says so.
 
+## Why do pull request checks run on my Mac?
+
+*(2026-12-30)* GitHub often had no macOS runner to give. Jobs waited up to 40
+minutes or were cancelled without starting, and a pull request stayed red with
+nothing wrong in it. The same `make check` takes about two minutes here, so
+`make check-pr` runs it and posts the status `main` requires. The cost is that
+this Mac is not a clean one, so CI still runs on `main` after the merge. More in
+[development.md](development.md#checking-a-pull-request).
+
 ## What does a major version protect?
 
 *(2026-12-17)* From 1.0.0 on, versions follow
@@ -396,6 +406,9 @@ new arguments.
   Automation permission, and doctor could not read it back without that
   permission. `apps/apply.sh` opens each app once, and its own setup window
   takes the switch ([apps](../modules/apps/README.md#what-apply-does)).
+- **This Mac as a self-hosted runner.** The repo is public, so a pull request
+  from a fork could run its code here. `make check-pr` runs only when I start it
+  ([above](#why-do-pull-request-checks-run-on-my-mac)).
 - **`alias grep='rg'`.** The two take different flags: `grep -rn X .` ran as
   `rg -r n`, which prints every match replaced by `n` and exits 0. `rg` stays
   installed under its own name.

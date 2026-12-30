@@ -1,9 +1,10 @@
 name: ci
 
+# Not on pull_request: `make check-pr` posts the `check` status there, and GitHub
+# requires a job of the same name to pass as well.
 on:
   push:
     branches: [main]
-  pull_request:
 
 permissions:
   contents: read

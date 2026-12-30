@@ -4,7 +4,7 @@
 make check     # shellcheck, shfmt, bats
 ```
 
-That is the whole list, and exactly what CI runs — the commands live in the
+That is the whole list, and exactly what CI runs on `main` — the commands live in the
 `Makefile` and nowhere else, so a workflow cannot grow a second copy free to
 disagree with the first. Individually: `make lint`, `make fmt` (rewrites
 files), `make test`. `make check` runs those three side by side, and
@@ -19,11 +19,34 @@ They are the `dotfiles-dev` module, and its Brewfile stands alone:
 brew bundle --file modules/dotfiles-dev/Brewfile
 ```
 
+[Checking a pull request](#checking-a-pull-request) ·
 [What CI does not run](#what-ci-does-not-run) ·
 [The structural limits](#the-structural-limits) ·
 [Writing tests](#writing-tests) ·
 [When something breaks](#when-something-breaks) ·
 [Bash 5](#bash-5)
+
+## Checking a pull request
+
+```sh
+make check-pr
+```
+
+`main` requires a status named `check`. This runs `make check` on this Mac and
+posts the result to the pull request as that status, through `gh` (the `dev-cli`
+module), signed in with write access to the repo. The status belongs to one
+commit, so run it again after every push.
+
+It posts nothing when the answer would not be about the pull request: with
+uncommitted or untracked files, with no pull request for the branch, when HEAD
+is not its head, or when the checkout changed during the run. A failed check is
+posted as a failure.
+
+CI runs the same `make check` on a clean runner after the merge, on `main`. That
+is where a tool this Mac has and no Brewfile names shows up. For somebody else's
+pull request, read the diff before `gh pr checkout` and `make check-pr`: the
+tests run as you. The reasoning is in
+[design](design.md#why-do-pull-request-checks-run-on-my-mac).
 
 ## What CI does not run
 

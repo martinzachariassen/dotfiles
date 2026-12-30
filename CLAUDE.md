@@ -24,6 +24,7 @@ behind each rule lives in `docs/`. Link to it rather than repeat it here.
 
 ```sh
 make check                     # shellcheck, shfmt, bats -- exactly what CI runs
+make check-pr                  # the same, reported to the open PR as its `check` status
 bats tests/<file>.bats         # one suite while iterating
 DOT_COLUMNS=76 dot doctor      # regenerate sample output for the docs
 bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
@@ -250,5 +251,8 @@ paraphrase of the code, no section banners, no copy of `docs/` or of this file.
   `refactor`, `test`, `docs`, `chore`. The subject says what changed; the body
   says why.
 - **Run `make check` before committing.**
+- **A PR's required `check` comes from `make check-pr`,** run after every push to
+  it. The `ci` workflow runs only on `main`; see
+  [development](docs/development.md#checking-a-pull-request).
 - **A PR fills in `.github/pull_request_template.md`** and is titled like its
   commit.

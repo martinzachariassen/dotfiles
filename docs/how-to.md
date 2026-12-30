@@ -444,11 +444,13 @@ git switch -c <type>/<topic>
 # edit
 make check
 git commit          # fix(ui): count what a hook reported
+# push, open the pull request
+make check-pr       # again after every push
 ```
 
 - **Tools:** `make check` needs the `dotfiles-dev` module, or
   `brew bundle --file modules/dotfiles-dev/Brewfile` without enabling it. It
-  is exactly what CI runs; `bats tests/<file>.bats` runs one suite while you
+  is exactly what CI runs on `main`; `bats tests/<file>.bats` runs one suite while you
   work ([development](development.md)).
 - **Try it here:** the links point into this checkout, so the branch you have
   checked out is what this machine runs. `dot apply --dry-run`, then
@@ -459,6 +461,8 @@ git commit          # fix(ui): count what a hook reported
 - **Commit and PR:** the subject is a Conventional Commit. The pull request
   fills in `.github/pull_request_template.md` and is titled like its commit. If
   the output changed, paste a real `DOT_COLUMNS=76 dot doctor`.
+- **The required check:** `make check-pr` runs `make check` here and posts the
+  result ([development](development.md#checking-a-pull-request)).
 - **Release:** a release is a `CHANGELOG.md` entry merged as
   `chore(release): <version>`, then a `v<version>` tag and a GitHub release.
   The `release` skill the `claude-code` module installs does those steps.

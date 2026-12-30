@@ -25,7 +25,8 @@ on every machine, including one that never opens this repo.
 
 ### CI
 
-`.github/workflows/ci.yml` installs the same set with one `brew install` line.
+`.github/workflows/ci.yml` installs the same set with one `brew install` line,
+for the run on `main`.
 `tests/contract.bats` compares that line with the Brewfiles, so a tool added
 here and not there, or the other way round, fails `make check`. See
 [development](../../docs/development.md).

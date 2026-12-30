@@ -37,6 +37,8 @@ its choices.
   locked. The Mac itself stays awake.
 - `dot help` with an unknown page or a stray argument is an error, not usage and
   exit 0.
+- Pull requests are checked with `make check-pr`, which runs `make check` on the
+  Mac and posts the result. CI runs it on `main` only.
 
 ### Removed
 
