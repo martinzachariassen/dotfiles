@@ -7,7 +7,7 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
-## [1.2.0] - 2026-12-29
+## [1.2.0] - 2026-12-30
 
 A module for Kubernetes, a git key for Claude Code, and a wizard that explains
 its choices.
