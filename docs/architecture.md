@@ -301,7 +301,7 @@ rest:
 ── Applying ────────────────────────────────────────────── core + 11 modules
   ✓ core           shim current                                         0.0s
   ▸ apps           GUI apps and fonts as casks, plus an opened-once check
-      → install      cask discord
+      → install      cask spotify
       ✓ opened       2 apps opened once
       ✓ 1 change                                                        0.3s
   ✓ claude-code    2 packages · 14 links · 1 Claude Code plugin insta…  0.4s

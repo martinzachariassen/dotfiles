@@ -3,7 +3,8 @@
 Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
-There are no private keys on this machine. 1Password holds them and exposes an
+No private key of yours is on this machine; the one exception is Claude Code's
+own, if you [gave it one](../claude-code/README.md). 1Password holds them and exposes an
 agent socket; `ssh` asks that agent to sign, and the key never leaves the
 vault. This module is the config that points at it. Commit signing rides on
 the same agent and is set up by [`modules/git`](../git/README.md).
@@ -70,7 +71,7 @@ stay installed. Removing one is `brew uninstall --cask <name>`, see
 
 - **Neither the agent being off nor an empty vault mentions SSH config.** With the agent off, `git push`
   reports `Permission denied (publickey)`, which reads as a key problem and
-  sends you hunting through a key directory that is empty on purpose.
+  sends you hunting through a key directory that holds none on purpose.
 - **Move the key to another vault and the agent still answers, with no
   keys.** Pushes fail with `Permission denied (publickey)` and every commit
   signature fails, while nothing else looks wrong. `dot doctor` reports it as

@@ -139,7 +139,7 @@ the run.
 
 ## What doctor checks
 
-Every row of both tables and `dock_autohide`, FileVault and the firewall, the
+Every row of both tables and `dock_autohide`, the [file handlers](#file-handlers), FileVault and the firewall, the
 software update switches, and the default browser. `dock_tilesize` and
 `screenshot_dir` are written but not checked, so drift in either goes
 unreported.

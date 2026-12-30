@@ -46,7 +46,7 @@ place. So this is a few thousand lines of plain bash with no state file, and
 
 ## Quick start
 
-You need an Apple Silicon Mac running macOS 14 or newer. Nothing else has to be
+You need an Apple Silicon Mac running macOS 15 or newer. Nothing else has to be
 installed first.
 
 > [!IMPORTANT]
@@ -267,7 +267,7 @@ A Brewfile and nothing else: tools this repo installs but does not configure.
 | **Set up a Mac** | [A new Mac](docs/new-mac.md) | Moving to a new machine: what to save first, the manual steps after install, and how to verify |
 | | [Uninstalling](docs/uninstall.md) | What `uninstall.sh` removes, what it keeps, and why casks go first |
 | **Change something** | [How-to](docs/how-to.md) | Recipes for one task each: update after months away, add a package, a config file, a module or a setting, get back a backed-up file |
-| | [Configuration](docs/configuration.md) | `config.toml`, enabling and disabling modules, profiles, logs and exit status |
+| | [Configuration](docs/configuration.md) | `config.toml`, enabling and disabling modules, profiles |
 | | [Modules](docs/modules.md) | The module contract, the two shapes a module takes, and writing one |
 | **Fix something** | [Troubleshooting](docs/troubleshooting.md) | Every red or yellow line `dot` prints, what it means and the fix, by module |
 | **Understand it** | [Design](docs/design.md) | Why it is built this way, as questions: why not chezmoi or Nix, why no state file, why five verbs |

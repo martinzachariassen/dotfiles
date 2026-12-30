@@ -85,7 +85,7 @@ usage() {
 
   heading 'Exit status'
   ui_row 12 0 'clean, or only warnings'
-  ui_row 12 1 'something failed; the last section repeats what'
+  ui_row 12 1 'something failed; its line in the output says what'
 
   heading 'Environment'
   ui_row 18 NO_COLOR 'set to anything: no colour'
@@ -534,7 +534,8 @@ cmd_config() {
   cfg_exists || die 'There is no config yet' next "$(dot_cmd) config --init"
   # Unquoted: $EDITOR carries arguments (`code --wait`).
   # shellcheck disable=SC2086
-  ${EDITOR:-vi} "$DOT_CONFIG" || warn editor "exited with status $? -- the config is checked as it is on disk"
+  # A terminal inside the editor would share this run's log and backups.
+  env -u DOT_RUN_ID ${EDITOR:-vi} "$DOT_CONFIG" || warn editor "exited with status $? -- the config is checked as it is on disk"
 
   local problems problem
   problems=$(cfg_parse_problems)

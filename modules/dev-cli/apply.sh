@@ -50,12 +50,14 @@ fi
 
 lock="${DOT_MODULE_DIR:-$(dirname "$0")}/home/.config/mise/mise.lock"
 mise_data=${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}
+mise_state=${MISE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mise}
 
 # Read from disk, as doctor.sh does: `mise ls` creates directories.
 locked=0 missing=()
 while read -r tool version; do
   locked=$((locked + 1))
-  [[ -d $mise_data/installs/$tool/$version ]] || missing+=("$tool $version")
+  # mise marks an install until it is whole, so one cut short is not a match.
+  [[ -d $mise_data/installs/$tool/$version && ! -e $mise_state/incomplete-installs/$tool/$version ]] || missing+=("$tool $version")
 done < <(awk -f "${DOT_MODULE_DIR:-$(dirname "$0")}/data/mise-lock.awk" "$lock" 2>/dev/null)
 
 if ((locked > 0 && ${#missing[@]} == 0)); then
@@ -70,5 +72,6 @@ else
 fi
 if [[ $DOT_DRY_RUN == 1 ]]; then exit 0; fi
 
-mise install --locked --yes 2>&1 | sed '/already installed/d' | ui_quote
+# From $HOME, or a project's own mise.toml in the caller's directory joins in.
+mise -C "$HOME" install --locked --yes 2>&1 | sed '/already installed/d' | ui_quote
 ok mise 'runtimes installed'

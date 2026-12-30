@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# macOS's bash 3.2 has no mapfile, and Claude Code lets a hook that crashes pass.
+bash5=${DOT_BASH_BIN:-/opt/homebrew/bin/bash}
+if ((BASH_VERSINFO[0] < 5)) && [[ -x $bash5 ]]; then exec "$bash5" "$0" "$@"; fi
+
 command -v jq >/dev/null 2>&1 || exit 0
 
 input=$(cat)

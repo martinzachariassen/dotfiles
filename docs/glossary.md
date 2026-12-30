@@ -28,7 +28,7 @@ See [derive, never record](architecture.md#derive-never-record).
 
 ## Drift
 
-The machine no longer matches the repo. For a link it is one of five states
+The machine no longer matches the repo. For a link it is one of six states
 `dot doctor` names: `not linked`, `wrong target`, `real file`,
 `real directory`, `broken link`, `inside the repo`. See [the link engine](architecture.md#the-link-engine)
 and [links](troubleshooting.md#links).

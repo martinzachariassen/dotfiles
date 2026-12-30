@@ -3,13 +3,14 @@ set -euo pipefail
 source "${DOT_ROOT:?}/lib/dot.sh"
 
 mise_data=${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}
+mise_state=${MISE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mise}
 
 if command -v mise >/dev/null 2>&1; then
   dir=${DOT_MODULE_DIR:-$(dirname "$0")}
   locked=0 missing=()
   while read -r tool version; do
     locked=$((locked + 1))
-    [[ -d $mise_data/installs/$tool/$version ]] || missing+=("$tool $version")
+    [[ -d $mise_data/installs/$tool/$version && ! -e $mise_state/incomplete-installs/$tool/$version ]] || missing+=("$tool $version")
   done < <(awk -f "$dir/data/mise-lock.awk" "$dir/home/.config/mise/mise.lock" 2>/dev/null)
 
   if ((locked == 0)); then

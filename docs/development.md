@@ -7,7 +7,8 @@ make check     # shellcheck, shfmt, bats
 That is the whole list, and the commands live in the
 `Makefile` and nowhere else, so a workflow cannot grow a second copy free to
 disagree with the first. Individually: `make lint`, `make fmt` (rewrites
-files), `make test`. `make check` runs those three side by side, and
+files), `make test`. `make check` runs lint, tests and `fmt-check`, which rewrites
+nothing, side by side, and
 `make test` runs one bats per test file, all at once and largest first, so the
 suite takes about as long as its slowest file. Every test has its own sandbox,
 which is what makes that safe.

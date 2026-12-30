@@ -504,12 +504,12 @@ From `dot apply`:
 ✗ packages     brew bundle failed for <module>
   still missing Cask <name>
   still unlinked Formula <name>
-  a cask already in /Applications by hand: brew install --cask --adopt <name>
+  a cask whose app is already in /Applications: move the app out, then run: dot apply
 ```
 
-Brew's own error is printed above these lines. A cask that fails because its
-app is already in `/Applications`, put there by hand, is taken over with the
-`--adopt` command shown. `still unlinked` (or `still linked`) is a formula
+Brew's own error is printed above these lines. `brew bundle` takes over an app
+already in `/Applications` when it is the same version; one that differs fails.
+Move it out, and `dot apply` installs the cask. `still unlinked` (or `still linked`) is a formula
 whose link brew could not set; `brew link <name>` shows why. When brew cannot
 say what is missing, the hint is `brew could not say what is missing -- see its
 output above`.
@@ -528,6 +528,13 @@ follows the failure above and is fixed with it.
 Not a hang: brew is downloading or building and says nothing until it is
 done. It comes every 15 seconds of silence when there is no live progress
 line (`DOT_PROGRESS=0`, or no terminal).
+
+```
+  unmanaged      could not be listed -- brew did not answer
+```
+
+`brew` failed or is missing, so nothing is known about hand-installed packages.
+`brew leaves` shows why.
 
 `→ unmanaged` at the end of `dot doctor` is never a problem; see
 [keep a package you installed by hand](how-to.md#keep-a-package-you-installed-by-hand).
@@ -897,7 +904,7 @@ From `dot apply`:
 
 ```
 ▲ gke          gcloud is not installed -- brew bundle should have. Run: dot apply
-✗ gke          gcloud could not install gke-gcloud-auth-plugin -- run it yourself to see why: gcloud components install gke-gcloud-auth-plugin
+✗ gke          gcloud could not install gke-gcloud-auth-plugin -- its output is above. Try: gcloud components install gke-gcloud-auth-plugin
 ```
 
 The first means the `gcloud-cli` cask did not install; the package lines above
@@ -1146,6 +1153,7 @@ Code uses 1Password until there is a key.
 
 ```
 No GitHub user named 'ada'. Try again.
+'<login>' is an organisation, not a person. Try again.
 GitHub username (blank = no identity):
 ```
 
@@ -1501,7 +1509,7 @@ The Mac is fine, the terminal app is not. The setting is in Finder, under Get
 Info on the app.
 
 ```
-Warning: macOS <version> is older than 14.
+Warning: macOS <version> is older than 15.
   Homebrew has no prebuilt bottles for it, so every package compiles
   from source. Expect hours, and expect some of it to fail.
   Ctrl-C now to stop; continuing in 10 seconds.
@@ -1685,6 +1693,7 @@ Delete them, or the other files in the state folder, once you have looked.
 ```
 ✗ homebrew     looks installed but could not be loaded -- refusing to guess what it owns
 ✗ casks        could not remove <cask> -- remove it by hand, then re-run
+✗ casks        brew could not list them -- nothing was removed
 ✗ <n> problems above -- stopping before Homebrew and the repo
 ```
 

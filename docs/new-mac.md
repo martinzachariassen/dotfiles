@@ -78,13 +78,14 @@ Then open a new terminal window, so the shell picks up `~/.local/bin` and the
 
 With the `work-apps` module, stay near the keyboard: Office, Teams and Company
 Portal are installer packages, and macOS can ask for your password while they
-install. If the employer already put one of the apps on the Mac, the run ends
-with `cask <name> did not install`; hand that app to Homebrew with
-`brew install --cask --adopt <name>`, then run `dot apply` again.
+install. If the employer already put another version of one of the apps on the Mac, the
+run ends with `cask <name> did not install`; move that app out of
+`/Applications`, then run `dot apply` again.
 
 ## The manual steps
 
-While it runs, macOS asks which app should open each file type VS Code takes
+It takes a while, and a Mac that goes to sleep stalls it: run `caffeinate -dims`
+in a second window. While it runs, macOS asks which app should open each file type VS Code takes
 over, up to 16 dialogs. Click *Use "Code"* in each; the run does not wait for
 them.
 

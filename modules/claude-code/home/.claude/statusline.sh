@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# macOS's bash 3.2 prints the \u escapes below as text.
+bash5=${DOT_BASH_BIN:-/opt/homebrew/bin/bash}
+if ((BASH_VERSINFO[0] < 5)) && [[ -x $bash5 ]]; then exec "$bash5" "$0" "$@"; fi
+
 input="$(cat)"
 
 RESET=$'\033[0m' BOLD=$'\033[1m' DIM=$'\033[2m'

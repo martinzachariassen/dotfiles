@@ -9,6 +9,9 @@ fi
 
 set -euo pipefail
 
+# An inherited one could name another checkout, and this script deletes it.
+unset DOT_ROOT
+
 # shellcheck source=lib/dot.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/dot.sh"
 
@@ -154,15 +157,19 @@ elif [[ -d /opt/homebrew || -d /usr/local/Homebrew ]]; then
 fi
 
 remove_applications() {
-  local cask
-  local -a casks
+  local cask listed
+  local -a casks=()
 
   info services 'stop --all'
   if [[ $DOT_DRY_RUN != 1 ]]; then
     brew services stop --all >/dev/null 2>&1 || true
   fi
 
-  mapfile -t casks < <(brew list --cask 2>/dev/null)
+  if ! listed=$(brew list --cask 2>/dev/null); then
+    fail casks 'brew could not list them -- nothing was removed'
+    return 0
+  fi
+  if [[ -n $listed ]]; then mapfile -t casks <<<"$listed"; fi
   if ((${#casks[@]} == 0)); then
     say casks 'none installed'
     return 0
@@ -192,9 +199,9 @@ brew_headcount() {
   installed=$(mktemp) repo=$(mktemp) bundle=$(mktemp)
 
   {
-    brew list --formula 2>/dev/null | sort -u >"$installed" &&
+    HOMEBREW_NO_AUTO_UPDATE=1 brew list --formula --full-name 2>/dev/null | sort -u >"$installed" &&
       { cat "$DOT_ROOT"/core/Brewfile "$DOT_ROOT"/modules/*/Brewfile 2>/dev/null >"$bundle" || true; } &&
-      brew bundle list --file "$bundle" 2>/dev/null | sort -u >"$repo"
+      HOMEBREW_NO_AUTO_UPDATE=1 brew bundle list --file "$bundle" 2>/dev/null | sort -u >"$repo"
   } || rc=1
 
   if ((rc == 0)); then

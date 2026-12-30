@@ -86,7 +86,7 @@ with_runtimes() {
 
   apply
   [ "$status" -eq 0 ]
-  [[ $(cat "$DOT_TMP/mise-args") == "install --locked "* ]]
+  [[ $(cat "$DOT_TMP/mise-args") == "-C $HOME install --locked "* ]]
 }
 
 @test "lock: every runtime config.toml asks for is in mise.lock" {
@@ -598,4 +598,17 @@ link_mise_config() {
   [ "$(toml_list "$dir/home/.config/mise/config.toml" 'env.PIP_UPLOADED_PRIOR_TO')" = P7D ]
   grep -qx 'exclude-newer = "7 days"' "$dir/home/.config/uv/uv.toml"
   [ "$(toml_list "$dir/home/.bunfig.toml" 'install.minimumReleaseAge')" = $((7 * 24 * 3600)) ]
+}
+
+@test "runtimes: an install cut short is not a match, for doctor or apply" {
+  with_mise "printf '%s\\n' \"\$*\" >'$DOT_TMP/mise-args'; exit 0"
+  with_runtimes
+  local tool version
+  read -r tool version < <(locked_runtimes)
+  mkdir -p "$HOME/.local/state/mise/incomplete-installs/$tool/$version"
+
+  doctor
+  [[ $output == *"not installed at the version mise.lock pins: $tool $version"* ]]
+  apply
+  [[ $(cat "$DOT_TMP/mise-args") == *"install --locked"* ]]
 }
