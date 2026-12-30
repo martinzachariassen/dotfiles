@@ -130,9 +130,8 @@ Approving only records the choice; the skipped scripts run on `npm rebuild`.
 `make check` refuses a Brewfile line that is not `brew`, `cask`, `tap`, a
 comment or blank. Whether the name still exists in Homebrew is
 `make brew-audit`, which needs the network
-([what CI does not run](development.md#what-ci-does-not-run)). A package added
-to `dotfiles-dev` also goes on the `brew install` line in
-`.github/workflows/ci.yml`; `make check` compares the two.
+([what make check does not run](development.md#what-make-check-does-not-run)).
+Run it before you merge.
 
 ## Keep a package you installed by hand
 
@@ -449,9 +448,9 @@ make check-pr       # again after every push
 ```
 
 - **Tools:** `make check` needs the `dotfiles-dev` module, or
-  `brew bundle --file modules/dotfiles-dev/Brewfile` without enabling it. It
-  is exactly what CI runs on `main`; `bats tests/<file>.bats` runs one suite while you
-  work ([development](development.md)).
+  `brew bundle --file modules/dotfiles-dev/Brewfile` without enabling it.
+  `bats tests/<file>.bats` runs one suite while you work
+  ([development](development.md)).
 - **Try it here:** the links point into this checkout, so the branch you have
   checked out is what this machine runs. `dot apply --dry-run`, then
   `dot apply`.

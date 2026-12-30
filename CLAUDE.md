@@ -23,7 +23,7 @@ behind each rule lives in `docs/`. Link to it rather than repeat it here.
 ## Commands
 
 ```sh
-make check                     # shellcheck, shfmt, bats -- exactly what CI runs
+make check                     # shellcheck, shfmt, bats -- the whole gate
 make check-pr                  # the same, reported to the open PR as its `check` status
 bats tests/<file>.bats         # one suite while iterating
 DOT_COLUMNS=76 dot doctor      # regenerate sample output for the docs
@@ -33,8 +33,10 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - The `Makefile` is the only copy of those commands. Never inline them
   elsewhere.
 - Their tools are the `dotfiles-dev` module, not `core/Brewfile`.
-- `make brew-audit` and `install-smoke` need the network and run apart from
-  PRs; see [development](docs/development.md#what-ci-does-not-run).
+- `make brew-audit` and the `install-smoke` workflow need the network and run
+  weekly, never on a PR; see
+  [development](docs/development.md#what-make-check-does-not-run). Run
+  `make brew-audit` by hand when a Brewfile changes.
 
 ## Invariants
 
@@ -252,7 +254,7 @@ paraphrase of the code, no section banners, no copy of `docs/` or of this file.
   says why.
 - **Run `make check` before committing.**
 - **A PR's required `check` comes from `make check-pr`,** run after every push to
-  it. The `ci` workflow runs only on `main`; see
+  it. No workflow runs on a PR or a merge; see
   [development](docs/development.md#checking-a-pull-request).
 - **A PR fills in `.github/pull_request_template.md`** and is titled like its
   commit.

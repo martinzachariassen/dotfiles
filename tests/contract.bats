@@ -572,38 +572,6 @@ op_env_bad_lines() {
   }
 }
 
-@test "CI installs every quality gate, and nothing this repo does not declare" {
-  local ci="$DOT_ROOT/.github/workflows/ci.yml" f missing=() undeclared=()
-  local -a installed declared
-
-  mapfile -t installed < <(sed -n 's/^[[:space:]]*run: brew install //p' "$ci" | tr ' ' '\n' | sort -u)
-  [ "${#installed[@]}" -gt 0 ] || {
-    echo "no 'brew install' line found in ci.yml"
-    return 1
-  }
-
-  mapfile -t declared < <(sed -n 's/^brew "\([^"]*\)".*/\1/p' \
-    "$DOT_ROOT"/core/Brewfile "$DOT_ROOT"/modules/*/Brewfile | sort -u)
-
-  while IFS= read -r f; do
-    printf '%s\n' "${installed[@]}" | grep -qxF "$f" || missing+=("$f")
-  done < <(sed -n 's/^brew "\([^"]*\)".*/\1/p' \
-    "$DOT_ROOT/modules/dotfiles-dev/Brewfile" "$DOT_ROOT/core/Brewfile" | sort -u)
-
-  for f in "${installed[@]}"; do
-    printf '%s\n' "${declared[@]}" | grep -qxF "$f" || undeclared+=("$f")
-  done
-
-  [ ${#missing[@]} -eq 0 ] || {
-    echo "ci.yml does not install: ${missing[*]}"
-    return 1
-  }
-  [ ${#undeclared[@]} -eq 0 ] || {
-    echo "ci.yml installs what no Brewfile here declares: ${undeclared[*]}"
-    return 1
-  }
-}
-
 @test "the Makefile is the only copy of the check commands" {
   local found
   found=$(grep -rnE '^[[:space:]-]*(run:)?[[:space:]]*(shellcheck|shfmt|bats)[[:space:]]' \
@@ -846,7 +814,7 @@ md_links() {
   done < <(md_prose "$1")
 }
 
-# Exact case on every component: CI runs on a case-insensitive filesystem,
+# Exact case on every component: macOS is case-insensitive by default,
 # and GitHub does not forgive B.MD for b.md.
 md_path_exists() {
   local dir=$1 rel=$2 part entry found

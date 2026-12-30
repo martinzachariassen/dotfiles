@@ -4,7 +4,7 @@
 make check     # shellcheck, shfmt, bats
 ```
 
-That is the whole list, and exactly what CI runs on `main` — the commands live in the
+That is the whole list, and the commands live in the
 `Makefile` and nowhere else, so a workflow cannot grow a second copy free to
 disagree with the first. Individually: `make lint`, `make fmt` (rewrites
 files), `make test`. `make check` runs those three side by side, and
@@ -20,7 +20,7 @@ brew bundle --file modules/dotfiles-dev/Brewfile
 ```
 
 [Checking a pull request](#checking-a-pull-request) ·
-[What CI does not run](#what-ci-does-not-run) ·
+[What make check does not run](#what-make-check-does-not-run) ·
 [The structural limits](#the-structural-limits) ·
 [Writing tests](#writing-tests) ·
 [When something breaks](#when-something-breaks) ·
@@ -42,25 +42,37 @@ uncommitted or untracked files, with no pull request for the branch, when HEAD
 is not its head, or when the checkout changed during the run. A failed check is
 posted as a failure.
 
-CI runs the same `make check` on a clean runner after the merge, on `main`. That
-is where a tool this Mac has and no Brewfile names shows up. For somebody else's
-pull request, read the diff before `gh pr checkout` and `make check-pr`: the
-tests run as you. The reasoning is in
+Nothing runs on GitHub for a pull request or a merge. `main` only takes a branch
+that is up to date with it, so what was checked is what lands. A tool this Mac
+has and no Brewfile names goes unnoticed: a new tool the tests need goes in
+`dotfiles-dev` by hand.
+
+A pull request from somebody else, Dependabot included, needs the same run. Read
+the diff before `gh pr checkout` and `make check-pr`: the tests run as you. The
+reasoning is in
 [design](design.md#why-do-pull-request-checks-run-on-my-mac).
 
-## What CI does not run
+## What make check does not run
 
 `make brew-audit` and the `install-smoke` workflow are separate on purpose:
 both need the network and change verdict for reasons outside any one pull
 request, so neither may fail a PR about something else.
 
 - **`make brew-audit`** asks Homebrew whether the Brewfiles still resolve. It
-  runs weekly and files an issue, and on the pull requests that touch a
-  Brewfile, where the answer is the thing under review.
-- **`install-smoke`** runs `install.sh` for real on a fresh runner, on the same
-  clock plus `main` and the pull requests that touch the bootstrap. It runs it
-  under `/bin/bash`, the 3.2 that `curl | bash` gets, as `tests/install.bats`
-  also does with stubs.
+  runs weekly on GitHub and files an issue. Run it here before merging a change
+  to a Brewfile; nothing enforces that.
+- **`install-smoke`** runs `install.sh` for real on a fresh runner, weekly. It
+  runs it under `/bin/bash`, the 3.2 that `curl | bash` gets, as
+  `tests/install.bats` also does with stubs. Never run its steps on your own Mac:
+  they write to `$HOME`. For a change to the bootstrap, start it on the branch:
+
+  ```sh
+  gh workflow run install-smoke.yml --ref <branch>
+  ```
+
+Both are scheduled for the night to Sunday, UTC, when runners are least in
+demand. GitHub may start them hours late, and a run that never got a runner is
+red without having tested anything. `gh run rerun <id>` tries again.
 
 `install-smoke` cannot cover steps 1 and 2 — a hosted runner already has the
 Command Line Tools and Homebrew, so both take their "already installed" branch.
@@ -72,7 +84,7 @@ There is no line budget, not on the engine and not on a module. A file that has
 grown too big is a judgement call at review time, and a number was only ever a
 proxy for it that went stale.
 
-What CI enforces is *shape*, in `tests/contract.bats`:
+What `make check` enforces is *shape*, in `tests/contract.bats`:
 
 | What | Limit |
 |---|---|
@@ -104,7 +116,7 @@ first on `PATH` and in `DOT_BREW_BIN`; the library itself loads from the real
 checkout. So does `bin/dot`, which is why a
 tool that reaches outside `$HOME` — `brew`, `defaults`, `mise`, `git` — is
 shadowed by a stub on `PATH` rather than skipped. That is what makes an
-`apply.sh` nobody could run in CI reachable at all, and it keeps `dot apply
+`apply.sh` nobody could run in a test reachable at all, and it keeps `dot apply
 --pull` from pulling the checkout under test. The sandbox is bats' own
 `$BATS_TEST_TMPDIR`, which bats removes, and the stubs every test shares are
 written once per run, since macOS charges each new script a first exec.

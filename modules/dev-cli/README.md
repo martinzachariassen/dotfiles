@@ -110,8 +110,7 @@ same `data/mise-lock.awk` as `apply.sh`, so a runtime added or bumped there is
 checked without editing the hook. A lock it cannot read is a warning, not a
 pass. `contract.bats`
 enforces this with a `mise` stub on `PATH` that records any invocation — the
-generic `$HOME` snapshot only fires on a machine that *has* mise, and CI has
-none.
+generic `$HOME` snapshot only fires on a machine that *has* mise.
 
 ### The sign-ins a fresh machine still owes you
 

@@ -7,6 +7,12 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- No GitHub workflow runs on a pull request or a merge. `make check-pr` on the
+  Mac is the only gate, and the `ci` workflow is gone. `brew-audit` and
+  `install-smoke` run weekly, early on Sunday UTC, or when started by hand.
+
 ## [1.2.0] - 2026-12-30
 
 A module for Kubernetes, a git key for Claude Code, and a wizard that explains

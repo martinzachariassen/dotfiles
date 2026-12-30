@@ -141,11 +141,11 @@ that passed.
 
 ## Hand-testing the installer
 
-CI runs `install.sh` on a fresh runner, but that runner already has the
-Command Line Tools and Homebrew, so steps 1 and 2 only ever take their
+A weekly workflow runs `install.sh` on a fresh runner, but that runner already
+has the Command Line Tools and Homebrew, so steps 1 and 2 only ever take their
 "already installed" branch there
-([what CI does not run](development.md#what-ci-does-not-run)). A new Mac is
-the one chance to test them, so watch for this:
+([what make check does not run](development.md#what-make-check-does-not-run)).
+A new Mac is the one chance to test them, so watch for this:
 
 - **Step 1** prints `Installing Xcode Command Line Tools (click Install in
   the dialog)`, a dialog opens, and dots appear until it finishes. Once you
