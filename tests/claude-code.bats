@@ -183,6 +183,16 @@ with_keychain() {
   grep -qx 'claude plugin install context7@claude-plugins-official --scope user' "$CALLS"
 }
 
+@test "plugins: claude is not given the terminal install.sh hands over" {
+  with_plugins
+  printf '#!/usr/bin/env bash\ncat >"%s"\n' "$DOT_TMP/claude-stdin" >"$CLAUDE"
+
+  hook apply <<<typed
+  [ "$status" -eq 0 ]
+  [ -e "$DOT_TMP/claude-stdin" ]
+  [ ! -s "$DOT_TMP/claude-stdin" ]
+}
+
 @test "plugins: a failed install keeps what claude said, and is a failure" {
   with_plugins
   printf '#!/usr/bin/env bash\necho "Failed to install plugin: marketplace not found"\nexit 1\n' >"$CLAUDE"

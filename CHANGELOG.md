@@ -26,6 +26,8 @@ All notable changes to this repo. The format follows
 - `docs/new-mac.md` covers what to save outside git, and a config put back.
 - `apps`: `dot apply` no longer stops until somebody answers macOS's dialog about
   opening Raycast or Stats.
+- `claude-code` and `ios`: Claude Code plugins install during `install.sh`, where
+  the CLI used to crash on the terminal it was handed.
 - `make brew-audit` asks the real Homebrew again. Since 15 December it had asked
   a test stub that approves everything, and its workflow could not go red.
 - `install-smoke` also installs every module but `ios` and `work-apps`, not only

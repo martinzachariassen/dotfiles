@@ -72,7 +72,8 @@ else
     info plugin "$id"
     if [[ $DOT_DRY_RUN == 1 ]]; then continue; fi
     began=$(ui_now)
-    if "$claude" plugin install "$id" --scope user 2>&1 |
+    # Not the terminal: under install.sh stdin is /dev/tty, and claude dies on it.
+    if "$claude" plugin install "$id" --scope user </dev/null 2>&1 |
       awk '/[Ii]nstall(ed|ing) plugin/ { next } { print; fflush() }' |
       ui_quote; then
       ok installed "plugin $id"$'\t'"$(ui_duration $(($(ui_now) - began)))"

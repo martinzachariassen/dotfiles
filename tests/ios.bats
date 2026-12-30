@@ -159,6 +159,18 @@ EOF
   grep -qx 'claude plugin install swift-lsp@claude-plugins-official --scope user' "$CALLS"
 }
 
+@test "apply: claude is not given the terminal install.sh hands over" {
+  with_extensions sweetpad.sweetpad swiftlang.swift-vscode
+  with_runtime iOS
+  with_runtime watchOS
+  printf '#!/usr/bin/env bash\ncat >"%s"\n' "$DOT_TMP/claude-stdin" >"$CLAUDE"
+
+  hook apply <<<typed
+  [ "$status" -eq 0 ]
+  [ -e "$DOT_TMP/claude-stdin" ]
+  [ ! -s "$DOT_TMP/claude-stdin" ]
+}
+
 @test "apply: a failed plugin install keeps what claude said, and is a failure" {
   with_extensions sweetpad.sweetpad swiftlang.swift-vscode
   with_runtime iOS
