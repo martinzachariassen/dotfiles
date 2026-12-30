@@ -257,6 +257,18 @@ Homebrew and updates a clean checkout that is already there.
 those packages. Brew's own output is printed above this line.
 
 ```
+✗ The Xcode licence is not accepted, and Homebrew refuses to run without it
+    next         sudo xcodebuild -license accept
+    and then     run the same command again
+```
+
+A new Xcode, or a new version of it, has a licence nobody accepted, and
+Homebrew stops at every command until somebody does. With a terminal
+`dot apply` asks, and this line means the answer was no. A dry run warns and
+goes on. `dot doctor` says it once, under `core`, and shows each module's
+packages as `not checked -- the Xcode licence, above`.
+
+```
 ✗ config lists <n> modules that do not exist: <names>
     available    <every module in the repo>
     edit         ~/.config/dotfiles/config.toml
@@ -1299,6 +1311,16 @@ Xcode that is gone. Run the command shown, then `dot apply` for the
 simulators. `dot apply` says
 `not selected -- simulator runtimes wait for it` for the same cause. See
 [first time on a machine](../modules/ios/README.md#first-time-on-a-machine).
+When an Xcode is in `/Applications` but not selected, the hint is
+`select it: sudo xcode-select -s <path>` instead. Accept its licence first, with
+the command `dot apply` prints, or brew stops working once it is selected.
+
+```
+✗ components   Xcode has not installed its own components, which the simulators need. Run: dot apply
+```
+
+An Xcode from the App Store that was never opened. `dot apply` runs
+`sudo xcodebuild -runFirstLaunch` for it.
 
 ```
 ✗ runtimes     no <platform> simulator -- SweetPad lists no destination. Run: dot apply
@@ -1324,6 +1346,7 @@ says it too.
 From `dot apply`:
 
 ```
+✗ components   did not install, so the simulators wait -- try: sudo xcodebuild -runFirstLaunch
 ✗ runtime      <platform> did not download -- try: xcodebuild -downloadPlatform <platform>
 ✗ extension    <id> did not install -- try: code --install-extension <id>
 ✗ extension    <id> waits for the code CLI -- the visual-studio-code cask did not install. Run: dot apply

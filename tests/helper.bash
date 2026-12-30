@@ -43,6 +43,7 @@ setup_sandbox() {
   export DOT_CLAUDE_BIN="$DOT_TMP/no-claude"
   export DOT_BREW_BIN="$stubs/brew/brew"
   export DOT_CURL_BIN="$stubs/curl"
+  export DOT_XCRUN_BIN=/usr/bin/true
 
   local kept=("$stubs/brew") dir dirs
   IFS=: read -ra dirs <<<"$PATH"

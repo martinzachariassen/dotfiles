@@ -34,7 +34,8 @@ is the reasoning behind them.
 **Checks**
 [Why does doctor never write?](#why-does-doctor-never-write) ·
 [Why off switches?](#why-does-every-check-this-repo-cannot-fix-have-an-off-switch) ·
-[Why does apply offer the last steps?](#why-does-dot-apply-offer-the-last-steps)
+[Why does apply offer the last steps?](#why-does-dot-apply-offer-the-last-steps) ·
+[Why does apply ask about the Xcode licence?](#why-does-dot-apply-ask-about-the-xcode-licence)
 
 **Working on it**
 [Why is CLAUDE.md the rulebook?](#why-is-claudemd-the-rulebook) ·
@@ -315,6 +316,14 @@ offer them, because it does not run the checks either. Launch at login for
 Raycast and Stats stays a warning, for the reason
 [below](#considered-and-rejected). More in
 [architecture.md](architecture.md#installed-is-not-set-up).
+
+## Why does dot apply ask about the Xcode licence?
+
+*(2026-12-31)* An Xcode nobody opened stops every `brew` command, so a run
+died in phase 1 and `dot doctor` warned once per module without the reason.
+The question comes before the first brew, and Enter means no: accepting a
+licence is the user's act, so the repo never does it unasked. `doctor` asks
+once and reports one cause.
 
 ## Why is CLAUDE.md the rulebook?
 

@@ -10,6 +10,13 @@ brew_load() {
   return 1
 }
 
+# Homebrew's own test (its brew.sh): with an Xcode whose licence nobody accepted,
+# it refuses nearly every command.
+xcode_licence_missing() {
+  local out
+  ! out=$("${DOT_XCRUN_BIN:-/usr/bin/xcrun}" --find clang 2>&1) && [[ $out == *license* ]]
+}
+
 # 0 satisfied, 1 missing, 2 could not check -- never read 2 as installed.
 # Prints `Kind name`, plus `linked` or `unlinked` when only the link is wrong.
 brew_missing() {
@@ -342,6 +349,10 @@ brew_check() {
   [[ -f $file ]] || return 0
   if ! brew_load; then
     fail packages "Homebrew is not installed -- cannot check $label"
+    return 0
+  fi
+  if [[ -n ${DOT_BREW_REFUSED:-} ]]; then
+    unasked packages 'not checked -- the Xcode licence, above'
     return 0
   fi
 

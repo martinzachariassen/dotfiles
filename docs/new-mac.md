@@ -154,10 +154,11 @@ With a config you put back, copy `~/.config/zsh/local.zsh` and
    `gke-creds <project> <location> <cluster>` for each GKE one.
    The names are not in the repo. See
    [using it](../modules/cloud-k8s/README.md#using-it).
-7. **Xcode, for the `ios` module only.** Run
+7. **Xcode, for the `ios` module only.** Say yes to it in `dot apply`, or run
    `xcodes install --latest --select --experimental-unxip` (it needs an
    Apple ID and `sudo`), then `dot apply` again to fetch the simulators and
-   the `swiftlint` CLI. To build to a real device, also sign in once under
+   the `swiftlint` CLI. One from the App Store works too: `dot apply` asks
+   about its licence and your password, and does the rest. To build to a real device, also sign in once under
    **Xcode > Settings > Accounts**. See
    [first time on a machine](../modules/ios/README.md#first-time-on-a-machine).
 

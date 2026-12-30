@@ -14,8 +14,18 @@ setup() {
   CODE="$BIN/code"
   recorder code >"$BIN/code"
   recorder claude >"$CLAUDE"
-  recorder xcodebuild >"$XCODE/usr/bin/xcodebuild"
-  chmod +x "$BIN/code" "$CLAUDE" "$XCODE/usr/bin/xcodebuild"
+  # The status probe is a read, and every run makes it.
+  FIRST_LAUNCH="$DOT_TMP/first-launch"
+  touch "$FIRST_LAUNCH"
+  cat >"$XCODE/usr/bin/xcodebuild" <<STUB
+#!/usr/bin/env bash
+if [[ \$1 == -checkFirstLaunchStatus ]]; then [[ -f "$FIRST_LAUNCH" ]]; exit; fi
+echo "xcodebuild \$*" >>"$CALLS"
+STUB
+  printf '#!/usr/bin/env bash\necho "sudo $*" >>"%s"\n"$@"\n' "$CALLS" >"$BIN/sudo"
+  chmod +x "$BIN/code" "$CLAUDE" "$XCODE/usr/bin/xcodebuild" "$BIN/sudo"
+  export DOT_APPS_DIR="$DOT_TMP/apps" DOT_XCODE_FRAMEWORKS="$DOT_TMP/frameworks"
+  mkdir -p "$DOT_APPS_DIR" "$DOT_XCODE_FRAMEWORKS/CoreSimulator.framework"
   selected "$XCODE"
   with_sdks 26.1
 }
@@ -296,7 +306,7 @@ EOF
 @test "apply: a failed runtime download is a failure, not a pass" {
   with_extensions sweetpad.sweetpad swiftlang.swift-vscode
   with_runtime iOS
-  printf '#!/usr/bin/env bash\necho "no network"\nexit 70\n' >"$XCODE/usr/bin/xcodebuild"
+  printf '#!/usr/bin/env bash\n[[ $1 != -check* ]] || exit 0\necho "no network"\nexit 70\n' >"$XCODE/usr/bin/xcodebuild"
 
   hook apply
   [ "$status" -ne 0 ]
@@ -506,9 +516,9 @@ EOF
   says 'left alone' 'iOS simulator runtimes'
 }
 
-@test "doctor: Xcode is a step to install only when none is on the Mac" {
-  export DOT_UI_RECORDS=1 DOT_APPS_DIR="$DOT_TMP/apps"
-  mkdir -p "$DOT_APPS_DIR" "$DOT_TMP/xc"
+@test "doctor: Xcode is a step to install, or to select when one is on the Mac" {
+  export DOT_UI_RECORDS=1
+  mkdir -p "$DOT_TMP/xc"
   printf '#!/bin/sh\n' >"$DOT_TMP/xc/xcodes"
   chmod +x "$DOT_TMP/xc/xcodes"
   export PATH="$DOT_TMP/xc:$PATH"
@@ -519,5 +529,48 @@ EOF
 
   mkdir "$DOT_APPS_DIR/Xcode.app"
   hook doctor
-  [ -z "$(todos)" ]
+  [[ $(todos) == *"|sudo $DOT_APPS_DIR/Xcode.app/Contents/Developer/usr/bin/xcodebuild -license accept|sudo xcode-select -s $DOT_APPS_DIR/Xcode.app" ]]
+  [[ $output != *"xcodes install"* ]]
+}
+
+@test "apply: first launch runs before the simulators are downloaded, and once" {
+  rm "$FIRST_LAUNCH"
+  printf '#!/usr/bin/env bash\necho "sudo $*" >>"%s"\ntouch "%s"\n' "$CALLS" "$FIRST_LAUNCH" >"$BIN/sudo"
+
+  hook apply
+  [ "$(grep -n 'runFirstLaunch' "$CALLS" | cut -d: -f1)" -lt "$(grep -n 'downloadPlatform iOS' "$CALLS" | cut -d: -f1)" ]
+  grep -qx "sudo $XCODE/usr/bin/xcodebuild -runFirstLaunch" "$CALLS"
+
+  hook apply
+  [ "$(grep -c 'sudo .*runFirstLaunch' "$CALLS")" -eq 1 ]
+}
+
+@test "apply: a first launch that fails is one failure, and downloads nothing" {
+  rm "$FIRST_LAUNCH"
+  hook apply
+  [ "$status" -ne 0 ]
+  says components 'did not install'
+  ! grep -q downloadPlatform "$CALLS" || false
+}
+
+@test "apply: a dry run names first launch, and asks for no password" {
+  rm "$FIRST_LAUNCH"
+  hook apply 1
+  [[ $output == *"which the simulators need"* ]]
+  ! grep -q sudo "$CALLS" || false
+}
+
+@test "apply: an Xcode on the Mac but not selected is not told to be installed" {
+  selected /Library/Developer/CommandLineTools
+  mkdir "$DOT_APPS_DIR/Xcode.app"
+  hook apply
+  [[ $output == *"xcode-select -s $DOT_APPS_DIR/Xcode.app"* ]]
+  [[ $output != *"xcodes install"* ]]
+}
+
+@test "doctor: an Xcode without its own components is a failure" {
+  rm -r "$DOT_XCODE_FRAMEWORKS/CoreSimulator.framework"
+  hook doctor
+  [ "$status" -ne 0 ]
+  says components 'Xcode has not installed'
 }

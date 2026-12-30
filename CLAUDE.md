@@ -97,6 +97,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   then the first link.
 - **`__module_arg` sets globals and never prints.** Under `$(...)` its
   `--dry-run` export dies, and the verb acts for real.
+- **The Xcode licence is asked about before the first brew,** and Enter means no.
+  `run_checks` asks once; `brew_check` then says `unasked`, never `warn`.
 - **`run_checks` captures by redirect in the current shell, never `$(...)`.**
   The tallies are shell variables.
 - **An apply group renders through a FIFO and a waited-for `&`,** never

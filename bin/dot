@@ -325,7 +325,7 @@ cmd_apply() {
 __finish() {
   local entry i=0 taken=1
   ((${#DOT_TODOS[@]})) || return 1
-  [[ ${DOT_INTERACTIVE:-} == 1 || (-t 0 && -t 3) ]] || return 1
+  __at_terminal || return 1
   ui_todos_sort
   heading 'Finish setting up' "$(ui_count "${#DOT_TODOS[@]}" step)"
   say 'What only you can do. Skip what you like; it comes back on the next run.'
@@ -409,10 +409,38 @@ __run_start() {
   if [[ -n $__DOT_LOG ]]; then say log "${__DOT_LOG/#$HOME/\~}"; fi
 }
 
+__at_terminal() { [[ ${DOT_INTERACTIVE:-} == 1 || (-t 0 && -t 3) ]]; }
+
+# Before the first brew, which a missing licence stops. Asked, never assumed:
+# accepting it is the user's to do.
+__accept_licence() {
+  local accept='sudo xcodebuild -license accept'
+  xcode_licence_missing || return 0
+  if [[ $DOT_DRY_RUN == 1 ]]; then
+    warn licence "the Xcode licence is not accepted, so brew cannot answer -- run: $accept"
+    return 0
+  fi
+  if __at_terminal; then
+    say licence 'Xcode is installed, but its licence is not accepted. Homebrew refuses to run until it is.'
+    dim 'read it with: sudo xcodebuild -license'
+    dim "accept it with: $accept"
+    if ask_yes 'Accept the Xcode licence now? It asks for your Mac password.' n; then
+      __on_terminal "$accept" || true
+      if ! xcode_licence_missing; then
+        ok licence 'accepted'
+        return 0
+      fi
+    fi
+  fi
+  die 'The Xcode licence is not accepted, and Homebrew refuses to run without it' \
+    next "$accept" 'and then' 'run the same command again'
+}
+
 __core_packages() {
   if ! brew_load; then
     die 'Homebrew is not installed' next "bash $(printf '%q' "$DOT_ROOT/install.sh")"
   fi
+  __accept_licence
   __apply_group packages 'core/Brewfile' brew_bundle "$DOT_ROOT/core/Brewfile" core ||
     die 'Core packages did not install' next 'fix the brew errors above, then re-run'
 }
@@ -677,6 +705,9 @@ __core_checks() {
     fail config "lists unknown module '$unknown' -- dot apply will refuse"
   done < <(modules_unknown)
 
+  if [[ -n ${DOT_BREW_REFUSED:-} ]]; then
+    fail licence 'the Xcode licence is not accepted, and brew refuses to run -- run: sudo xcodebuild -license accept'
+  fi
   brew_check "$DOT_ROOT/core/Brewfile" core
   fold_status 'core checks failed' "$BASH" "$DOT_ROOT/core/doctor.sh"
   fs_check_tree "$DOT_ROOT/core" || fail files 'core files are not linked -- run: dot apply'
@@ -686,6 +717,8 @@ run_checks() {
   local title=${1:-Checks} note=${2:-}
 
   __checks_sink=$(mktemp "${TMPDIR:-/tmp}/dot-checks.XXXXXX")
+  DOT_BREW_REFUSED=''
+  if xcode_licence_missing; then DOT_BREW_REFUSED=1; fi
 
   local name
   local -a names

@@ -25,10 +25,16 @@ installed_plugins() { jq -r '.plugins // {} | to_entries[] | select(any(.value[]
 
 xcode_select=${DOT_XCODE_SELECT:-/usr/bin/xcode-select}
 developer=$("$xcode_select" -p 2>/dev/null) || developer=''
+an_xcode() { compgen -G "${DOT_APPS_DIR:-/Applications}/Xcode*.app" | sort | sed -n 1p; }
 xcode_ready() { [[ $developer == *.app/Contents/Developer && -x $developer/usr/bin/xcodebuild ]]; }
 if xcode_ready; then
   app=${developer%/Contents/Developer}
   ok Xcode "${app##*/} selected"
+
+  # The framework, not `xcodebuild -checkFirstLaunchStatus`: doctor runs no xcodebuild.
+  if [[ ! -d ${DOT_XCODE_FRAMEWORKS:-/Library/Developer/PrivateFrameworks}/CoreSimulator.framework ]]; then
+    fail components "Xcode has not installed its own components, which the simulators need. Run: dot apply"
+  fi
 
   absent=() stale=() unread=() found=()
   for platform in "${platforms[@]}"; do
@@ -57,12 +63,20 @@ if xcode_ready; then
   fi
 else
   fail Xcode "no working Xcode is selected (xcode-select -p: ${developer:-nothing}) -- nothing can build an app"
-  dim 'install it (Apple ID, 10+ GB): xcodes install --latest --select --experimental-unxip'
-  dim runtimes 'checked once Xcode is selected'
-  if command -v xcodes >/dev/null 2>&1 && ! compgen -G "${DOT_APPS_DIR:-/Applications}/Xcode*.app" >/dev/null; then
-    todo 90 apply Xcode '10+ GB and your Apple ID; accepts the licence, turns on developer mode' \
-      'xcodes install --latest --select --experimental-unxip'
+  app=$(an_xcode) || app=''
+  if [[ -n $app ]]; then
+    app=$(printf '%q' "$app")
+    dim "select it: sudo xcode-select -s $app"
+    todo 90 apply Xcode 'accept its licence and select it; then come the simulators, several GB' \
+      "sudo $app/Contents/Developer/usr/bin/xcodebuild -license accept" "sudo xcode-select -s $app"
+  else
+    dim 'install it (Apple ID, 10+ GB): xcodes install --latest --select --experimental-unxip'
+    if command -v xcodes >/dev/null 2>&1; then
+      todo 90 apply Xcode '10+ GB and your Apple ID; accepts the licence, turns on developer mode' \
+        'xcodes install --latest --select --experimental-unxip'
+    fi
   fi
+  dim runtimes 'checked once Xcode is selected'
 fi
 
 have=$(installed_extensions) || have=''
