@@ -124,6 +124,21 @@ config once it has written one. See
 output without colour or the live progress line, so it reads in an editor.
 The newest twenty are kept. `dot doctor` and `dot config` write none.
 
+## Finish setting up
+
+```
+  <step>       skipped
+  <step>       stopped (exit <n>) -- it comes back on the next run
+```
+
+Neither is a failure of the run. The command's own output is above the second
+line, on the screen only and not in the log. Run `dot apply` again to be
+offered the step once more, or the command it shows by hand. GitHub can take a
+minute to list a key just added, so the check right after may still miss it.
+
+The steps are offered only with a terminal; without one they are printed under
+*Left for you*, as `dot doctor` does.
+
 ## Refusals before anything runs
 
 These stop the run before it links a file or runs a hook. Core packages may
@@ -1097,12 +1112,13 @@ The warning means `mise.lock` in the repo is empty or not in the shape
 [versions are locked](../modules/dev-cli/README.md#versions-are-locked).
 
 ```
-▲ gh           never signed in on this machine -- run: gh auth login
+▲ gh           never signed in on this machine -- run: gh auth login --hostname github.com --git-protocol ssh --skip-ssh-key --web
   what it costs: gh pr, gh repo, and the push that asks for a password
   no credentials in ~/.config/gh/hosts.yml
 ```
 
-The same for `gcloud`, with `gcloud auth login`. Run the command shown. A
+The same for `gcloud`, with `gcloud auth login --update-adc`, which also
+replaces the application default credentials you may have. Run the command shown. A
 row is silent when its tool is not installed; see
 [the sign-ins](../modules/dev-cli/README.md#the-sign-ins-a-fresh-machine-still-owes-you).
 

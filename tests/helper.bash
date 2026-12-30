@@ -76,6 +76,9 @@ says() {
   [[ $squeezed == *"$1 $2"* ]]
 }
 
+# The steps a hook declared, one a line, fields split by |. Needs DOT_UI_RECORDS=1.
+todos() { sed -n "s/^${__UI_RS}todo${__UI_FS}//p" <<<"$output" | tr "$__UI_FS" '|'; }
+
 home_snapshot() {
   local p h f
   local -a paths=() files=()

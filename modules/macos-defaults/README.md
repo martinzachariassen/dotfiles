@@ -167,6 +167,9 @@ repo ever looks at. Reading both needs no root and no unlock:
 | `fdesetup status` | `FileVault is On.` |
 | `socketfilterfw --getglobalstate` | `State = 1` or `2` — 2 is on *and* blocking all incoming |
 
+The firewall is also a step `dot apply` offers at the end, since turning it on
+takes your password and nothing else. FileVault stays yours to turn on.
+
 A tool that answers nothing is a **warning**, never silence: a question that
 could not be asked is not a healthy answer, the same three-state rule
 `brew_missing` exists to keep.

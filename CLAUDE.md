@@ -115,6 +115,11 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   and is taken before the transcript opens.
 - **An interrupted run says so and stops brew.** Ctrl-C never reaches a process
   substitution, so `__brew_stop` ends brew's whole tree from the EXIT trap.
+- **Only `bin/dot` runs a `todo`,** only during `apply`, only with a terminal,
+  and only after a yes. A `doctor.sh` declares it beside its `warn` and runs
+  nothing. A skipped step is not recorded; the evidence brings it back.
+- **A step gets the terminal through fd 3,** never `/dev/tty`, which `claude`
+  dies on, and never the run's lock, which `colima` would keep.
 - **No `read -p`**, since the transcript's `sed` holds back a partial line. Ask
   with `say`, then a bare `read`.
 - **`--pull` re-execs the pulled `bin/dot`.** Never let it carry on in the old
@@ -237,7 +242,7 @@ Update the doc in the same commit:
 | A design decision made, or an idea rejected | `docs/design.md` |
 | A new term | `docs/glossary.md` |
 | A new task-shaped workflow | `docs/how-to.md` |
-| A manual setup step | `docs/new-mac.md` |
+| A manual setup step | a `todo` in the module's `doctor.sh`, `docs/new-mac.md` |
 
 `contract.bats` checks four of these: README module names, verbs in `usage()`
 and the README, verb counts in `docs/`, and hook settings in the docs. It also

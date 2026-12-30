@@ -8,10 +8,12 @@ if ! command -v colima >/dev/null 2>&1; then
 # a VM exists.
 elif [[ ! -d $HOME/.colima/default ]]; then
   warn colima 'no VM yet (create and start one with: colima start)'
+  todo 80 run colima 'create the Linux VM Docker runs in; downloads its image first' 'colima start'
 elif colima status >/dev/null 2>&1; then
   ok colima 'running'
 else
   warn colima 'not running (start it with: colima start)'
+  todo 80 run colima 'start the Linux VM Docker runs in' 'colima start'
 fi
 
 colima_yaml="$HOME/.colima/default/colima.yaml"

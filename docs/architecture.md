@@ -61,6 +61,7 @@ flowchart TD
   F ==> G["core links + ~/.local/bin/dot"]
   G --> H["each module: Brewfile → links → apply.sh"]
   H --> I["run_checks — the same checks dot doctor runs"]
+  I --> J["Finish setting up — offers what only you can do, then checks again"]
 ```
 
 Everything above the thick arrow only reads. `modules_preflight` is the last
@@ -206,6 +207,23 @@ tools:
 | `ios` | the selected developer directory is a working Xcode, not the Command Line Tools; the iOS and watchOS simulators exist, in the version that Xcode builds for; SweetPad and Swift are in VS Code; `swift-lsp` is in Claude Code |
 | `zsh` | the account's login shell is zsh, so any of it is read; `~/.config/op` is `700`, the only mode `op` will read its references from |
 | `macos-defaults` | FileVault, the firewall, the update switches, the default browser, file handlers |
+
+A check whose cure is yours to give declares a step beside its warning:
+`todo ORDER KIND LABEL WHY COMMAND...`. It is a record like any other, so
+`doctor.sh` still changes nothing. `dot doctor` prints the steps as *Left for
+you*. `dot apply` with a terminal goes through them as *Finish setting up*,
+and runs the checks once more if one was taken. The order is a number on each
+step, since modules cannot depend on each other. The kinds:
+
+| Kind | Enter means | Does |
+|---|---|---|
+| `run` | yes | runs the commands, stopping at the first that fails |
+| `ask` | no | the same |
+| `wait` | yes | runs a command if there is one, then waits for Enter |
+| `apply` | no | runs the commands, then applies the module again |
+
+A command gets the terminal itself, past the transcript, so a one-time code
+never reaches the log. Ctrl-C there stops that step and not the run.
 
 Four rules keep this from becoming noise, and they are the same four
 everywhere:

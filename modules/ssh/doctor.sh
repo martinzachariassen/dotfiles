@@ -9,6 +9,7 @@ ssh_add=${DOT_SSH_ADD:-ssh-add}
 if [[ ! -S $sock ]]; then
   warn ssh '1Password SSH agent is not running -- keys and signing will fail'
   dim 'enable it: 1Password > Settings > Developer > Use the SSH agent'
+  todo 20 wait 1Password 'sign in, then Settings > Developer > Use the SSH agent' 'open -a 1Password'
   exit 0
 fi
 
@@ -19,6 +20,7 @@ case $status in
   1)
     warn ssh '1Password agent holds no keys -- pushes and signing will fail'
     dim 'unlock 1Password, or tick the key under 1Password > Settings > Developer'
+    todo 20 wait 1Password 'unlock it, so the agent can offer your key' 'open -a 1Password'
     dim 'a key outside the vault in ~/.config/1Password/ssh/agent.toml is never offered'
     ;;
   *)

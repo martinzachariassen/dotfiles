@@ -50,11 +50,11 @@ fixture_devcli() {
   cp "$DOT_ROOT/modules/dev-cli/data/npmrc" "$DOT_ROOT/modules/dev-cli/data/mise-lock.awk" "$MODULE_DIR/data/"
   {
     printf '# a fixture, not the shipped table\n\n'
-    if (($#)); then printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$@"; fi
+    if (($#)); then printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$@"; fi
   } >"$MODULE_DIR/data/signin.tsv"
 }
 
-WIDGET_ROW=(widget widget .config/widget/creds '"token"' 'widget login' 'every widget you own')
+WIDGET_ROW=(widget widget .config/widget/creds '"token"' 'widget login' 'every widget you own' 35)
 
 npmrc_set() { printf 'min-release-age=7\n' >"$HOME/.npmrc"; }
 
@@ -177,12 +177,12 @@ with_runtimes() {
   says widget 'signed in'
 }
 
-@test "doctor: the table has six columns on every row" {
+@test "doctor: the table has seven columns on every row" {
   local line
   while IFS= read -r line; do
     [[ -n $line && $line != '#'* ]] || continue
-    [ "$(awk -F'\t' '{ print NF }' <<<"$line")" -eq 6 ] || {
-      echo "not six columns: $line"
+    [ "$(awk -F'\t' '{ print NF }' <<<"$line")" -eq 7 ] || {
+      echo "not seven columns: $line"
       return 1
     }
   done <"$DOT_ROOT/modules/dev-cli/data/signin.tsv"
@@ -611,4 +611,12 @@ link_mise_config() {
   [[ $output == *"not installed at the version mise.lock pins: $tool $version"* ]]
   apply
   [[ $(cat "$DOT_TMP/mise-args") == *"install --locked"* ]]
+}
+
+@test "doctor: a missing sign-in is a step that runs the row's own command" {
+  fixture_devcli "${WIDGET_ROW[@]}"
+  stub widget
+  export DOT_UI_RECORDS=1
+  doctor
+  [ "$(todos)" = '35|run|widget|sign in: every widget you own|widget login' ]
 }

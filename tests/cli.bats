@@ -1284,3 +1284,104 @@ child_is_gone() {
   [[ $output == *"Checking"* ]]
   [[ $output == *"interrupted -- nothing is rolled back"* ]]
 }
+
+finish_root() {
+  ROOT=$DOT_TMP/root
+  mkdir -p "$ROOT/modules/demo"
+  cp -R "$DOT_ROOT/bin" "$DOT_ROOT/lib" "$DOT_ROOT/core" "$ROOT/"
+  printf 'description = "a demo"\n' >"$ROOT/modules/demo/module.toml"
+  printf '#!/usr/bin/env bash\nsource "$DOT_ROOT/lib/dot.sh"\necho applied >>"$DOT_TMP/applies"\n' \
+    >"$ROOT/modules/demo/apply.sh"
+  {
+    printf '#!/usr/bin/env bash\nsource "$DOT_ROOT/lib/dot.sh"\n'
+    printf 'if [[ ! -f $DOT_TMP/signed-in ]]; then warn login "never signed in"\n%s\nfi\n' "$1"
+  } >"$ROOT/modules/demo/doctor.sh"
+  config_generate "A" "a@b.c" "demo"
+}
+
+finish() { run env DOT_INTERACTIVE=1 "$ROOT/bin/dot" apply < <(printf "$1"); }
+
+@test "finish: a step taken runs, and the checks are asked again" {
+  finish_root 'todo 10 run login "sign in" "touch $DOT_TMP/signed-in; echo secret-code"'
+  finish 'y\n'
+  [ -f "$DOT_TMP/signed-in" ]
+  [[ $output == *"Finish setting up"* ]]
+  [[ $output == *"Checking again"* ]]
+  [[ $output == *"secret-code"* ]]
+  [[ ${output##*Checking again} != *"never signed in"* ]]
+  [[ $output != *"Left for you"* ]]
+  ! grep -q '^ *secret-code' "$DOT_STATE/logs/$DOT_RUN_ID-apply.log" || false
+}
+
+@test "finish: a step skipped, or a closed input, runs nothing and stays on the list" {
+  finish_root 'todo 10 run login "sign in" "touch $DOT_TMP/signed-in"'
+  local answer
+  for answer in 'n\n' ''; do
+    finish "$answer"
+    [ ! -f "$DOT_TMP/signed-in" ]
+    [[ $output != *"Checking again"* ]]
+    [[ ${output##*Done} == *"Left for you"* ]]
+  done
+}
+
+@test "finish: ask and apply take Enter for no, and run for yes" {
+  local kind
+  for kind in ask apply run; do
+    rm -rf "$DOT_TMP/root" "$DOT_TMP/signed-in" "$DOT_CONFIG"
+    finish_root "todo 10 $kind login 'sign in' 'touch \$DOT_TMP/signed-in'"
+    finish '\n'
+    if [[ $kind == run ]]; then
+      [ -f "$DOT_TMP/signed-in" ]
+    else
+      [ ! -f "$DOT_TMP/signed-in" ]
+    fi
+  done
+}
+
+@test "finish: an apply step applies its module again" {
+  finish_root 'todo 10 apply login "sign in" "touch $DOT_TMP/signed-in"'
+  finish 'y\n'
+  [ "$(grep -c applied "$DOT_TMP/applies")" -eq 2 ]
+}
+
+@test "finish: a command that fails stops its step, and is no failure of the run" {
+  finish_root 'todo 10 run login "sign in" "exit 4" "touch $DOT_TMP/second"
+todo 20 run next "another" "touch $DOT_TMP/next"'
+  finish 'y\ny\n'
+  [[ $output == *"stopped (exit 4)"* ]]
+  [ ! -f "$DOT_TMP/second" ]
+  [ -f "$DOT_TMP/next" ]
+  [[ ${output##*Done} != *"stopped"* ]]
+}
+
+@test "finish: steps come in their own order, not the modules'" {
+  finish_root 'todo 100 run last "z" "true"
+todo 20 wait first "a"'
+  finish '\n\n'
+  [[ $output == *"[1/2]"*first*"[2/2]"*last* ]]
+}
+
+@test "finish: a command does not hold the run's lock" {
+  finish_root 'todo 10 run login "x" "sleep 300 </dev/null >/dev/null 2>&1 & echo \$! >$DOT_TMP/child"'
+  finish 'y\n'
+  local status=0
+  exec {held}<"$HOME"
+  /usr/bin/lockf -s -t 0 "$held" || status=$?
+  exec {held}<&-
+  kill "$(cat "$DOT_TMP/child")"
+  [ "$status" -eq 0 ]
+}
+
+@test "finish: without a terminal, on a dry run and in doctor, nothing is offered or run" {
+  finish_root 'todo 10 run login "sign in" "touch $DOT_TMP/signed-in"'
+  run "$ROOT/bin/dot" apply </dev/null
+  [[ $output != *"Finish setting up"* ]]
+  [[ $output == *"Left for you"* ]]
+
+  run env DOT_INTERACTIVE=1 "$ROOT/bin/dot" apply --dry-run < <(yes)
+  [[ $output != *"Finish setting up"* ]]
+
+  run env DOT_INTERACTIVE=1 "$ROOT/bin/dot" doctor < <(yes)
+  [[ $output == *"Left for you"* ]]
+  [ ! -f "$DOT_TMP/signed-in" ]
+}

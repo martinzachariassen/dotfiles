@@ -1051,3 +1051,30 @@ md_opens_in() { printf 'Some App\n/Applications/Some.app\n%s\n' "$1" >"$DUTI_STA
   grep -qx Dock "$DOT_TMP/killed"
   [[ $output != *"defaults written"* ]]
 }
+
+@test "a float macOS rewrote in its last digits is no drift, and a changed one is" {
+  with_store
+  with_settings '# nothing set'
+  apply
+  printf 'com.apple.Accessibility KeyRepeatInterval\t0.03333333299999999\n' >>"$DEFAULTS_STORE"
+  doctor
+  [[ $output != *"KeyRepeatInterval"* ]]
+  apply
+  [[ $output != *"KeyRepeatInterval"* ]]
+
+  printf 'com.apple.Accessibility KeyRepeatInterval\t0.034\n' >>"$DEFAULTS_STORE"
+  doctor
+  [[ $output == *"KeyRepeatInterval is 0.034"* ]]
+}
+
+@test "steps: the firewall is one to run, and file types are one wait however many moved" {
+  export DOT_UI_RECORDS=1
+  with_settings '# nothing set'
+  with_store
+  with_vscode
+  md_opens_in com.apple.dt.Xcode
+  with_firewall 'Firewall is disabled. (State = 0)'
+  doctor
+  [[ $(todos) == *"run|Firewall|"*"|sudo $FW --setglobalstate on"* ]]
+  [ "$(todos | grep -c 'wait|File types')" -eq 1 ]
+}

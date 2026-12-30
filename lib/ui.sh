@@ -186,6 +186,19 @@ fail() {
   DOT_FAILURES=$((DOT_FAILURES + 1))
 }
 
+# A step only the user can take, declared by a doctor hook beside its `warn`:
+# todo ORDER KIND LABEL WHY [COMMAND...]. It is a record and nothing else; the
+# kinds are in __finish_step (bin/dot).
+todo() {
+  local order=$1 kind=$2 label=$3 why=$4 one
+  shift 4
+  [[ -n ${DOT_UI_RECORDS:-} ]] || return 0
+  printf '%s%s%s%s%s%s%s%s%s%s' "$__UI_RS" todo "$__UI_FS" "$order" "$__UI_FS" "$kind" \
+    "$__UI_FS" "$label" "$__UI_FS" "$why"
+  for one in "$@"; do printf '%s%s' "$__UI_FS" "$one"; done
+  printf '\n'
+}
+
 heading() {
   local title=$1 note=${2:-} tone=${3:-} left right fill n colour=''
 
@@ -555,8 +568,11 @@ ui_changes() {
 }
 
 DOT_PROBLEMS=()
+DOT_TODOS=()
 DOT_GROUPS_CLEAN=0
 DOT_GROUPS_TOTAL=0
+
+ui_forget_groups() { DOT_PROBLEMS=() DOT_TODOS=() DOT_GROUPS_CLEAN=0 DOT_GROUPS_TOTAL=0; }
 
 ui_group() {
   local name=$1 note=$2 file=$3
@@ -579,6 +595,11 @@ ui_group() {
     rest=${rest#*"$__UI_FS"}
 
     case $sev in
+      todo)
+        # The order first, so the list sorts as text; then the group it came from.
+        DOT_TODOS+=("${rest%%"$__UI_FS"*}$__UI_FS$name$__UI_FS${rest#*"$__UI_FS"}")
+        continue
+        ;;
       foldopen)
         in_fold=1 fold_fail=0 fold_warn=0
         continue
@@ -774,6 +795,26 @@ ui_verdict() {
   if ((DOT_GROUPS_CLEAN > 0)); then
     ok "$(ui_count "$DOT_GROUPS_CLEAN" "$unit") clean"
   fi
+}
+
+ui_todos_sort() {
+  ((${#DOT_TODOS[@]})) || return 0
+  mapfile -t DOT_TODOS < <(printf '%s\n' "${DOT_TODOS[@]}" | sort -s -t "$__UI_FS" -k1,1n)
+}
+
+ui_todos() {
+  local entry one
+  local -a f
+  ((${#DOT_TODOS[@]})) || return 0
+  ui_todos_sort
+  heading 'Left for you' "$(ui_count "${#DOT_TODOS[@]}" step)"
+  for entry in "${DOT_TODOS[@]}"; do
+    IFS=$__UI_FS read -ra f <<<"$entry"
+    say "${f[3]}" "${f[4]}"
+    ui_nest
+    for one in "${f[@]:5}"; do dim "$one"; done
+    ui_unnest
+  done
 }
 
 fold_status() {

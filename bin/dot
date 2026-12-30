@@ -21,10 +21,11 @@ __DOT_LOG=''
 
 # A lock on an open directory: no file to go stale, and a brew that outlived its
 # run still holds it.
+__DOT_LOCK=''
 __run_lock() {
-  local status=0 fd
-  { exec {fd}<"$HOME"; } 2>/dev/null || return 0
-  "${DOT_LOCKF_BIN:-/usr/bin/lockf}" -s -t 0 "$fd" 2>/dev/null || status=$?
+  local status=0
+  { exec {__DOT_LOCK}<"$HOME"; } 2>/dev/null || return 0
+  "${DOT_LOCKF_BIN:-/usr/bin/lockf}" -s -t 0 "$__DOT_LOCK" 2>/dev/null || status=$?
   case $status in
     0) ;;
     75)
@@ -172,6 +173,7 @@ __help() {
       ui_row 14 2 'read the config, check every module name, parse every hook'
       ui_row 14 3 'per module: Brewfile, then links into $HOME, then apply.sh'
       ui_row 14 4 'the same checks dot doctor runs, showing only what failed'
+      ui_row 14 5 'offers the steps only you can take: sign-ins, sudo, dialogs'
       dim 'A real file in the way of a link is moved to the backups, never deleted.'
       dim 'Safe to run again: a second run changes nothing and says so.'
       heading 'Options'
@@ -304,12 +306,86 @@ cmd_apply() {
 
   if [[ $DOT_DRY_RUN != 1 ]]; then
     DOT_UI_HIDE_CLEAN=1
+    local failures=$DOT_FAILURES warnings=$DOT_WARNINGS
     run_checks 'Checking' 'the same checks as: dot doctor'
+    if __finish; then
+      DOT_FAILURES=$failures DOT_WARNINGS=$warnings
+      ui_forget_groups
+      run_checks 'Checking again' 'after the steps above'
+    fi
     DOT_UI_HIDE_CLEAN=''
   fi
 
   __run_end
   return 0
+}
+
+# Offers each step the checks found. 0 when one was taken, so the checks are
+# worth running again.
+__finish() {
+  local entry i=0 taken=1
+  ((${#DOT_TODOS[@]})) || return 1
+  [[ ${DOT_INTERACTIVE:-} == 1 || (-t 0 && -t 3) ]] || return 1
+  ui_todos_sort
+  heading 'Finish setting up' "$(ui_count "${#DOT_TODOS[@]}" step)"
+  say 'What only you can do. Skip what you like; it comes back on the next run.'
+  for entry in "${DOT_TODOS[@]}"; do
+    i=$((i + 1))
+    if __finish_step "$i" "${#DOT_TODOS[@]}" "$entry"; then taken=0; fi
+  done
+  return "$taken"
+}
+
+# run    a command, yes by default
+# ask    the same, no by default
+# wait   a command if there is one, then time to do the rest by hand
+# apply  as ask, then the module is applied again with what the command brought
+__finish_step() {
+  local i=$1 n=$2 default=y status=0 one
+  local -a f
+  IFS=$__UI_FS read -ra f <<<"$3"
+  local group=${f[1]} kind=${f[2]} label=${f[3]} why=${f[4]}
+
+  step "$i" "$n" "$label" "$why"
+  for one in "${f[@]:5}"; do dim "$one"; done
+  if [[ $kind == ask || $kind == apply ]]; then default=n; fi
+
+  if ((${#f[@]} > 5)); then
+    if ! ask_yes 'Do this now?' "$default"; then
+      dim "$label" 'skipped'
+      return 1
+    fi
+    for one in "${f[@]:5}"; do
+      __on_terminal "$one" || status=$?
+      if ((status)); then
+        dim "$label" "stopped (exit $status) -- it comes back on the next run"
+        return 0
+      fi
+    done
+  fi
+  case $kind in
+    wait)
+      say 'Press Enter when it is done.'
+      read -r _ || return 1
+      ;;
+    apply) __apply_group "$group" "$(module_desc "$group")" module_apply "$group" ;;
+  esac
+}
+
+# The terminal itself, past the transcript: a sign-in prints codes no log should
+# hold. fd 3 for input as well, since claude dies on the /dev/tty install.sh gives.
+__on_terminal() {
+  local status=0 input=0
+  if [[ -t 3 ]]; then input=3; fi
+  # Caught, not ignored: the command dies of Ctrl-C and the run goes on.
+  trap : INT
+  (
+    # colima outlives the run, and would hold its lock.
+    if [[ -n $__DOT_LOCK ]]; then exec {__DOT_LOCK}<&-; fi
+    exec "$BASH" -c "$1" <&"$input" >&3 2>&4 3>&- 4>&-
+  ) || status=$?
+  trap __run_interrupted INT
+  return "$status"
 }
 
 __RUN_BEGAN=0
@@ -393,6 +469,7 @@ __run_end() {
 
   fs_report
   ui_verdict '' module
+  ui_todos
   __transcript_end
   if [[ $DOT_DRY_RUN == 1 ]]; then
     if [[ -n $tally ]]; then
@@ -744,6 +821,8 @@ cmd_doctor() {
 
   heading 'Result'
   ui_verdict 'Everything looks right.' module
+  ui_todos
+  if ((${#DOT_TODOS[@]})); then dim 'dot apply goes through these with you.'; fi
   if [[ -z ${DOT_VERBOSE:-} ]] && ((DOT_FAILURES + DOT_WARNINGS > 0)); then
     dim 'Every check, including the ones that passed: dot doctor --verbose'
   fi

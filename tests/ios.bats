@@ -505,3 +505,19 @@ EOF
   hook remove
   says 'left alone' 'iOS simulator runtimes'
 }
+
+@test "doctor: Xcode is a step to install only when none is on the Mac" {
+  export DOT_UI_RECORDS=1 DOT_APPS_DIR="$DOT_TMP/apps"
+  mkdir -p "$DOT_APPS_DIR" "$DOT_TMP/xc"
+  printf '#!/bin/sh\n' >"$DOT_TMP/xc/xcodes"
+  chmod +x "$DOT_TMP/xc/xcodes"
+  export PATH="$DOT_TMP/xc:$PATH"
+  selected /Library/Developer/CommandLineTools
+
+  hook doctor
+  [[ $(todos) == *'apply|Xcode|'*'|xcodes install '* ]]
+
+  mkdir "$DOT_APPS_DIR/Xcode.app"
+  hook doctor
+  [ -z "$(todos)" ]
+}

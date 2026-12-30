@@ -187,7 +187,7 @@ ran_whole() {
       *.json | */.swift-format) json_parses "$f" || bad+=("$f -- not JSON or JSONC") ;;
       *.toml | */mise.lock) taplo check "$f" >/dev/null 2>&1 || bad+=("$f -- not TOML") ;;
       *.yaml | *.yml) dasel -i yaml -o json '' <"$f" >/dev/null 2>&1 || bad+=("$f -- not YAML") ;;
-      *.tsv) awk -F'\t' '/^#/ || NF == 0 { next } NF < 4 || NF > 6 { exit 1 }' "$f" || bad+=("$f -- not a 4-to-6-column TSV") ;;
+      *.tsv) awk -F'\t' '/^#/ || NF == 0 { next } NF < 4 || NF > 7 { exit 1 }' "$f" || bad+=("$f -- not a 4-to-7-column TSV") ;;
       */git/config) git config --file "$f" --list >/dev/null 2>&1 || bad+=("$f -- git cannot parse it") ;;
       */skills/*/SKILL.md)
         fm=$(awk 'NR==1 && $0=="---"{f=1;next} f && $0=="---"{exit} f' "$f")
@@ -949,4 +949,18 @@ a.md: gone.md (no such file)" ]
     printf 'column math outside lib/ui.sh:\n%s\n' "$output"
     return 1
   }
+}
+
+@test "macos-defaults: apply.sh and doctor.sh compare a float alike" {
+  local dir="$DOT_ROOT/modules/macos-defaults"
+  grep -q '^same_float()' "$dir/apply.sh"
+  [ "$(grep '^same_float()' "$dir/apply.sh")" = "$(grep '^same_float()' "$dir/doctor.sh")" ]
+}
+
+@test "only a doctor.sh declares a step, and only bin/dot runs one" {
+  local found
+  found=$(grep -rlE '^[[:space:]]*todo [0-9"]' "$DOT_ROOT/bin" "$DOT_ROOT/core" "$DOT_ROOT/modules" | grep -v '/doctor.sh$' || true)
+  [ -z "$found" ]
+  found=$(grep -rl '__on_terminal' "$DOT_ROOT/bin" "$DOT_ROOT/lib" "$DOT_ROOT/core" "$DOT_ROOT/modules")
+  [ "$found" = "$DOT_ROOT/bin/dot" ]
 }
