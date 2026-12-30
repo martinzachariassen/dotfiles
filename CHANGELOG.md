@@ -24,6 +24,10 @@ All notable changes to this repo. The format follows
 - `claude-code`: the Concise output style takes effect, and a session's first
   push from a new Mac no longer stops on GitHub's unknown host key.
 - `docs/new-mac.md` covers what to save outside git, and a config put back.
+- `make brew-audit` asks the real Homebrew again. Since 15 December it had asked
+  a test stub that approves everything, and its workflow could not go red.
+- `install-smoke` also installs every module but `ios` and `work-apps`, not only
+  `zsh`.
 
 ## [1.2.0] - 2026-12-30
 

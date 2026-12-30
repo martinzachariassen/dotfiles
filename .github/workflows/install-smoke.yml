@@ -11,17 +11,30 @@ permissions:
 
 jobs:
   bootstrap:
+    name: bootstrap (${{ matrix.modules }})
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        modules: [zsh, most]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Seed a config
+        env:
+          MODULES: ${{ matrix.modules }}
         run: |
+          # ios fails without its simulators, and work-apps is gigabytes of Office.
+          if [ "$MODULES" = most ]; then
+            MODULES=$(ls modules | grep -vx -e ios -e work-apps)
+          fi
+          enabled=$(printf '%s\n' "$MODULES" | sed 's/.*/  "&",/')
+          printf '%s\n' "$MODULES" | wc -l | tr -d ' ' > "$RUNNER_TEMP/count"
           mkdir -p ~/.config/dotfiles
-          cat > ~/.config/dotfiles/config.toml <<'EOF'
+          cat > ~/.config/dotfiles/config.toml <<EOF
           schema = 1
 
           [user]
@@ -30,15 +43,18 @@ jobs:
 
           [modules]
           enabled = [
-            "zsh",
+          $enabled
           ]
           EOF
+          cat ~/.config/dotfiles/config.toml
 
       - name: Run install.sh
         shell: bash
         env:
           DOTFILES_REPO: ${{ github.workspace }}
           DOTFILES_DIR: ${{ runner.temp }}/dotfiles
+          # Homebrew colours its output on Actions, and lib/brew.sh reads plain lines.
+          HOMEBREW_NO_COLOR: 1
         run: |
           script -q /dev/null /bin/bash install.sh </dev/null 2>&1 |
             tee "$RUNNER_TEMP/install.log"
@@ -48,6 +64,8 @@ jobs:
           DOTFILES_DIR: ${{ runner.temp }}/dotfiles
         run: |
           grep -q '5/5' "$RUNNER_TEMP/install.log"
+          grep -qE 'installed +formula starship' "$RUNNER_TEMP/install.log"
+          grep -qE "Applying .* core \+ $(cat "$RUNNER_TEMP/count") modules?" "$RUNNER_TEMP/install.log"
           [ -d "$DOTFILES_DIR/.git" ]
           [ -x "$HOME/.local/bin/dot" ]
           [ -L "$HOME/.zshenv" ]
