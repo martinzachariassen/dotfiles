@@ -7,6 +7,8 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
 A module for Kubernetes, a git key for Claude Code, and a wizard that explains
 its choices.
 
@@ -400,6 +402,7 @@ changelog points.
 - The first tagged release of the Mac setup: the `install.sh` bootstrap, the
   `dot` verbs, eleven modules and the test suite that holds their contract.
 
+[1.2.0]: https://github.com/martinzachariassen/dotfiles/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/martinzachariassen/dotfiles/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/martinzachariassen/dotfiles/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/martinzachariassen/dotfiles/compare/v0.3.1...v1.0.0
