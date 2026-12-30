@@ -36,10 +36,11 @@ __transcript_start() {
     rm -f "$old"
   done < <(find "$DOT_STATE/logs" -maxdepth 1 -type f -name '*.log' | sort -r | tail -n +21)
 
+  # LC_ALL=C: in a UTF-8 locale sed dies on an invalid byte, and the run with it.
   # lib/dot.sh's EXIT trap restores fd 3/4 and waits on __DOT_TEE_PID, or the
   # log loses its last lines.
   exec 3>&1 4>&2
-  exec > >(sed -l -e "$__UI_FRAME_SED" -e h -e "$__UI_STRIP_SGR" -e "w $__DOT_LOG" -e g) 2>&1
+  exec > >(LC_ALL=C sed -l -e "$__UI_FRAME_SED" -e h -e "$__UI_STRIP_SGR" -e "w $__DOT_LOG" -e g) 2>&1
   __DOT_TEE_PID=$!
 }
 
@@ -712,6 +713,10 @@ cmd_doctor() {
     dim 'Every check, including the ones that passed: dot doctor --verbose'
   fi
 }
+
+# The terminal that ran install.sh has no Homebrew on PATH, and without dasel
+# every module reads as disabled.
+brew_load || true
 
 case "${1:-}" in
   apply)

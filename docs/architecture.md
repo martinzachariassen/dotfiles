@@ -324,14 +324,18 @@ The last section adds up the `→` lines of every group by kind. A real run call
 it `Done` and gives the run's time instead of `Plan`, then runs the same checks
 `dot doctor` does, showing only the groups that failed and a count of the rest.
 
-`brew bundle` hides each install's own output and names a package only as it
-starts on it, so the silence after `Installing discord` is a download or a
-build. With a terminal attached, that silence becomes one line redrawn in place:
+`brew bundle` hides each install's own output, so the silence after its
+`Installing` lines is a download or a build. It names a whole batch before it
+installs any of it, so a package gets its `installed` line only once brew has
+exited, and after a failure only if `brew bundle check` no longer misses it. A
+package installed alone also gets its size and time. With a terminal attached,
+the silence becomes one line redrawn in place:
 a bar, a percentage, megabytes, speed and time left while the download is
 growing in `$(brew --cache)/downloads`, and `installing` with a clock once it is
 not. The total comes from the cask URL's `Content-Length`, one request per cask;
 a bottle's URL needs a token, so a formula shows megabytes and speed without a
-bar. The line is a frame: a whole line tagged with an escape sequence that draws
+bar. A batch shows how many packages it holds, with no total. The line is a
+frame: a whole line tagged with an escape sequence that draws
 nothing, moved over by the next with a cursor-up. Whole lines keep their place in
 the transcript's line-buffered stream, and the transcript's `sed` drops any line
 carrying the tag, so the log holds the `installed` line and never the frames.

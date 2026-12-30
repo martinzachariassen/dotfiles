@@ -1012,3 +1012,19 @@ md_opens_in() { printf 'Some App\n/Applications/Some.app\n%s\n' "$1" >"$DUTI_STA
   doctor
   [[ $output == *"cannot be checked"* ]]
 }
+
+@test "apply: a key macOS refuses is a failure, and the rest are still written" {
+  with_store
+  mv "$BIN/defaults" "$BIN/defaults-real"
+  printf '#!/bin/bash\nif [[ $1 == write && $2 == com.apple.Accessibility ]]; then exit 1; fi\nexec "%s" "$@"\n' \
+    "$BIN/defaults-real" >"$BIN/defaults"
+  chmod +x "$BIN/defaults"
+  printf '#!/bin/bash\nprintf "%%s\\n" "$1" >>"%s"\n' "$DOT_TMP/killed" >"$BIN/killall"
+
+  apply
+  [ "$status" -eq 1 ]
+  [[ $output == *"com.apple.Accessibility "*" could not be written"* ]]
+  grep -q '^com.apple.dock tilesize' "$DEFAULTS_STORE"
+  grep -qx Dock "$DOT_TMP/killed"
+  [[ $output != *"defaults written"* ]]
+}

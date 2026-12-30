@@ -1293,6 +1293,14 @@ A macOS update or a System Settings pane changed a key the module writes.
 [add a macOS default](how-to.md#add-a-macos-default-or-a-file-handler).
 
 ```
+✗ defaults     <domain> <key> could not be written
+```
+
+From `dot apply`: macOS refused that one key, and its own error is above the
+line. The other keys are written. Run `dot apply` again; if it is refused every
+time, take the row out of `data/defaults.tsv`.
+
+```
 ▲ handlers     <.ext> opens in <bundle id>, not <App>
 ▲ handlers     <.ext> cannot be checked -- duti is not installed
 ```

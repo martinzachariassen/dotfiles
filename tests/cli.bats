@@ -176,6 +176,18 @@ pull_apply() {
   [[ $output == *"-apply.log"* ]]
 }
 
+@test "apply: a byte that is not UTF-8 does not end the run" {
+  config_generate "A" "a@b.c" ""
+  mkdir -p "$DOT_TMP/stub"
+  printf '#!/usr/bin/env bash\nif [[ $1 == bundle && $2 != check ]]; then printf "bad \\377 byte\\n"; fi\n' >"$DOT_TMP/stub/brew"
+  chmod +x "$DOT_TMP/stub/brew"
+
+  run env LC_ALL=en_US.UTF-8 PATH="$DOT_TMP/stub:$HOME/.local/bin:$PATH" "$DOT_ROOT/bin/dot" apply
+  [ "$status" -eq 0 ]
+  LC_ALL=C grep -q "bad $(printf '\377') byte" "$DOT_STATE/logs/$DOT_RUN_ID-apply.log"
+  grep -q Done "$DOT_STATE/logs/$DOT_RUN_ID-apply.log"
+}
+
 @test "apply: a dry run writes no log" {
   config_generate "A" "a@b.c" ""
 
@@ -313,6 +325,25 @@ EOF
   [[ $output == *"Homebrew is not installed -- cannot check core"* ]]
   [[ $output == *"Result"* ]]
   [[ $output != *"return 1"* ]]
+}
+
+@test "doctor: with Homebrew off PATH the enabled modules are still checked" {
+  config_generate "A" "a@b.c" "git"
+  pass_core_checks
+  with_git
+  mkdir -p "$DOT_TMP/prefix"
+  local t
+  for t in dasel taplo jq; do ln -s "$(command -v "$t")" "$DOT_TMP/prefix/$t"; done
+  printf '#!/bin/bash\nif [[ $1 == shellenv ]]; then echo "export PATH=\\"%s:\\$PATH\\""; fi\n' \
+    "$DOT_TMP/prefix" >"$DOT_TMP/prefix/brew"
+  chmod +x "$DOT_TMP/prefix/brew"
+  rm -f "$DOT_TMP/stub/brew"
+
+  run env PATH="$DOT_TMP/stub:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    DOT_BREW_BIN="$DOT_TMP/prefix/brew" "$DOT_ROOT/bin/dot" doctor
+  [ "$status" -eq 1 ]
+  [[ $output == *"core + 1 module"* ]]
+  [[ $output != *"Everything looks right"* ]]
 }
 
 @test "doctor: a healthy module is one line, and --verbose is the way back" {

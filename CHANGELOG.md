@@ -13,6 +13,18 @@ All notable changes to this repo. The format follows
   Mac is the only gate, and the `ci` workflow is gone. `brew-audit` and
   `install-smoke` run weekly, early on Sunday UTC, or when started by hand.
 
+### Fixed
+
+- A package that failed under Homebrew 7 is no longer shown as installed. A
+  package gets its `installed` line only once brew has exited.
+- `dot doctor` checks every enabled module in the terminal that ran
+  `install.sh`, where it used to check none and say all was well.
+- Output that is not valid UTF-8 no longer ends a run midway.
+- `macos-defaults`: a key macOS refuses is reported, and the rest are written.
+- `claude-code`: the Concise output style takes effect, and a session's first
+  push from a new Mac no longer stops on GitHub's unknown host key.
+- `docs/new-mac.md` covers what to save outside git, and a config put back.
+
 ## [1.2.0] - 2026-12-30
 
 A module for Kubernetes, a git key for Claude Code, and a wizard that explains

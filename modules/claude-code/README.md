@@ -198,6 +198,9 @@ flowchart LR
   program running as you can read the file.
 - **GitHub always goes over SSH** in a session: an `https://github.com/` remote
   is rewritten as git runs, not in the repo. `gh` still uses its own login.
+- **A host SSH has not met is accepted once**, since a session has no terminal to
+  ask in and a new Mac has no `known_hosts`. A host key that changed is still
+  refused.
 - **It is the only key SSH offers from git** in a session, so a remote on
   another host needs it registered there too.
 - **It has no passphrase**, since nobody is there to type one. A key with one is

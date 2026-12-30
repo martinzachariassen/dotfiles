@@ -121,27 +121,37 @@ __brew_partial() {
   if [[ -n $best ]]; then stat -f '%z' "$best"; fi
 }
 
-__brew_finish() {
-  [[ -n $pkg ]] || return 0
-  if grep -qxF "$pkg" <<<"$failed"; then
-    pkg=''
-    return 0
+# brew announces a whole batch before it installs any of it, so nothing is
+# called installed until brew has exited and, after a failure, been asked.
+__brew_settle() {
+  local file=$1 status=$2 missing='' answer=0 one note='' size=$total
+  ((${#announced[@]})) || return 0
+  if ((status)); then
+    missing=$(brew_missing "$file") || answer=$?
+    ((answer != 2)) || return 0
+    missing=$(awk '{ sub(/.*\//, "", $2); print $2 }' <<<"$missing")
   fi
-  local size=$total note=''
-  ((size > 0)) || size=$bytes
-  if ((size > 0)); then note=" ($(ui_megabytes "$size"))"; fi
-  ok installed "$kind $pkg$note"$'\t'"$(ui_duration $(($(ui_now) - began)))"
-  installed=$((installed + 1))
-  pkg=''
+
+  if ((${#announced[@]} == 1)); then
+    ((size > 0)) || size=$bytes
+    if ((size > 0)); then note=" ($(ui_megabytes "$size"))"; fi
+    note+=$'\t'$(ui_duration $(($(ui_now) - began)))
+  fi
+  for one in "${announced[@]}"; do
+    if grep -qxF "$one" <<<"$failed" || grep -qxF "${one##*/}" <<<"$missing"; then continue; fi
+    ok installed "$(__brew_kind "$file" "$one") $one$note"
+    installed=$((installed + 1))
+  done
 }
 
-# brew bundle hides each install's own output and says one line as it starts
-# the next package, so a long silence is a download or a build, never a hang.
+# brew bundle hides each install's own output, so a long silence is a download
+# or a build, never a hang.
 __brew_follow() {
   local file=$1 named=$2 fd pid status=0 line chunk got
   local pkg='' kind='' since=0 began=0 total=0 bytes=0 first=0 first_at=0 rate tick=0
   local using=0 installed=0 idle=0 beat=$__UI_BEAT wait_s cache='' live=0
   local failed='' name
+  local -a announced=()
 
   if ((__UI_LIVE)) && [[ -n ${DOT_UI_RECORDS:-} ]]; then
     live=1
@@ -164,7 +174,7 @@ __brew_follow() {
         rate=0
         if [[ -n $got ]]; then
           bytes=$got
-          if ((first_at == 0)); then first=$bytes first_at=$(ui_now); fi
+          if ((first_at == 0 || bytes < first)); then first=$bytes first_at=$(ui_now); fi
           if (($(ui_now) - first_at > 500000)); then
             rate=$(((bytes - first) * 1000000 / ($(ui_now) - first_at)))
           fi
@@ -184,8 +194,9 @@ __brew_follow() {
 
     case $line in
       'Using '*) using=$((using + 1)) ;;
-      'Installing '*' has failed!'* | 'Failed to install '*': '*)
+      'Installing '*' has failed!'* | 'Installing '*' failed.' | 'Reinstalling '*' failed.' | 'Failed to install '*': '*)
         name=${line#Installing }
+        name=${name#Reinstalling }
         name=${name#Failed to install }
         name=${name%%[ :]*}
         if ! grep -qxF "$name" <<<"$failed"; then
@@ -194,11 +205,11 @@ __brew_follow() {
         fi
         if [[ $line == 'Failed to install '* ]]; then __ui_quoted "${line#*: }"; fi
         # The out-of-band form can name another package, or this one by its full tap name.
-        if [[ $line == 'Installing '* || ${name##*/} == "${pkg##*/}" ]]; then pkg=''; fi
+        if [[ $line != 'Failed to install '* || ${name##*/} == "${pkg##*/}" ]]; then pkg=''; fi
         ;;
-      'Installing '*)
-        __brew_finish
+      'Installing '* | 'Reinstalling '*)
         pkg=${line#Installing }
+        pkg=${pkg#Reinstalling }
         pkg=${pkg%% *}
         if grep -qxF "$pkg" <<<"$failed"; then
           pkg=''
@@ -207,11 +218,16 @@ __brew_follow() {
         fi
         kind=$(__brew_kind "$file" "$pkg")
         info install "$kind $pkg"
+        announced+=("$pkg")
         since=$(date +%s) began=$(ui_now) total=0 bytes=0 first=0 first_at=0 tick=0
-        if ((live)) && [[ $kind == cask ]]; then total=$(__brew_cask_size "$pkg"); fi
+        if ((${#announced[@]} > 1)); then
+          pkg="${#announced[@]} packages"
+        elif ((live)) && [[ $kind == cask ]]; then
+          total=$(__brew_cask_size "$pkg")
+        fi
         ((live == 0)) || ui_progress "$pkg" 0 "$total" 0 0 0
         ;;
-      *'brew bundle'*' complete!'* | 'Homebrew Bundle complete!'*) ;;
+      *'brew bundle'*' complete'[.!]* | 'Homebrew Bundle complete!'*) ;;
       *) __ui_quoted "$line" ;;
     esac
     line=''
@@ -220,9 +236,7 @@ __brew_follow() {
   exec {fd}<&-
   status=0
   wait "$pid" || status=$?
-  # brew names every package that fails, so an exit nothing explains means
-  # the bundle died on the one it was installing.
-  if ((status == 0)) || [[ -n $failed ]]; then __brew_finish; fi
+  __brew_settle "$file" "$status"
   ((status == 0)) || return 1
 
   if ((installed == 0)); then

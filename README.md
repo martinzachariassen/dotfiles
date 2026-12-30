@@ -68,7 +68,10 @@ repo to `~/Developer/personal/dotfiles`.
 machine should have and writes your answer to `~/.config/dotfiles/config.toml`.
 From then on, `dot apply` applies it.
 
-**3. Check the result.** `dot doctor` should end with *Everything looks right.*
+**3. Finish by hand.** Open a new terminal, then follow
+[the manual steps](docs/new-mac.md#the-manual-steps): sign-ins and switches no
+script can take for you, which the first run lists as warnings. After them,
+`dot doctor` should end with *Everything looks right.*
 
 ## What it does
 
@@ -110,8 +113,8 @@ nothing to do is one line: what it found, and how long it took.
 ```
 
 A module with something to do opens instead, and shows each change as it
-happens: `→ install  cask discord`, then a live bar with speed and time left,
-then `✓ installed  cask discord (118 MB)`. A real run ends on `Done` and the
+happens: `→ install  cask spotify`, then a live line with the download's
+progress, then `✓ installed  cask spotify`. A real run ends on `Done` and the
 same checks `dot doctor` runs.
 
 <details>

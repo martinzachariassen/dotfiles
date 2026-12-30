@@ -19,15 +19,19 @@ code; replace this line with the date of the first real walk-through.
 Everything the repo manages comes back on its own. What follows is what it
 does not manage.
 
-1. **Run `dot doctor` and read the `unmanaged` line.** It lists packages
+1. **Check that you can sign in to 1Password without this Mac**: the password
+   and the Secret Key from the Emergency Kit, or another device that is signed
+   in. The SSH key that reaches GitHub and signs commits is only there. Check
+   the same for your Apple ID and for GitHub's second factor.
+2. **Run `dot doctor` and read the `unmanaged` line.** It lists packages
    installed by hand that no Brewfile names, so the next machine will not
    get them. Add the ones you want to a module Brewfile and commit. Why the
    list exists:
    [packages nothing names](architecture.md#looking-the-other-way-packages-nothing-names).
-2. **Commit and push the checkout.**
+3. **Commit and push the checkout.**
    `git -C ~/Developer/personal/dotfiles status` should show a clean tree
    that is not ahead of its upstream. Anything else exists only on this disk.
-3. **Do the same for every other repo.** `dot doctor` looks only at this one.
+4. **Do the same for every other repo.** `dot doctor` looks only at this one.
    In each of the others:
 
    ```sh
@@ -38,26 +42,36 @@ does not manage.
 
    A squash-merged branch shows up in the last one too, though its work is
    safe. A repo with no remote exists only on this disk.
-4. **Copy `~/.config/zsh/local.zsh`** if it exists. It is sourced by
+5. **Copy what is in no repo**: folders without a `.git`, files a `.gitignore`
+   hides, private keys such as App Store Connect's `.p8` (Apple lets you
+   download it once), and your home folders if iCloud does not hold them.
+   Claude Code's sessions and memory are in `~/.claude/projects`, and settings
+   of your own in `~/.claude/settings.json`.
+6. **Copy `~/.config/zsh/local.zsh`** if it exists. It is sourced by
    `.zshrc` and never tracked, so it holds this machine's own shell lines.
    The same goes for `~/.ssh/config.local`, which ssh reads before the
    tracked config.
-5. **Keep a copy of `~/.config/dotfiles/config.toml`.** It holds the module
+7. **Keep a copy of `~/.config/dotfiles/config.toml`.** It holds the module
    list and any `[settings.<module>]` values you chose here. To reuse it, put
    it back at `~/.config/dotfiles/config.toml` on the new Mac before running
    the installer, and the wizard is skipped. See
    [configuration.md](configuration.md#the-file).
-6. **Look through `~/.local/state/dotfiles/backups/`.** It holds every
+8. **Look through `~/.local/state/dotfiles/backups/`.** It holds every
    file `dot apply` moved out of the way of a link, one folder per run, and
    nothing ever removes it. If you never went back for one of them, now is
    the last chance.
+9. **Take this Mac off GitHub.** Delete both entries for `~/.ssh/claude_github`
+   under <https://github.com/settings/keys>, since that key has no passphrase,
+   and remove any self-hosted runner from its repo's settings.
 
 ## Install
 
 Follow the [quick start](../README.md#quick-start): one `curl | bash`, the
 wizard (unless a config is already in place), then the first `dot apply` runs
 on its own. The wizard asks for your GitHub username and takes the signing key
-from the keys registered there as *signing* keys. Answer yes when it asks
+from the keys registered there as *signing* keys. If it lists several, pick the
+one in 1Password, never one made for Claude Code: commits are signed through
+1Password, and fail with a key it does not hold. Answer yes when it asks
 whether the key is in 1Password; see [identity](configuration.md#identity).
 Then open a new terminal window, so the shell picks up `~/.local/bin` and the
 `dot` shim.
@@ -78,6 +92,9 @@ until it is done; the full list of those checks is
 [Installed is not set up](architecture.md#installed-is-not-set-up). Do them
 in this order, since the later ones lean on the earlier ones.
 
+With a config you put back, copy `~/.config/zsh/local.zsh` and
+`~/.ssh/config.local` back too.
+
 1. **1Password.** Open the app and sign in. Then in
    **1Password > Settings > Developer**, tick **Use the SSH agent** and
    **Integrate with 1Password CLI**. The first makes the agent socket exist,
@@ -91,7 +108,15 @@ in this order, since the later ones lean on the earlier ones.
    `config.local` missing, the 1Password install failed; run `dot apply`
    again. See
    [commit signing](../modules/git/README.md#commit-signing-all-three-keys-or-none).
-2. **`gh auth login` and `gcloud auth login`**, for the `dev-cli` module.
+   The installer cloned this repo over HTTPS, which does not use that key. To
+   push from it:
+
+   ```sh
+   git -C ~/Developer/personal/dotfiles remote set-url origin git@github.com:martinzachariassen/dotfiles.git
+   ```
+2. **`gh auth login --git-protocol ssh --skip-ssh-key` and `gcloud auth login`**,
+   for the `dev-cli` module. With HTTPS, `gh` offers to write a credential
+   helper to the global git config, which is a link into this repo.
    Both tools are installed and signed in to nothing. See
    [the sign-ins](../modules/dev-cli/README.md#the-sign-ins-a-fresh-machine-still-owes-you).
 3. **`claude auth login`**, for the `claude-code` module. Every managed key
@@ -99,7 +124,9 @@ in this order, since the later ones lean on the earlier ones.
    [the one thing no key can settle](../modules/claude-code/README.md#the-one-thing-no-key-can-settle).
    Then sign the Context7 plugin's server in through `/mcp` inside `claude`. See
    [plugins](../modules/claude-code/README.md#plugins).
-   If you said yes to a git key for Claude Code in the wizard, add
+   If you put back a config with `git_key = true`, the wizard never ran and
+   there is no key yet: [make it](how-to.md#let-claude-code-commit-with-the-screen-locked)
+   and run `dot apply` again. With a key from there or from the wizard, add
    `~/.ssh/claude_github.pub` on GitHub as both an Authentication Key and a
    Signing Key; `dot doctor` warns until it has both. See
    [how-to](how-to.md#let-claude-code-commit-with-the-screen-locked).
