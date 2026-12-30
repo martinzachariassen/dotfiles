@@ -14,7 +14,7 @@
 	gpgsign = true
 
 [core]
-	sshCommand = ssh -i ~/.ssh/claude_github -o IdentitiesOnly=yes -o IdentityAgent=none
+	sshCommand = ssh -i ~/.ssh/claude_github -o IdentitiesOnly=yes -o IdentityAgent=none -o StrictHostKeyChecking=accept-new
 
 [url "git@github.com:"]
 	insteadOf = https://github.com/

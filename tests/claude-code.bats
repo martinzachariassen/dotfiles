@@ -353,6 +353,7 @@ TOML
   PATH="$BIN:$PATH" in_session git ls-remote origin || true
   grep -qxF "$HOME/.ssh/claude_github" "$DOT_TMP/ssh-args"
   grep -qxF IdentityAgent=none "$DOT_TMP/ssh-args"
+  grep -qxF StrictHostKeyChecking=accept-new "$DOT_TMP/ssh-args"
   grep -qxF git@github.com "$DOT_TMP/ssh-args"
 }
 
