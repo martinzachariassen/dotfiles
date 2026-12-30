@@ -176,6 +176,18 @@ pull_apply() {
   [[ $output == *"-apply.log"* ]]
 }
 
+@test "apply: a byte that is not UTF-8 does not end the run" {
+  config_generate "A" "a@b.c" ""
+  mkdir -p "$DOT_TMP/stub"
+  printf '#!/usr/bin/env bash\nif [[ $1 == bundle && $2 != check ]]; then printf "bad \\377 byte\\n"; fi\n' >"$DOT_TMP/stub/brew"
+  chmod +x "$DOT_TMP/stub/brew"
+
+  run env LC_ALL=en_US.UTF-8 PATH="$DOT_TMP/stub:$HOME/.local/bin:$PATH" "$DOT_ROOT/bin/dot" apply
+  [ "$status" -eq 0 ]
+  LC_ALL=C grep -q "bad $(printf '\377') byte" "$DOT_STATE/logs/$DOT_RUN_ID-apply.log"
+  grep -q Done "$DOT_STATE/logs/$DOT_RUN_ID-apply.log"
+}
+
 @test "apply: a dry run writes no log" {
   config_generate "A" "a@b.c" ""
 
