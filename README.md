@@ -283,7 +283,8 @@ one shared shape that starts with what it manages.
 make check     # shellcheck, shfmt, bats
 ```
 
-That is the whole list, and exactly what CI runs. Its tools are the
+That is the whole list, and exactly what CI runs on `main`. On a pull request,
+`make check-pr` runs it here and reports the result. The tools are the
 `dotfiles-dev` module rather than part of the core, so install them with
 `brew bundle --file modules/dotfiles-dev/Brewfile`. See
 [docs/development.md](docs/development.md).

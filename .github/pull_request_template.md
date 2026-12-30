@@ -19,7 +19,7 @@ Plain sentences over checklists. Drop any section with nothing to say.
 ## How I know it works
 
 <!-- A sentence or two, not a checklist: what you ran beyond `make check`
-     (that is CI's job), e.g. `dot apply`, `dot doctor`, a hand test on a
+     (`make check-pr` reports that), e.g. `dot apply`, `dot doctor`, a hand test on a
      clean Mac. Paste a real run below if output changed. -->
 
 <details>
