@@ -97,7 +97,8 @@ fi
 if [[ $DOT_DRY_RUN != 1 ]]; then
   for row in "${pending[@]}"; do
     IFS=$'\t' read -r domain key type value <<<"$row"
-    defaults write "$domain" "$key" "-$type" "$value"
+    defaults write "$domain" "$key" "-$type" "$value" ||
+      fail defaults "$domain $key could not be written"
   done
   for app in "${!restart[@]}"; do
     killall "$app" >/dev/null 2>&1 || true
