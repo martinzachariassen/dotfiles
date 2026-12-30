@@ -57,7 +57,7 @@
     "padding": 0,
     "refreshInterval": 60
   },
-  "outputStyle": "concise",
+  "outputStyle": "Concise",
   "spinnerTipsEnabled": false,
   "theme": "custom:catppuccin-latte",
   "inputNeededNotifEnabled": false,
