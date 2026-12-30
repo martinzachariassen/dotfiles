@@ -115,7 +115,7 @@ setup() {
   [[ $output != *"complete!"* ]]
 }
 
-@test "bundle: each install is announced, then closed with its time" {
+@test "bundle: each install is announced, then closed" {
   printf 'cask "widget"\nbrew "jq"\n' >"$DOT_TMP/Brewfile"
   brew_load() { return 0; }
   brew() { printf 'Installing widget\nInstalling jq\n'; }
@@ -124,9 +124,60 @@ setup() {
   [ "$status" -eq 0 ]
   says install 'cask widget'
   says install 'formula jq'
-  [[ $output =~ installed\ +cask\ widget\ +[0-9]+\.[0-9]s ]]
-  [[ $output =~ installed\ +formula\ jq\ +[0-9]+\.[0-9]s ]]
+  says installed 'cask widget'
+  says installed 'formula jq'
   [[ $output != *"2 packages"* ]]
+}
+
+@test "bundle: a package installed alone is closed with its time" {
+  printf 'brew "jq"\n' >"$DOT_TMP/Brewfile"
+  brew_load() { return 0; }
+  brew() { printf 'Installing jq\n'; }
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 0 ]
+  [[ $output =~ installed\ +formula\ jq\ +[0-9]+\.[0-9]s ]]
+}
+
+@test "bundle: a batch with one failure closes only what brew says is there" {
+  printf 'brew "jq"\ncask "slack"\ncask "widget"\n' >"$DOT_TMP/Brewfile"
+  brew_load() { return 0; }
+  brew() {
+    printf 'Installing jq\nReinstalling slack\nInstalling widget\n'
+    printf 'Reinstalling slack failed.\nInstalling widget failed.\n'
+    return 1
+  }
+  brew_missing() { printf 'Cask slack\nCask widget\n'; return 1; }
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 1 ]
+  says packages 'cask slack did not install'
+  says packages 'cask widget did not install'
+  [ "$(grep -cE 'install +cask' <<<"$output")" -eq 2 ]
+  [ "$(grep -cE 'installed +' <<<"$output")" -eq 1 ]
+  says installed 'formula jq'
+}
+
+@test "bundle: a batch that died is not called installed when brew cannot say" {
+  printf 'brew "jq"\nbrew "fd"\n' >"$DOT_TMP/Brewfile"
+  brew_load() { return 0; }
+  brew() { printf 'Installing jq\nInstalling fd\n'; return 1; }
+  brew_missing() { return 2; }
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 1 ]
+  [[ ! $output =~ installed\ + ]]
+}
+
+@test "bundle: Homebrew 7's closing line is not shown as output" {
+  printf 'brew "jq"\n' >"$DOT_TMP/Brewfile"
+  brew_load() { return 0; }
+  brew() { printf 'Using jq\n`brew bundle` complete. 1 Brewfile dependency now installed.\n'; }
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 0 ]
+  says packages '1 package'
+  [[ $output != *"complete"* ]]
 }
 
 @test "bundle: an install brew reports as failed is a failure, by name" {
@@ -149,7 +200,7 @@ setup() {
     printf 'Installing jq\n'
     return 1
   }
-  brew_missing() { return 2; }
+  brew_missing() { printf 'Formula acme/tap/tool\n'; return 1; }
 
   run brew_bundle "$DOT_TMP/Brewfile" demo
   [ "$status" -eq 1 ]
@@ -365,7 +416,7 @@ setup() {
   printf 'brew "foo"\ncask "bar"\n' >"$DOT_TMP/Brewfile"
   brew_load() { return 0; }
   brew() { printf 'Installing foo\nInstalling bar\n'; return 1; }
-  brew_missing() { return 2; }
+  brew_missing() { printf 'Cask bar\n'; return 1; }
 
   run brew_bundle "$DOT_TMP/Brewfile" demo
   [ "$status" -eq 1 ]

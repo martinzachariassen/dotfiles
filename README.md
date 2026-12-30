@@ -110,8 +110,8 @@ nothing to do is one line: what it found, and how long it took.
 ```
 
 A module with something to do opens instead, and shows each change as it
-happens: `→ install  cask discord`, then a live bar with speed and time left,
-then `✓ installed  cask discord (118 MB)`. A real run ends on `Done` and the
+happens: `→ install  cask spotify`, then a live line with the download's
+progress, then `✓ installed  cask spotify`. A real run ends on `Done` and the
 same checks `dot doctor` runs.
 
 <details>
