@@ -30,8 +30,9 @@ if [[ -f $npmrc && $(readlink "$HOME/.config/mise/config.toml" 2>/dev/null) == "
   fi
 fi
 
-if [[ -d $mise_data ]]; then
+if [[ -d $mise_data && ${DOT_PURGE:-0} != 1 ]]; then
   warn 'left alone' "${mise_data/#$HOME/\~} -- language runtimes"
   dim 'Other projects resolve their toolchains from here. To remove it all:'
   dim '  mise implode'
+  dim "or, once mise is gone: rm -rf ${mise_data/#$HOME/\~}"
 fi

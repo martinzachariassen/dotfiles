@@ -130,6 +130,7 @@ case "\$1 \${2:-}" in
   'shellenv ') printf 'export PATH="%s:\$PATH"\n' "$DOT_TMP/hb/bin" ;;
   'list --cask') printf '%s\n' firefox 1password ;;
   'list --formula') printf '%s\n' bash ;;
+  '--prefix ') echo "$DOT_TMP/hb" ;;
 esac
 exit 0
 EOF
@@ -236,11 +237,23 @@ throwaway_checkout() {
 printf 'brew %s\n' "\$*" >>"$CALLS"
 case "\$1 \${2:-}" in
   'shellenv ') printf 'export PATH="%s:\$PATH"\n' "$STUBS" ;;
-  'list --cask') printf '%s\n' \${STUB_CASKS:-} ;;
-  'list --formula') printf '%s\n' bash ;;
+  'list --cask')
+    if [ -e "$DOT_TMP/casks-failed" ]; then exit \${STUB_RELIST_EXIT:-0}; fi
+    printf '%s\n' \${STUB_CASKS:-} ;;
+  'list --formula') printf '%s\n' bash ncurses ;;
+  'leaves --installed-on-request') printf '%s\n' \${STUB_LEAVES:-bash} ;;
+  '--caskroom ') echo "$DOT_TMP/Caskroom" ;;
+  '--prefix ') echo "$DOT_TMP/homebrew" ;;
+  'info --json=v2') cat "$DOT_TMP/casks.json" 2>/dev/null ;;
+  'uninstall --cask') if [ -n "\${STUB_UNINSTALL_FAILS:-}" ]; then touch "$DOT_TMP/casks-failed"; exit 1; fi ;;
 esac
 exit 0
 STUB
+  printf '#!/bin/bash\nprintf "sudo %%s\\n" "$*" >>"%s"\nexit ${STUB_SUDO_EXIT:-0}\n' "$CALLS" >"$STUBS/sudo"
+  local tool
+  for tool in colima mise; do
+    printf '#!/bin/bash\nprintf "%s %%s\\n" "$*" >>"%s"\nexit ${STUB_PURGE_EXIT:-0}\n' "$tool" "$CALLS" >"$STUBS/$tool"
+  done
   cat >"$STUBS/curl" <<STUB
 #!/bin/bash
 printf 'curl %s\n' "\$*" >>"$CALLS"
@@ -250,18 +263,19 @@ while [ \$# -gt 0 ]; do
   if [ "\$1" = -o ]; then out=\$2; fi
   shift
 done
-printf '%s\n' "printf 'uninstaller ran\n' >>'$CALLS'" "exit \${STUB_UNINSTALLER_EXIT:-0}" >"\$out"
+printf '%s\n' "printf 'uninstaller ran %s\n' \"\\\$*\" >>'$CALLS'" "exit \${STUB_UNINSTALLER_EXIT:-0}" >"\$out"
 STUB
-  chmod +x "$STUBS/brew" "$STUBS/curl"
+  chmod +x "$STUBS"/*
 }
 
 real_uninstall() {
   command -v python3 >/dev/null || skip 'no python3 to give the run a terminal'
-  run bash -c 'printf "remove\n" |
+  run env ANSWER="${UNINSTALL_ANSWER:-remove}" bash -c 'printf "%s\n" "$ANSWER" |
     python3 -c "import pty,sys; sys.exit(pty.spawn(sys.argv[1:]) >> 8)" "$@"' _ \
     env -i PATH="$STUBS:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
-    DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" "$@" \
-    "$BASH" "$CHECKOUT/uninstall.sh"
+    DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" DOT_PS_BIN="$DOT_PS_BIN" \
+    DOT_JQ_BIN="$(command -v jq)" DOT_APPS_DIR="$DOT_TMP/apps" "$@" \
+    "$BASH" "$CHECKOUT/uninstall.sh" ${UNINSTALL_OPTS:-}
   grep -q '^curl ' "$CALLS" || {
     echo 'the curl stub was never called: this run may have reached the network'
     return 1
@@ -329,7 +343,7 @@ real_uninstall() {
     "$BASH" "$CHECKOUT/uninstall.sh" --dry-run
   [ "$status" -eq 0 ]
   says uncommitted '3 files changed in the checkout -- they go with it'
-  says unpushed '1 commit on no remote -- they go with it'
+  says unpushed '1 commit on no remote, on any branch -- they go with it'
 }
 
 @test "uninstall: a foreign file in logs/ keeps the state directory, and says so" {
@@ -344,19 +358,264 @@ real_uninstall() {
   ! says remove "${DOT_STATE/#$HOME/\~}"
 }
 
-@test "uninstall: one formula no Brewfile names is counted in the singular" {
-  throwaway_checkout
+# A dry run of the throwaway checkout, or of the real script up to its first question.
+preview_uninstall() {
+  run env -i PATH="$STUBS:/usr/bin:/bin:/usr/sbin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
+    DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" DOT_PS_BIN="$DOT_PS_BIN" \
+    DOT_JQ_BIN="$(command -v jq)" DOT_COLUMNS=200 STUB_CASKS="${STUB_CASKS:-}" STUB_LEAVES="${STUB_LEAVES:-}" \
+    "$BASH" "$CHECKOUT/uninstall.sh" "$@" </dev/null
+}
 
-  run env -i PATH="$STUBS:/usr/bin:/bin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
-    DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" \
-    "$BASH" "$CHECKOUT/uninstall.sh" --dry-run
+@test "uninstall: only what you installed yourself is called foreign, by name" {
+  throwaway_checkout
+  printf 'brew "bash"\ncask "firefox"\n' >"$CHECKOUT/core/Brewfile"
+
+  STUB_CASKS='firefox slack' STUB_LEAVES='bash wget' preview_uninstall --dry-run
   [ "$status" -eq 0 ]
-  [[ $output == *"1 of those is named by no Brewfile here -- it goes too"* ]]
+  [[ $output == *"all 2 formulae"* ]]
+  [[ $output == *"1 formula is named by no Brewfile here -- it goes too"* ]]
+  says formula wget
+  [[ $output == *"1 cask is named by no Brewfile here -- it goes too"* ]]
+  says cask slack
+  [[ $output != *"ncurses"* ]]
+}
+
+fake_terminal() {
+  export DOT_PS_BIN="$DOT_TMP/ps"
+  printf '#!/bin/sh\necho "%s"\n' "$1" >"$DOT_PS_BIN"
+  chmod +x "$DOT_PS_BIN"
+  mkdir -p "$DOT_TMP/Caskroom/term/1.0"
+  ln -s "/Applications/My Term.app" "$DOT_TMP/Caskroom/term/1.0/My Term.app"
+}
+
+@test "uninstall: refuses to run in a terminal app it would remove" {
+  throwaway_checkout
+  fake_terminal '1 /Applications/My Term.app/Contents/Helper.app/Contents/MacOS/x'
+
+  preview_uninstall
+  [ "$status" -eq 1 ]
+  [[ $output == *"This runs in term, which it would remove; nothing was changed"* ]]
+
+  preview_uninstall --dry-run
+  [ "$status" -eq 0 ]
+  says terminal 'this runs in term'
+}
+
+@test "uninstall: a terminal no cask owns is fine, and one it cannot name is said" {
+  throwaway_checkout
+  fake_terminal '1 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal'
+  preview_uninstall --dry-run
+  ! says terminal ''
+
+  printf '#!/bin/sh\necho "1 tmux"\n' >"$DOT_PS_BIN"
+  preview_uninstall --dry-run
+  says terminal 'could not tell'
+}
+
+@test "uninstall: refuses when this Mac was set up from another checkout" {
+  throwaway_checkout
+  mkdir -p "$HOME/.local/bin" "$DOT_TMP/other"
+  : >"$DOT_TMP/other/uninstall.sh"
+  printf 'export DOT_ROOT="%s"\n' "$DOT_TMP/other" >"$HOME/.local/bin/dot"
+
+  preview_uninstall
+  [ "$status" -eq 1 ]
+  [[ $output == *"another checkout; nothing was changed"* ]]
+  [[ $output == *"cd $DOT_TMP/other"* ]]
+
+  rm "$DOT_TMP/other/uninstall.sh"
+  preview_uninstall
+  [ "$status" -eq 1 ]
+  [[ $output == *"still say $DOT_TMP/other; nothing was changed"* ]]
+  [[ $output == *"bin/dot apply"* ]]
+
+  rmdir "$DOT_TMP/other"
+  ln -s "$CHECKOUT" "$DOT_TMP/other"
+  preview_uninstall
+  [ "$status" -eq 1 ]
+  [[ $output == *"bin/dot apply"* ]]
+}
+
+@test "uninstall: a state directory that is a link is left alone, and does not stop the run" {
+  throwaway_checkout
+  mkdir -p "$DOT_TMP/synced"
+  rm -rf "$DOT_STATE"
+  ln -s "$DOT_TMP/synced" "$DOT_STATE"
+  real_uninstall
+  [[ $output == *"Done."* ]]
+  [[ $output == *"a link somewhere else"* ]]
+  [ -d "$DOT_TMP/synced" ]
+}
+
+@test "uninstall: Homebrew's uninstaller is pointed at the Homebrew that was emptied" {
+  throwaway_checkout
+  real_uninstall
+  grep -qx "uninstaller ran --path=$DOT_TMP/homebrew" "$CALLS"
+}
+
+@test "uninstall: refuses while another run holds the lock" {
+  throwaway_checkout
+  printf '#!/bin/sh\nexit 75\n' >"$STUBS/lockf"
+  chmod +x "$STUBS/lockf"
+  # real_uninstall wants proof that curl is stubbed; this run ends before it.
+  printf 'curl not reached\n' >"$CALLS"
+
+  real_uninstall DOT_LOCKF_BIN="$STUBS/lockf"
+  [ "$status" -ne 0 ]
+  [[ $output == *"Another dot run"* ]]
+  [ -d "$CHECKOUT" ]
+}
+
+@test "uninstall: a failed hook stops before the links, and the next run finishes" {
+  throwaway_checkout
+  mkdir -p "$CHECKOUT/modules/demo"
+  printf 'description = "demo"\n' >"$CHECKOUT/modules/demo/module.toml"
+  printf '#!/usr/bin/env bash\ncat >/dev/null\nif [ ! -e "$HOME/ok" ]; then exit 1; fi\n' >"$CHECKOUT/modules/demo/remove.sh"
+  ln -s "$CHECKOUT/lib" "$HOME/.marker"
+
+  preview_uninstall --dry-run
+  [ "$status" -eq 1 ]
+  [[ $output == *"stopping before the links"* ]]
+  [[ $output != *"-- Links"* ]]
+
+  : >"$HOME/ok"
+  real_uninstall
+  [[ $output == *"Done."* ]]
+  [ ! -e "$CHECKOUT" ]
+}
+
+@test "uninstall: a hook cannot swallow the modules after it" {
+  throwaway_checkout
+  local m
+  for m in one two; do
+    mkdir -p "$CHECKOUT/modules/$m"
+    printf 'description = "%s"\n' "$m" >"$CHECKOUT/modules/$m/module.toml"
+    printf '#!/usr/bin/env bash\ncat >/dev/null\necho "ran %s"\n' "$m" >"$CHECKOUT/modules/$m/remove.sh"
+  done
+  preview_uninstall --dry-run
+  [[ $output == *"ran one"* ]]
+  [[ $output == *"ran two"* ]]
+}
+
+@test "uninstall: casks brew failed on and cannot list keep Homebrew" {
+  throwaway_checkout
+  real_uninstall STUB_CASKS=firefox STUB_UNINSTALL_FAILS=1 STUB_RELIST_EXIT=1
+  [ "$status" -ne 0 ]
+  [[ $output == *"could not say what is left"* ]]
+  ! grep -q 'uninstaller ran' "$CALLS"
+  [ -d "$CHECKOUT" ]
+}
+
+@test "uninstall: other branches, stashes and worktrees are named before they go" {
+  throwaway_checkout
+  local -a g=(git -C "$CHECKOUT" -c user.name=t -c user.email=t@t -c commit.gpgsign=false)
+  "${g[@]}" init -q
+  "${g[@]}" add .
+  "${g[@]}" commit -qm one
+  "${g[@]}" remote add origin "$DOT_TMP/none"
+  "${g[@]}" update-ref refs/remotes/origin/main HEAD
+  "${g[@]}" worktree add -q -b side "$CHECKOUT/inner"
+  "${g[@]}" -C "$CHECKOUT/inner" commit -q --allow-empty -m two
+  printf 'x\n' >"$CHECKOUT/inner/new.txt"
+  printf '.env\n' >>"$CHECKOUT/.git/info/exclude"
+  printf 'x\n' >"$CHECKOUT/.env"
+  printf '# x\n' >>"$CHECKOUT/lib/fs.sh"
+  "${g[@]}" stash -q
+
+  preview_uninstall --dry-run
+  [ "$status" -eq 0 ]
+  says unpushed '1 commit on no remote, on any branch'
+  says ignored 'by git, so on no remote'
+  says files '.env'
+  says stashed '1 change set aside'
+  says worktrees '1 other folder'
+  says uncommitted '1 file changed in inner'
+}
+
+with_data() {
+  mkdir -p "$HOME/.colima/default" "$HOME/.local/share/mise/installs/node/20" "$HOME/Library/Fire Fox"
+  printf '%s\n' '{"casks":[{"token":"firefox","artifacts":[{"app":["Firefox.app"]},{"zap":[{"trash":["~/Library/Fire*","~/.gone"],"delete":"~/.colima"}]}]}]}' >"$DOT_TMP/casks.json"
+}
+
+@test "uninstall: without --purge, no data is touched, and the end says what is left" {
+  throwaway_checkout
+  with_data
+  real_uninstall STUB_CASKS=firefox
+  [[ $output == *"Done."* ]]
+  grep -qx 'brew uninstall --cask --force firefox' "$CALLS"
+  ! grep -qE '^(colima|mise) |--zap' "$CALLS"
+  [[ $output == *"the colima VM, with its images and volumes: $HOME/.colima"* ]]
+  [[ $output == *"language runtimes: $HOME/.local/share/mise"* ]]
+}
+
+@test "uninstall: --purge takes the data before the tools, as its preview said" {
+  throwaway_checkout
+  with_data
+  UNINSTALL_OPTS=--purge real_uninstall STUB_CASKS=firefox
+  [[ $output == *"Done."* ]]
+  grep -qx 'colima delete --data --force' "$CALLS"
+  grep -qx 'mise uninstall --all --yes' "$CALLS"
+  grep -qx 'brew uninstall --cask --zap --force firefox' "$CALLS"
+  [ "$(grep -n '^mise ' "$CALLS" | cut -d: -f1)" -lt "$(grep -n '^brew uninstall' "$CALLS" | cut -d: -f1)" ]
+
+  local preview real
+  preview=$(sed '/-- Dry run/,$d' <<<"$output" | sed -n '/-- Modules/,$p' | tr -d '\r')
+  real=$(sed '1,/-- Confirm/d' <<<"$output" | sed -n '/-- Modules/,$p' | sed '/==>/,$d' | tr -d '\r')
+  [[ $preview == *'~/Library/Fire Fox'* ]]
+  [[ $preview != *'.gone'* ]]
+  [ "$preview" = "$real" ]
+}
+
+@test "uninstall: data --purge could not delete stops the run while the tool is there" {
+  throwaway_checkout
+  with_data
+  UNINSTALL_OPTS=--purge real_uninstall STUB_CASKS=firefox STUB_PURGE_EXIT=1
+  [ "$status" -ne 0 ]
+  [[ $output == *"could not delete the VM"* ]]
+  ! grep -q '^brew uninstall' "$CALLS"
+  [ -d "$CHECKOUT" ]
+}
+
+@test "uninstall: zap data brew cannot list is said, not left out" {
+  throwaway_checkout
+  STUB_CASKS=firefox preview_uninstall --dry-run --purge
+  says data 'brew could not list it'
+}
+
+@test "uninstall: no administrator access keeps Homebrew and the checkout" {
+  throwaway_checkout
+  real_uninstall STUB_SUDO_EXIT=1
+  [ "$status" -ne 0 ]
+  [[ $output == *"No administrator access"* ]]
+  [[ $output != *"Done."* ]]
+  ! grep -q 'uninstaller ran' "$CALLS"
+  [ -d "$CHECKOUT" ]
+}
+
+@test "uninstall: a checkout it could not delete is not called done" {
+  throwaway_checkout
+  printf '#!/bin/sh\ncase "$*" in *checkout*) exit 1 ;; esac\nexec /bin/rm "$@"\n' >"$STUBS/rm"
+  chmod +x "$STUBS/rm"
+  real_uninstall
+  [ "$status" -ne 0 ]
+  [[ $output == *"Could not remove all of"* ]]
+  [[ $output != *"Done."* ]]
+}
+
+@test "uninstall: a wrong answer changes nothing, nor is anything fetched" {
+  throwaway_checkout
+  # real_uninstall wants proof that curl is stubbed; this run ends before it.
+  printf 'curl not reached\n' >"$CALLS"
+  UNINSTALL_ANSWER=yes real_uninstall
+  [ "$status" -ne 0 ]
+  [[ $output == *"Nothing was changed."* ]]
+  [ "$(grep -c '^curl ' "$CALLS")" -eq 1 ]
+  [ -d "$CHECKOUT" ]
 }
 
 @test "uninstall: casks brew cannot list stop the run before Homebrew" {
   throwaway_checkout
-  printf '#!/bin/bash\n[[ $1 == list && $2 == --cask ]] && exit 1\nexit 0\n' >"$STUBS/brew"
+  printf '#!/bin/bash\n[[ $1 == list && $2 == --cask ]] && exit 1\n[[ $1 == --prefix ]] && echo /none\nexit 0\n' >"$STUBS/brew"
 
   run env -i PATH="$STUBS:/usr/bin:/bin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
     DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" \

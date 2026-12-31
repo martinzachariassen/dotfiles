@@ -83,6 +83,9 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   kills the caller. Use `if`.
 - **Casks before Homebrew** in `uninstall.sh`. Irreversible summaries state
   counts, not categories.
+- **`uninstall.sh` keeps the user's data unless told `--purge`.** It refuses to
+  start in an app it would remove or from a checkout this Mac was not set up
+  from, and a failed hook stops it before the links.
 
 ## Rules by area
 

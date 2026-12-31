@@ -16,8 +16,13 @@ All notable changes to this repo. The format follows
   about its licence before running brew, and `ios` installs its components
   before the simulators. `dot doctor` names the licence once.
 
+- `uninstall.sh --purge` takes your apps' data, the colima VM and the `mise`
+  runtimes too, and its dry run lists the apps' files by name.
+
 ### Changed
 
+- `uninstall.sh` keeps your apps' settings and data. It used to take them every
+  time.
 - Every slow step shows the same progress line: what is being done, to what, a
   bar, and how far it is. That covers packages, simulators, `mise` runtimes,
   extensions, plugins, `git`, the checks and `install.sh`. The `still running`
@@ -28,6 +33,10 @@ All notable changes to this repo. The format follows
 
 ### Fixed
 
+- `uninstall.sh` refuses to run in a terminal app it would remove, from the
+  wrong checkout, or beside another run. It names work on any branch, in a stash
+  or in a worktree, and no longer removes Homebrew when it cannot tell whether
+  the apps are gone.
 - `macos-defaults`: a float macOS rewrote in its last digits is no longer drift.
 - A lost network no longer hangs `dot apply`. A stalled download is cut off,
   the run waits for the connection and tries again.

@@ -10,6 +10,7 @@ is the reasoning behind them.
 [Why bash?](#why-bash-and-why-bash-5) ·
 [Why five verbs?](#why-exactly-five-verbs) ·
 [Why is uninstall a script?](#why-is-uninstall-a-script-and-not-a-verb) ·
+[Why does uninstall keep your data?](#why-does-uninstall-keep-your-data) ·
 [Why does install.sh stand alone?](#why-does-installsh-share-no-code)
 
 **Files and state**
@@ -99,6 +100,21 @@ It is the most destructive thing the repo can do, removing Homebrew and every
 cask included. It should not sit behind the command you type every day, one
 typo away from `dot apply`. As `bash uninstall.sh`, it asks you to type
 `remove` after showing its own dry run. More in [uninstall.md](uninstall.md).
+
+## Why does uninstall keep your data?
+
+*(2026-12-31)* It used to pass `--zap` for every cask, so a reset took the
+browser profile and the editor's settings with it, behind one line in the
+preview. The repo installed the apps; it did not make what you put in them.
+So the default takes back what the repo put there, and `--purge` is for a Mac
+you want empty.
+
+It is one option and not a question per kind of data. `--dry-run --purge` can
+then show exactly what the real run does, and nothing asks halfway through. The
+tools' own commands do the deleting, before the tools go: `mise uninstall --all`
+rather than `mise implode`, which also takes a directory other users may share.
+
+The uninstall writes no log. It would be one more thing left behind.
 
 ## Why does install.sh share no code?
 

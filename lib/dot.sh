@@ -50,6 +50,40 @@ dot_cmd() {
   fi
 }
 
+# A lock on an open directory: no file to go stale, and a brew that outlived its
+# run still holds it.
+__DOT_LOCK=''
+__run_lock() {
+  local status=0
+  { exec {__DOT_LOCK}<"$HOME"; } 2>/dev/null || return 0
+  "${DOT_LOCKF_BIN:-/usr/bin/lockf}" -s -t 0 "$__DOT_LOCK" 2>/dev/null || status=$?
+  case $status in
+    0) ;;
+    75)
+      die 'Another dot run is still working on this Mac -- nothing was changed' \
+        next 'let it finish, or press Ctrl-C in its window' \
+        'find it' "pgrep -fl 'bin/dot|uninstall.sh|brew'"
+      ;;
+    *) dim lock 'could not be taken -- make sure no other dot run is going' ;;
+  esac
+}
+
+__DOT_STOPPED=0
+
+# A check group's output goes to a file, so the message waits for the group to end.
+__run_interrupted() {
+  __DOT_STOPPED=1
+  if [[ -z ${__checks_sink:-} ]]; then __run_stop; fi
+}
+
+__run_stop() {
+  trap '' INT TERM
+  ui_unwatch
+  fail 'interrupted -- nothing is rolled back; run the same command again to carry on'
+  exit 1
+}
+
+__DOT_UNINSTALLER=''
 __DOT_REPORTED=0
 __dot_on_err() {
   # Captured first: the guards below overwrite BASH_COMMAND.
@@ -87,7 +121,7 @@ __dot_on_exit() {
 
   # A normal finish removes each of these itself; a die or a crash ends here.
   local tmp
-  for tmp in "${__UI_TALLY:-}" "${__DOT_GROUP_FIFO:-}" "${__DOT_GROUP_SETTLE:-}" "${__checks_sink:-}" "${__BREW_EXPECT:-}"; do
+  for tmp in "${__UI_TALLY:-}" "${__DOT_GROUP_FIFO:-}" "${__DOT_GROUP_SETTLE:-}" "${__checks_sink:-}" "${__BREW_EXPECT:-}" "$__DOT_UNINSTALLER"; do
     if [[ -n $tmp ]]; then rm -f "$tmp"; fi
   done
 
