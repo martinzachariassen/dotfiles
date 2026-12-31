@@ -182,6 +182,9 @@ leftovers=(
   .local/state/gh
   .local/state/cmux
   .vscode-shared
+  .sts4
+  'Library/Application Support/JetBrains/IntelliJServer'
+  Library/Caches/JetBrains/IntelliJServer
   .copilot
   .homebrew
   'Library/Group Containers/group.2BUA8C4S2C.com.1password'

@@ -101,6 +101,8 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources: [HelloTests]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: Hello
 ```

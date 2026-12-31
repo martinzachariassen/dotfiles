@@ -27,6 +27,10 @@ All notable changes to this repo. The format follows
 - `apps`: the JetBrains Mono font moved to `vscode`. It stays installed, and `dot
   doctor` calls it unmanaged only if no module you have names it.
 
+### Fixed
+
+- `ios`: the tests in the README's sample project build.
+
 ## [2.0.0] - 2026-12-31
 
 A run that ends by helping you finish, an uninstall that keeps your data unless

@@ -148,6 +148,8 @@
 
     // -- Java and Kotlin --
     "java.configuration.updateBuildConfiguration": "automatic",
+    // Red Hat's Java reads Kotlin classes only when it imports Gradle itself.
+    "java.gradle.buildServer.enabled": "off",
     "java.compile.nullAnalysis.mode": "automatic",
     "java.debug.settings.hotCodeReplace": "auto",
     "emeraldwalk.runonsave": {
