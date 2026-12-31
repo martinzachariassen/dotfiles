@@ -131,8 +131,11 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 
 - **Seven files, no subdirectories.**
 - **Live frames are whole lines tagged `\e[28m`,** drawn only by the driver
-  with a terminal (`__UI_LIVE`) and only inside a group. The transcript's `sed`
-  drops any tagged line, so a frame never reaches the log.
+  with a terminal (`__UI_LIVE`), by `ui_live_group` or `ui_watch`. The
+  transcript's `sed` drops any tagged line, so a frame never reaches the log.
+- **One progress line, everywhere.** A step that is not instant says
+  `ui_busy VERB WHAT`, and `ui_at` when it knows how far it is. It never draws,
+  and never leaves a wait silent. `install.sh` holds the one copy.
 - **Nothing memoises.** `modules_enabled` is read in subshells and hooks are
   separate processes. Once-per-run work lives in `bin/dot`. Cross-process state
   is an exported input (`DOT_RUN_ID`).

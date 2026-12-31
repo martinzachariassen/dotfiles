@@ -300,7 +300,11 @@ __wizard_identity() {
       continue
     fi
     say 'Asking GitHub...'
-    if found=$(wizard_github "$login"); then
+    ui_watch asking GitHub
+    status=0
+    found=$(wizard_github "$login") || status=$?
+    ui_unwatch
+    if ((status == 0)); then
       IFS=$'\t' read -r __WIZARD_NAME __WIZARD_EMAIL state __WIZARD_KEY <<<"$found"
       say found "$__WIZARD_NAME <$__WIZARD_EMAIL>"
       if ! __wizard_yes 'Is this you?'; then
@@ -322,7 +326,7 @@ __wizard_identity() {
       fi
       return 0
     else
-      case $? in
+      case $status in
         1) say "No GitHub user named '$login'. Try again." ;;
         3) say "'$login' is an organisation, not a person. Try again." ;;
         4) __wizard_cancel ;;

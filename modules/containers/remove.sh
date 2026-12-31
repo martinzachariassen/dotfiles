@@ -30,6 +30,7 @@ if [[ -d $HOME/.colima/default ]]; then vm_on_disk=1; fi
 if ((vm_on_disk)) && command -v colima >/dev/null 2>&1 && colima status >/dev/null 2>&1; then
   info 'colima stop'
   if [[ $DOT_DRY_RUN != 1 ]]; then
+    ui_busy stopping colima
     colima stop >/dev/null 2>&1 || warn 'colima would not stop; try: colima stop'
   fi
 fi

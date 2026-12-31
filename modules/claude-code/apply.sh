@@ -20,6 +20,8 @@ done <"$plugins"
 if ((${#missing[@]} == 0)); then
   ok plugins "$(ui_count "$wanted" 'Claude Code plugin') installed"
 else
+  plugin_noise() { [[ $1 == *[Ii]nstall@(ed|ing)' plugin'* ]]; }
+  done_so_far=0
   for id in "${missing[@]}"; do
     info plugin "$id"
     if [[ $DOT_DRY_RUN == 1 ]]; then continue; fi
@@ -28,10 +30,12 @@ else
       continue
     fi
     began=$(ui_now)
+    ui_busy installing "plugin ${id%@*}"
+    ui_at "$done_so_far" "${#missing[@]}" count
+    done_so_far=$((done_so_far + 1))
     # Not the terminal: under install.sh stdin is /dev/tty, and claude dies on it.
     if "$claude" plugin install "$id" --scope user </dev/null 2>&1 |
-      awk '/[Ii]nstall(ed|ing) plugin/ { next } { print; fflush() }' |
-      ui_quote; then
+      ui_quote plugin_noise; then
       ok installed "plugin $id"$'\t'"$(ui_duration $(($(ui_now) - began)))"
     else
       fail plugin "$id did not install -- try: claude plugin install $id"

@@ -18,6 +18,10 @@ All notable changes to this repo. The format follows
 
 ### Changed
 
+- Every slow step shows the same progress line: what is being done, to what, a
+  bar, and how far it is. That covers packages, simulators, `mise` runtimes,
+  extensions, plugins, `git`, the checks and `install.sh`. The `still running`
+  lines and `DOT_UI_HEARTBEAT` are gone.
 - No GitHub workflow runs on a pull request or a merge. `make check-pr` on the
   Mac is the only gate, and the `ci` workflow is gone. `brew-audit` and
   `install-smoke` run weekly, early on Sunday UTC, or when started by hand.

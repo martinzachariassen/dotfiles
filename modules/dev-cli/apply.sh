@@ -72,6 +72,23 @@ else
 fi
 if [[ $DOT_DRY_RUN == 1 ]]; then exit 0; fi
 
+# mise prints a count every few seconds, then a line for each runtime under way.
+mise_progress() {
+  local of='^mise [^0-9a-z]*([0-9]+)/([0-9]+) ' one='^ +([^ ]+)@([^ ]+) +[a-z]+ +[0-9]' whole='^mise [^ ]+ ([^ @]+)@([^ ]+) +[0-9]'
+  if [[ $1 =~ $of ]]; then
+    mise_at=${BASH_REMATCH[1]} mise_of=${BASH_REMATCH[2]} mise_named=''
+    ui_at "$mise_at" "$mise_of" count
+  elif [[ $1 =~ $one ]]; then
+    if [[ -z ${mise_named:-} ]]; then ui_at "${mise_at:-0}" "${mise_of:-0}" count "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"; fi
+    mise_named=1
+  elif [[ $1 =~ $whole ]]; then
+    dim runtime "${BASH_REMATCH[1]} ${BASH_REMATCH[2]} installed"
+  else
+    [[ $1 == *'already installed'* || $1 == 'mise by @'* || $1 =~ ^\ +[0-9]+\ queued$ ]]
+  fi
+}
+
 # From $HOME, or a project's own mise.toml in the caller's directory joins in.
-mise -C "$HOME" install --locked --yes 2>&1 | sed '/already installed/d' | ui_quote
+ui_busy installing runtimes
+mise -C "$HOME" install --locked --yes 2>&1 | ui_quote mise_progress
 ok mise 'runtimes installed'

@@ -81,6 +81,25 @@ with_runtimes() {
   says mise 'runtimes installed'
 }
 
+@test "apply: mise's count and the runtime under way become the progress line" {
+  local fs=$'\037'
+  export DOT_UI_RECORDS=1
+  with_mise 'cat <<EOF
+mise by @jdx – installing 11 tools
+mise ████████░░░░░░░░ 5/11 · 9.0s
+  gradle@9.7.1   downloading  3.2s  19.3/151.4 MB · 7.6 MB/s
+  go@1.27.4      downloading  9.0s
+  4 queued
+mise ✓ just@1.59.0   1.2s  just-1.59.0.tar.gz
+mise WARN something to read
+EOF'
+  apply
+  [[ $output == *"at${fs}5${fs}11${fs}count${fs}gradle 9.7.1"* ]]
+  [[ $output != *"count${fs}go "* && $output != *queued* ]]
+  [[ $output == *'just 1.59.0 installed'* ]]
+  [[ $output == *'WARN something to read'* ]]
+}
+
 @test "apply: mise installs from the lock, never resolving a version itself" {
   with_mise "printf '%s\\n' \"\$*\" >'$DOT_TMP/mise-args'; exit 0"
 

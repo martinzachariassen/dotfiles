@@ -180,8 +180,8 @@ dot doctor --fetch     The same, after a git fetch, so it sees what origin has n
 dot <command> --help   One command in full; dot --help lists the modules
 ```
 
-`add` and `remove` take `--dry-run` too. While brew downloads a cask, a live
-line shows its progress and the time left; `DOT_PROGRESS=0` turns it off.
+`add` and `remove` take `--dry-run` too. A live line shows what a slow step is
+doing and how far it is; `DOT_PROGRESS=0` turns it off.
 
 <details>
 <summary><strong>Updating</strong></summary>

@@ -360,23 +360,51 @@ it `Done` and gives the run's time instead of `Plan`, then runs the same checks
 `Installing` lines is a download or a build. It names a whole batch before it
 installs any of it, so a package gets its `installed` line only once brew has
 exited, and after a failure only if `brew bundle check` no longer misses it. A
-package installed alone also gets its size and time. With a terminal attached,
-the silence becomes one line redrawn in place:
-a bar, a percentage, megabytes, speed and time left while the download is
-growing in `$(brew --cache)/downloads`, and `installing` with a clock once it is
-not. The total comes from the cask URL's `Content-Length`, one request per cask;
-a bottle's URL needs a token, so a formula shows megabytes and speed without a
-bar. A batch shows how many packages it holds, with no total. The line is a
-frame: a whole line tagged with an escape sequence that draws
+package installed alone also gets its size and time.
+
+### The progress line
+
+Every step that takes time is drawn as one line, redrawn in place, always with
+the same parts in the same order:
+
+```
+      ⠧ downloading  slack (1/3)  ━━━━━╸━━━━━━━━━━━━━━   28%  43/153 MB  35 MB/s  ~4s
+      ⠹ installing   3 packages  ━━━━━━╸━━━━━━━━━━━━━   33%  1/3  0:01
+      ⠴ installing   Xcode's components  ━━━━━━━━━━━━━━━━━━━━  0:00
+```
+
+What is done, to what, a bar, how far, how fast, and the time left, or the time
+gone when that is unknown. With no percentage to show, the bar moves back and
+forth rather than guess one.
+
+- **Whoever does the work only says so.** `ui_busy VERB WHAT` starts a step and
+  `ui_at GOT TOTAL UNIT [WHAT]` says how far it is, in bytes, a count or
+  percent. Both are records like `ok` and `info`, and any of those ends the step.
+- **One place draws,** in `lib/ui.sh`: the group's renderer, or `ui_watch`
+  outside a group, for `git`, GitHub and the checks. It keeps the clock, the
+  speed and the motion, so a step that says nothing at all still has a line.
+- **`ui_quote PARSER`** reads another program's output. The parser turns the
+  lines it knows into `ui_at`, and the rest is shown.
+- **Homebrew says nothing while it downloads,** so the disk is asked instead.
+  brew names its cache path for each package and missing dependency, the server
+  gives each size in one request, and the files' growth is the progress. A size
+  nobody gives leaves the total out. Installed packages are counted in the
+  Cellar and the Caskroom.
+- **Nothing is drawn while something asks for a password.** sudo turns the
+  terminal's echo off while it asks, and that is what is looked for.
+- **`install.sh` has its own copy, in ASCII,** since it runs before the clone
+  exists. There a command's output is kept back, and shown if it fails.
+- **A step that owns the terminal has none:** the sign-ins, `colima start`,
+  `xcodes install` and Homebrew's uninstaller.
+
+The line is a frame: a whole line tagged with an escape sequence that draws
 nothing, moved over by the next with a cursor-up. Whole lines keep their place in
 the transcript's line-buffered stream, and the transcript's `sed` drops any line
 carrying the tag, so the log holds the `installed` line and never the frames.
 A frame is fitted to the width, since a wrapped one leaves a row the cursor-up
-cannot reach: speed and time left go first, then megabytes.
+cannot reach: the speed goes first, then the amount, then the time.
 Without a terminal, with `TERM=dumb`, or with `DOT_PROGRESS=0`, there are no
-frames; a `no output for 45s -- still running` line comes every
-`DOT_UI_HEARTBEAT` seconds instead: a whole number, 15 when unset or anything
-else.
+frames, and a slow step is silent between its `→` line and its result.
 
 In `dot doctor` a module that reports nothing wrong collapses to one line naming
 the checks that passed; names that do not fit are counted, as `+2`, rather than

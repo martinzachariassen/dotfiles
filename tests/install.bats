@@ -178,6 +178,17 @@ EOF
   [[ $output == *"[2/5]"* ]]
 }
 
+@test "progress: on a terminal every wait is the same line, and a failure shows its output" {
+  stub_clt_appears_after 3
+  stub_cold_homebrew
+  stub_sleep
+
+  bootstrap DOTFILES_BREW_PREFIX="$BREW_PREFIX" DOT_PROGRESS=1 STUB_SLEEP=0.05
+  [[ $output =~ installing\ +the\ Command\ Line\ Tools\ +[-#]{12}\ +0:0 ]]
+  [[ $output != *'....'* ]]
+  [[ $output == *"installer NONINTERACTIVE=1"* ]]
+}
+
 @test "cold: Command Line Tools that never arrive time out, and stop the run" {
   stub_clt_appears_after 100000
   stub_sleep

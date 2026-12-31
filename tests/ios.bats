@@ -574,3 +574,32 @@ EOF
   [ "$status" -ne 0 ]
   says components 'Xcode has not installed'
 }
+
+downloading() {
+  cat >"$XCODE/usr/bin/xcodebuild" <<STUB
+#!/usr/bin/env bash
+if [[ \$1 == -checkFirstLaunchStatus ]]; then exit 0; fi
+printf 'Finding content...\nDownloading iOS 26.1 Simulator (24C64) (arm64): Preparing to download...\r'
+printf 'Downloading iOS 26.1 Simulator (24C64) (arm64): $1\r'
+printf 'Downloading iOS 26.1 Simulator (24C64) (arm64): Installing...\n$2'
+STUB
+  export DOT_UI_RECORDS=1
+}
+
+@test "apply: a simulator download reports its bytes, in either way of writing numbers" {
+  local fs=$'\037' said
+  for said in '2,8\302\240%% (249,1 MB of 8,99 GB)' '2.8%% (249.1 MB of 8.99 GB)'; do
+    downloading "$said" ''
+    hook apply
+    [[ $output == *"busy${fs}downloading${fs}iOS 26.1 simulator"* ]]
+    [[ $output == *"at${fs}249100000${fs}8990000000${fs}bytes"* ]]
+    [[ $output == *"busy${fs}installing${fs}iOS 26.1 simulator"* ]]
+    [[ $output != *'Downloading iOS'* && $output != *'Finding content'* ]]
+  done
+}
+
+@test "apply: what a simulator download says beside its progress is shown" {
+  downloading '1,0 %% (89,9 MB of 8,99 GB)' 'error: no space left on the disk\n'
+  hook apply
+  [[ $output == *'error: no space left on the disk'* ]]
+}

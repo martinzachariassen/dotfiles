@@ -47,6 +47,7 @@ __run_interrupted() {
 
 __run_stop() {
   trap '' INT TERM
+  ui_unwatch
   fail 'interrupted -- nothing is rolled back; run the same command again to carry on'
   exit 1
 }
@@ -123,9 +124,8 @@ usage() {
   heading 'Environment'
   ui_row 18 NO_COLOR 'set to anything: no colour'
   ui_row 18 DOT_ASCII=1 'ASCII markers, the same widths'
-  ui_row 18 DOT_PROGRESS=0 'no live progress line while brew downloads'
+  ui_row 18 DOT_PROGRESS=0 'no live progress line'
   ui_row 18 DOT_COLUMNS 'the width to lay out for, 40 to 100'
-  ui_row 18 DOT_UI_HEARTBEAT 'seconds of silence before "still running" (15)'
 
   heading 'Files'
   say config "${DOT_CONFIG/#$HOME/\~}"
@@ -224,12 +224,29 @@ __pull() {
     die 'pull: the repo has uncommitted changes -- not pulling over them' \
       see "git -C $repo status"
 
-  if ! git -C "$DOT_ROOT" pull --ff-only 2>&1 | ui_quote; then
+  ui_watch pulling "$repo"
+  if ! git -C "$DOT_ROOT" pull --ff-only --progress 2>&1 | ui_quote __git_progress; then
     die 'pull: git could not fast-forward -- nothing was applied' \
       inspect "git -C $repo log --oneline --graph -20"
   fi
 
+  ui_unwatch
   exec "$BASH" "$DOT_ROOT/bin/dot" apply "$@"
+}
+
+# git counts objects, not bytes, and only when asked: a pipe is not a terminal.
+__git_progress() {
+  if [[ $1 =~ ^(Receiving\ objects|Resolving\ deltas):\ +([0-9]+)% ]]; then
+    ui_at "${BASH_REMATCH[2]}" 100 percent
+    return 0
+  fi
+  [[ $1 == 'remote: '*ing' objects: '* || $1 == 'remote: Total '* ]]
+}
+
+# As git fetch --quiet, which has no progress either.
+__fetch_progress() {
+  __git_progress "$1" && return 0
+  [[ $1 == 'From '* || ($1 == *' -> '* && $1 != ' ! '*) ]]
 }
 
 cmd_apply() {
@@ -686,15 +703,19 @@ cmd_config() {
 # Captured by a redirect in this shell, never `$(...)`: a subshell drops the
 # tallies.
 __checks_sink=''
+__CHECKS=0
 
 # Exported, not a `VAR=x fn` prefix: on a function that depends on POSIX mode.
 __check_group() {
   local name=$1 note=$2 status=0
   shift 2
+  ui_watch checking "$name"
+  ui_at "$DOT_GROUPS_TOTAL" "$__CHECKS" count
   export DOT_UI_RECORDS=1
   "$@" >"$__checks_sink" 2>&1 || status=$?
   if ((status)); then fail "$name: checks stopped (exit $status)" 2>>"$__checks_sink"; fi
   unset DOT_UI_RECORDS
+  ui_unwatch
   if ((__DOT_STOPPED)); then __run_stop; fi
   ui_group "$name" "$note" "$__checks_sink"
 }
@@ -723,6 +744,7 @@ run_checks() {
   local name
   local -a names
   mapfile -t names < <(modules_enabled)
+  __CHECKS=$((${#names[@]} + 1))
 
   if [[ -z $note ]]; then note="core + $(ui_count "${#names[@]}" module)"; fi
   heading "$title" "$note"
@@ -755,6 +777,7 @@ __orphan_report() {
     __ui_render dim orphans 'could not be checked -- the config does not parse' "$__UI_GROUP_W"
     return 0
   fi
+  ui_watch checking 'for links left behind'
   while IFS=$'\t' read -r path mod; do
     found=1
     path=${path/#$HOME/\~}
@@ -765,6 +788,7 @@ __orphan_report() {
       bymod[$mod]+=$path$'\n'
     fi
   done < <(fs_orphans)
+  ui_unwatch
 
   if ((found == 0)); then
     [[ -n ${DOT_UI_HIDE_CLEAN:-} ]] || __ui_render ok orphans 'none' "$__UI_GROUP_W"
@@ -802,7 +826,9 @@ __orphan_report() {
 
 __unmanaged_report() {
   local out line status=0
+  ui_watch checking 'for packages no Brewfile names'
   out=$(brew_unmanaged) || status=$?
+  ui_unwatch
 
   case $status in
     0) [[ -n ${DOT_UI_HIDE_CLEAN:-} ]] || __ui_render ok unmanaged 'none' "$__UI_GROUP_W" ;;
@@ -825,9 +851,11 @@ __unmanaged_report() {
 __fetch() {
   local repo=${DOT_ROOT/#$HOME/\~}
   info fetch "git fetch in $repo"
-  if ! GIT_TERMINAL_PROMPT=0 git -C "$DOT_ROOT" fetch --quiet 2>&1 | ui_quote; then
+  ui_watch fetching "$repo"
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$DOT_ROOT" fetch --progress 2>&1 | ui_quote __fetch_progress; then
     warn fetch 'could not reach the remote -- comparing against the last fetch'
   fi
+  ui_unwatch
 }
 
 cmd_doctor() {

@@ -958,6 +958,12 @@ doctor_fetch() {
   run env PATH="$DOT_TMP/stub:$PATH" "$DOT_ROOT/bin/dot" doctor "$@"
 }
 
+@test "doctor: on a terminal it says which group it is checking" {
+  config_generate "A" "a@b.c" ""
+  DOT_PROGRESS=1 DOT_ASCII=1 dot doctor
+  [[ $output =~ checking\ +core\ +[-#]+\ +0:00 ]]
+}
+
 @test "doctor --fetch: fetches once, before the checks, and says so" {
   config_generate "A" "a@b.c" ""
   pass_core_checks

@@ -244,40 +244,93 @@ setup() {
   [[ $output != *$'\033[28m'* ]]
 }
 
-@test "cask size: read from the server's Content-Length, after redirects" {
-  brew() { printf '{"casks":[{"url":"https://example.invalid/widget.dmg"}]}\n'; }
-  printf '#!/usr/bin/env bash\nprintf "HTTP/2 302\\r\\ncontent-length: 0\\r\\n\\r\\nHTTP/2 200\\r\\nContent-Length: 1234\\r\\n\\r\\n"\n' >"$DOT_TMP/curl"
+@test "size: read from the server's Content-Length, after redirects" {
+  printf '#!/usr/bin/env bash\necho "$*" >>"%s"\nprintf "HTTP/2 302\\r\\ncontent-length: 0\\r\\n\\r\\nHTTP/2 200\\r\\nContent-Length: 1234\\r\\n\\r\\n"\n' "$DOT_TMP/asked" >"$DOT_TMP/curl"
   chmod +x "$DOT_TMP/curl"
 
-  DOT_CURL_BIN="$DOT_TMP/curl" run __brew_cask_size widget
-  [ "$output" = "1234" ]
+  DOT_CURL_BIN="$DOT_TMP/curl" run __brew_url_size https://example.invalid/widget.dmg
+  [ "$output" = 1234 ]
+  ! grep -q Authorization "$DOT_TMP/asked" || false
+
+  DOT_CURL_BIN="$DOT_TMP/curl" run __brew_url_size https://ghcr.io/v2/homebrew/core/jq/blobs/x
+  grep -q Authorization "$DOT_TMP/asked"
 }
 
-@test "cask size: a URL brew will not give is 0, and no request is made" {
-  brew() { return 1; }
+@test "size: a URL brew will not give is 0, and no request is made" {
   printf '#!/usr/bin/env bash\ntouch "%s"\n' "$DOT_TMP/curl-called" >"$DOT_TMP/curl"
   chmod +x "$DOT_TMP/curl"
 
-  DOT_CURL_BIN="$DOT_TMP/curl" run __brew_cask_size widget
-  [ "$output" = "0" ]
+  DOT_CURL_BIN="$DOT_TMP/curl" run __brew_url_size -
+  [ "$output" = 0 ]
   [ ! -e "$DOT_TMP/curl-called" ]
 }
 
-@test "partial download: the newest .incomplete since the install began" {
-  mkdir -p "$DOT_TMP/dl"
-  head -c 10 /dev/zero >"$DOT_TMP/dl/old.incomplete"
-  touch -t 200001010000 "$DOT_TMP/dl/old.incomplete"
-  head -c 300 /dev/zero >"$DOT_TMP/dl/new.incomplete"
-  head -c 999 /dev/zero >"$DOT_TMP/dl/done.dmg"
+@test "expect: a row for every package and each dependency not there yet, with its size" {
+  printf 'brew "acme/tap/tool"\ncask "widget"\n' >"$DOT_TMP/Brewfile"
+  mkdir -p "$DOT_TMP/Cellar/have"
+  brew() {
+    case "$*" in
+      --cellar) echo "$DOT_TMP/Cellar" ;;
+      deps*) printf 'have\nlib\n' ;;
+      '--cache --formula acme/tap/tool lib') printf '/c/aa--tool--1.arm64_x.bottle.tar.gz\n/c/bb--lib--1.arm64_x.bottle.tar.gz\n' ;;
+      '--cache --cask widget') echo '/c/cc--Widget.dmg' ;;
+      info*--formula*) echo '{"formulae":[{"bottle":{"stable":{"files":{"other":{"url":"u0"},"arm64_x":{"url":"u11"}}}}},{"bottle":{"stable":{"files":{"all":{"url":"u222"}}}}}]}' ;;
+      info*--cask*) echo '{"casks":[{"url":"u3333"}]}' ;;
+    esac
+  }
+  __brew_url_size() { echo "${#1}"; }
 
-  run __brew_partial "$DOT_TMP/dl" $(($(date +%s) - 5))
-  [ "$output" = "300" ]
+  __brew_expect "$DOT_TMP/rows" "$DOT_TMP/Brewfile" acme/tap/tool widget
+  [ "$(sort "$DOT_TMP/rows")" = "$(printf '%s\n' $'/c/aa--tool--1.arm64_x.bottle.tar.gz\t3\ttool' $'/c/bb--lib--1.arm64_x.bottle.tar.gz\t4\tlib' $'/c/cc--Widget.dmg\t5\twidget')" ]
 }
 
-@test "partial download: nothing in flight is no answer, not zero" {
+@test "fetched: whole files, half files and a cask with only its hash add up" {
   mkdir -p "$DOT_TMP/dl"
-  run __brew_partial "$DOT_TMP/dl" 0
-  [ -z "$output" ]
+  head -c 100 /dev/zero >"$DOT_TMP/dl/aa--jq.tar.gz"
+  head -c 30 /dev/zero >"$DOT_TMP/dl/bb--fd.tar.gz.incomplete"
+  head -c 7 /dev/zero >"$DOT_TMP/dl/cc.incomplete"
+  head -c 999 /dev/zero >"$DOT_TMP/dl/zz--other.incomplete"
+  printf '%s\t%s\t%s\n' "$DOT_TMP/dl/aa--jq.tar.gz" 100 jq "$DOT_TMP/dl/bb--fd.tar.gz" 60 fd \
+    "$DOT_TMP/dl/cc--Widget.dmg" 40 widget "$DOT_TMP/dl/dd--not-begun.dmg" 50 later >"$DOT_TMP/rows"
+  run __brew_fetched "$DOT_TMP/rows"
+  [ "$output" = '137 250 3 fd (1/4)' ]
+}
+
+@test "fetched: one size nobody knows leaves the whole total unknown" {
+  printf '%s\t%s\t%s\n' "$DOT_TMP/a--x" 100 x "$DOT_TMP/b--y" 0 y >"$DOT_TMP/rows"
+  run __brew_fetched "$DOT_TMP/rows"
+  [ "$output" = '0 0 2 x (0/2)' ]
+}
+
+@test "bundle: it says what it checks, downloads and installs, in that order" {
+  printf 'brew "jq"\ncask "widget"\n' >"$DOT_TMP/Brewfile"
+  mkdir -p "$DOT_TMP/Cellar"
+  export DOT_UI_RECORDS=1
+  __UI_LIVE=1
+  brew_load() { return 0; }
+  brew() {
+    case $1 in
+      --prefix) echo "$DOT_TMP" ;;
+      bundle)
+        printf 'Installing jq\nInstalling widget\n'
+        read -r _ <"$DOT_TMP/go"
+        ;;
+    esac
+  }
+  mkfifo "$DOT_TMP/go"
+  __brew_expect() { printf '%s\t10\tjq\n' "$DOT_TMP/aa--jq" >"$1"; }
+  watched() {
+    brew_bundle "$DOT_TMP/Brewfile" demo | while IFS= read -r line; do
+      printf '%s\n' "$line"
+      case $line in
+        *busy*downloading*) printf 0123456789 >"$DOT_TMP/aa--jq" ;;
+        *busy*installing*) mkdir "$DOT_TMP/Cellar/jq" ;;
+        *at*1*2*count*) echo go 1<>"$DOT_TMP/go" ;;
+      esac
+    done
+  }
+  run watched
+  [[ $output == *checking*packages*downloading*jq*installing*'2 packages'*installed* ]]
 }
 
 @test "bundle: a package still missing after a failure is named" {
@@ -930,14 +983,4 @@ Error: widget: Download failed for widget.'
   flaky_brew 0 ''
   HOMEBREW_CURLRC=/mine run brew_bundle "$DOT_TMP/Brewfile" demo
   [ "$(cat "$DOT_TMP/bundles")" = /mine ]
-}
-
-@test "partial download: a file gone before it is read says nothing" {
-  mkdir -p "$DOT_TMP/dl"
-  : >"$DOT_TMP/dl/gone.incomplete"
-  stat() { rm -f "$DOT_TMP/dl/gone.incomplete"; command stat "$@"; }
-
-  run __brew_partial "$DOT_TMP/dl" 0
-  [ "$status" -eq 0 ]
-  [ -z "$output" ]
 }

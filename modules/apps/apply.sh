@@ -33,6 +33,7 @@ while IFS=$'\t' read -r app _ domain _; do
 
   info open "$app -- then turn on its own \"launch at login\""
   if [[ $DOT_DRY_RUN == 1 ]]; then continue; fi
+  ui_busy opening "$app"
   status=0
   open_app "$apps_dir/$app.app" || status=$?
   case $status in
