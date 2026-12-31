@@ -838,6 +838,49 @@ command shown.
 Not a problem: the run went on without it. Click **Open** in the dialog macOS
 shows for an app downloaded from the internet, and the app starts.
 
+The Claude app's settings, from `dot apply`:
+
+```
+▲ Claude       is running, so its settings were not written (<keys>) -- quit it, then: dot apply
+▲ Claude       could not tell whether it is running, so its settings were not written (<keys>)
+```
+
+The app rewrites its file from memory, so an edit made while it runs is lost.
+Quit it, not just its window, and apply again. The second line means `pgrep`
+failed.
+
+```
+✗ Claude       its settings wait for jq, which is not installed -- run: dot apply
+✗ Claude       ~/Library/.../claude_desktop_config.json is not a JSON object this repo can edit -- fix it, then: dot apply
+✗ Claude       ~/Library/.../claude_desktop_config.json could not be written
+✗ Claude       ~/Library/.../claude_desktop_config.json could not be written -- it was left as it was
+```
+
+The file was not touched. The app cannot read a broken one either, so fix the
+JSON or move it aside.
+
+From `dot doctor`:
+
+```
+▲ Claude       its settings were not checked -- jq is not installed (run: dot apply)
+✗ Claude       ~/Library/.../claude_desktop_config.json does not exist -- quit Claude, then: dot apply
+✗ Claude       app settings differ from data/claude-desktop.json (<keys>) -- quit Claude, then: dot apply
+```
+
+A setting changed in the app shows here too. To keep it, change
+`modules/apps/data/claude-desktop.json`.
+
+From `dot remove apps` and `uninstall.sh`:
+
+```
+✗ Claude       is running, and would write its settings back (<keys>) -- quit it, then re-run
+✗ Claude       could not tell whether it is running, so its settings were left (<keys>)
+▲ left alone   ~/Library/.../claude_desktop_config.json -- jq is not installed
+▲ left alone   ~/Library/.../claude_desktop_config.json is not a JSON object this repo can edit
+```
+
+Nothing was taken out of the file, and after a `✗` the module stays enabled.
+
 ## claude-code
 
 From `dot doctor`:
@@ -852,7 +895,11 @@ From `dot doctor`:
 ✗ settings     ~/.claude/settings.json does not exist -- run: dot apply
 ✗ settings     ~/.claude/settings.json is not a JSON object -- fix it, then run: dot apply
 ✗ settings     .<key> differs from data/settings.json -- run: dot apply
+✗ settings     a SessionStart hook runs <command>, which this repo no longer ships
 ```
+
+The last one is the old `keep-awake` hook. `dot apply` takes out the entry it
+wrote; one you edited is yours to delete from `~/.claude/settings.json`.
 
 The module merges the keys in `modules/claude-code/data/settings.json` into
 your `settings.json`. `dot apply` writes a differing key back, over whatever

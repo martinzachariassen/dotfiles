@@ -203,7 +203,7 @@ tools:
 | `claude-code` | the CLI can authenticate at all — keychain item, API key, token, Bedrock or Vertex; with `git_key`, GitHub has Claude's key |
 | `cloud-k8s` | `az` is signed in; the `kubelogin` on `PATH` is Azure's; the GKE auth plugin is installed and on `PATH`; no kubeconfig uses an auth kubectl removed |
 | `ssh` | the 1Password agent is live **and** holds a key |
-| `apps` | the menu bar apps have been opened at least once |
+| `apps` | the menu bar apps have been opened at least once; the Claude app has its settings |
 | `ios` | the selected developer directory is a working Xcode, not the Command Line Tools; Xcode has installed its own components; the iOS and watchOS simulators exist, in the version that Xcode builds for; SweetPad and Swift are in VS Code; `swift-lsp` is in Claude Code |
 | `zsh` | the account's login shell is zsh, so any of it is read; `~/.config/op` is `700`, the only mode `op` will read its references from |
 | `macos-defaults` | FileVault, the firewall, the update switches, the default browser, file handlers |
@@ -260,7 +260,9 @@ only, and the backup tree is never removed.
 Where the repo must touch a file you own, it does so key-by-key and gives it
 back the same way. `~/.claude/settings.json` is merged into with `jq`, and only
 the leaves still holding exactly what was written are ever taken back. A list
-of strings is a set: our rules join yours, and only ours leave.
+of strings is a set: our rules join yours, and only ours leave. The Claude app's
+`claude_desktop_config.json` gets the same treatment, and only while the app is
+not running, since it writes the file back from memory.
 `config.toml` is the same trade: `dot add` and `dot remove` splice one line
 into one array, the `enabled` under `[modules]`, and copy every other byte
 through, comments and spacing included. The edited copy must parse and must

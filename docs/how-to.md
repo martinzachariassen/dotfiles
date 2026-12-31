@@ -13,7 +13,7 @@ it. Paths like `modules/<name>/Brewfile` are relative to the checkout,
 [Change the git identity](#change-the-git-identity-on-one-machine) ·
 [Get back a backed-up file](#get-back-a-file-that-apply-moved-to-backups) ·
 [Keep a local override](#keep-a-machine-local-override) ·
-[Let the Mac sleep](#let-the-mac-sleep-with-claude-code-open) ·
+[Let the Mac sleep](#let-the-mac-sleep-with-claude-open) ·
 [Commit with the screen locked](#let-claude-code-commit-with-the-screen-locked) ·
 [Get into a Kubernetes cluster](#get-into-a-kubernetes-cluster)
 
@@ -294,23 +294,14 @@ and prints the commands to finish it. `macos-defaults` is the exception that
 nothing undoes. See
 [enabling and disabling](configuration.md#enabling-and-disabling).
 
-## Let the Mac sleep with Claude Code open
+## Let the Mac sleep with Claude open
 
-The `claude-code` module keeps the Mac awake for as long as a session is open,
-idle or not, and its display on until you lock the screen
-([how it works](../modules/claude-code/README.md#keeping-the-mac-awake)). To
-turn only the display off, lock with Ctrl-Cmd-Q and leave it. To sleep now,
-close the lid or pick Sleep in the Apple menu.
+The `apps` module has the Claude app keep the Mac awake for as long as the app
+runs ([how it works](../modules/apps/README.md#the-claude-app)). The display
+still sleeps and locks. To sleep now, close the lid or pick Sleep in the Apple
+menu. To let it sleep by itself again, quit Claude; closing its window is not
+enough.
 
-To let it sleep by itself again, end every session with `/exit`. To keep the
-sessions, stop only what the hook started:
-
-```sh
-pkill -f 'keep-awake\.sh --watch'
-```
-
-It lets go within five seconds, and that lasts until a session starts, resumes,
-is cleared or is compacted.
 Something else may still hold the Mac awake; this names it:
 
 ```sh

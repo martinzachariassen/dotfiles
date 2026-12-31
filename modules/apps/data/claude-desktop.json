@@ -1,0 +1,12 @@
+{
+  "preferences": {
+    "keepAwakeEnabled": true,
+    "menuBarEnabled": true,
+    "ccAutoArchiveInactiveDays": 7,
+    "notificationLevels": {
+      "permission": "banner",
+      "question": "banner",
+      "idle": "banner"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "hooks": [
+      {
+        "type": "command",
+        "command": "\"$HOME\"/.claude/hooks/keep-awake.sh",
+        "timeout": 10
+      }
+    ]
+  }
+]

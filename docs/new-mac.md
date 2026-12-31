@@ -146,15 +146,25 @@ With a config you put back, copy `~/.config/zsh/local.zsh` and
    switch is in each one's own setup window; Raycast also asks for its hotkey
    there. Until then Raycast has no hotkey and Stats has no menu bar item after
    a restart. See [what apply does](../modules/apps/README.md#what-apply-does).
-5. **`colima start`**, for the `containers` module. Until the VM exists,
+5. **Set up the Claude app**, for the `apps` module. Its other settings come from
+   `dot apply`, once the app is quit. These are yours to give, in its Settings:
+   - sign in, and turn on starting at login;
+   - Remote Control: choose **Continue and start** and pin `~/Developer`. Leave
+     Worktree and **Allow sessions with no folder** off;
+   - appearance: System, so the theme follows light and dark.
+
+   Anyone with your account or phone can then run commands in that folder, so
+   turn on **Require trusted devices** for the account too. See
+   [the Claude app](../modules/apps/README.md#the-claude-app).
+6. **`colima start`**, for the `containers` module. Until the VM exists,
    `docker` has nothing to talk to. See
    [containers](../modules/containers/README.md).
-6. **`az login`, then fetch the clusters, for the `cloud-k8s` module.**
+7. **`az login`, then fetch the clusters, for the `cloud-k8s` module.**
    `aks-creds <resource-group> <cluster>` for each AKS cluster, and
    `gke-creds <project> <location> <cluster>` for each GKE one.
    The names are not in the repo. See
    [using it](../modules/cloud-k8s/README.md#using-it).
-7. **Xcode, for the `ios` module only.** Say yes to it in `dot apply`, or run
+8. **Xcode, for the `ios` module only.** Say yes to it in `dot apply`, or run
    `xcodes install --latest --select --experimental-unxip` (it needs an
    Apple ID and `sudo`), then `dot apply` again to fetch the simulators and
    the `swiftlint` CLI. One from the App Store works too: `dot apply` asks

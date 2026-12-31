@@ -75,7 +75,8 @@ Two rules keep that honest:
   a value equal to ours is yours.
 
 `statusLine.command` has to be absolute, so each hook replaces the `~/` value in
-`data/settings.json` with `$HOME/.claude/statusline.sh`. Editing that path in
+`data/settings.json` with `$HOME/.claude/statusline.sh`, and adds
+`env.CLAUDE_CODE_PLUGIN_DIRS` from where the checkout is. Editing that path in
 the data file changes nothing.
 
 ### Managed keys
@@ -83,8 +84,9 @@ the data file changes nothing.
 The current set lives in [`data/settings.json`](data/settings.json): the status
 line, theme, output style, cleanup period, spinner tips, notification toggles,
 `permissions.defaultMode`, Remote Control at startup, the `env` entry that
-points git at [Claude's own key](#a-git-key-of-its-own), the `git-guard` and
-`keep-awake` hooks, and the install guard below.
+points git at [Claude's own key](#a-git-key-of-its-own), the one that loads the
+[desktop theme](#catppuccin-in-the-desktop-app), the `git-guard` hook, and the
+install guard below.
 Add one there and all three hooks pick it up — there is no second list to
 update, and no count here to go stale.
 
@@ -150,13 +152,14 @@ Next to the skills, linked the same way:
 | `CLAUDE.md` | the global instructions every session reads: language, code style, verification, git; a project's own `CLAUDE.md` overrides it |
 | `agents/check-runner.md` | runs a project's checks in its own context on a small model and returns only the failures; `ci-fix`, `review-fix` and `release` hand their check step to it |
 | `hooks/git-guard.sh` | a `PreToolUse` hook that denies force-push, `--no-verify` (and `core.hooksPath` pointed away), a push to `main` or `master` (including `--mirror` and `--all`), `reset --hard` and `clean -f` |
-| `hooks/keep-awake.sh` | a `SessionStart` hook that keeps the Mac awake while the session lives, and its display on until you lock the screen |
 | `statusline.sh` | the status line; see below |
 | `themes/catppuccin-latte.json` | the theme `data/settings.json` selects |
 
 `data/settings.json` is not linked: it is the list of keys the hooks merge in.
 `data/claude-plugins` is not linked either: it is the list of plugin ids
-`apply.sh` installs and `doctor.sh` checks.
+`apply.sh` installs and `doctor.sh` checks. `data/catppuccin/` is
+[the desktop theme](#catppuccin-in-the-desktop-app), and `data/retired.json` the
+hook entry apply takes out.
 
 The skills only *say* they never force-push; the guard is what makes it true
 for every session, skill or not. It splits the command the way the shell
@@ -209,43 +212,11 @@ flowchart LR
 The `git` module adds the public half to `allowed_signers`, so Claude's commits
 verify locally too.
 
-### Keeping the Mac awake
+### A locked screen
 
-`hooks/keep-awake.sh` runs when a session starts, resumes, is cleared or is
-compacted. It walks up from itself to the `claude` process and leaves a small
-watcher on it, unless one is already there. The watcher holds macOS's own
-`caffeinate`, and ends when that `claude` process does:
-
-| It runs | While | So |
-|---|---|---|
-| `caffeinate -i` | the session lives | the system does not idle-sleep |
-| `caffeinate -d` | the screen is unlocked | the display does not idle-sleep, and the screen does not lock by itself |
-
-Every five seconds it asks `ioreg` whether the screen is locked. Lock it, and
-the display turns off after the time set in System Settings > Lock Screen;
-unlock it, and the display is held on again. If the answer cannot be read, the
-screen counts as unlocked.
-
-Claude Code runs a `caffeinate -i` of its own while it works. That keeps the
-Mac running but lets the display sleep and the screen lock, and work that needs
-an unlocked Mac then stops. Holding the display is what this hook adds.
-
-It follows the session, not the work: an open session that does nothing still
-keeps an unlocked display on, on battery too. What happens when:
-
-| You | The Mac | Claude |
-|---|---|---|
-| leave a session open | stays awake, display on, unlocked | works on |
-| lock the screen (Ctrl-Cmd-Q) | stays awake, locked, display off after its usual time | works on, with the limits below |
-| close the lid, or pick Sleep in the Apple menu | sleeps | pauses until it wakes |
-| log out | ends your programs | ends |
-| end every session | follows your own Energy and Lock Screen settings again | |
-
-A closed lid with a display and power connected does not sleep. How to let the
-Mac sleep is in [how-to](../../docs/how-to.md#let-the-mac-sleep-with-claude-code-open).
-
-**Locking the screen is fine, with limits.** They are the same whether you lock
-it or it locks by itself:
+The [`apps`](../apps/README.md#the-claude-app) module has the Claude app keep
+the Mac awake; the display still sleeps and locks. Work goes on behind the
+lock, with these limits:
 
 - **1Password cannot ask you**, unless Claude has
   [a git key of its own](#a-git-key-of-its-own). A commit signature, an SSH connection or an
@@ -257,6 +228,22 @@ it or it locks by itself:
 
 For a long run that commits or does any of this, leave the screen unlocked and
 the lid open, somewhere you trust.
+
+### Catppuccin in the desktop app
+
+`data/catppuccin/` is a mod, a small Claude Code plugin that sets colours: Latte
+in light mode and Frappe in dark, the pair `cmux` uses. It colours the Code tab
+of the desktop app. A terminal session keeps `themes/catppuccin-latte.json`, and
+the font stays the app's own.
+
+- **Not linked.** Claude Code refuses a mod whose code is a symlink out of its
+  folder, and this repo links file by file. So the hooks write the folder's
+  absolute path to `env.CLAUDE_CODE_PLUGIN_DIRS` in `settings.json`. A value of
+  your own there is overwritten, as for any managed key.
+- **Every dark surface is the same colour.** The app refuses the whole theme when
+  its menus are much lighter than Frappe's base.
+- **`hooks/make-colors.js` is a copy** from Claude Code's `plugin-authoring`
+  skill. Never edit it. If the colours go wrong after an update, copy it again.
 
 ### The status line
 
@@ -384,10 +371,13 @@ plugin itself.
 - **`chmod` before `mv`.** `mktemp` is `0600` and `mv` carries that onto the
   destination, so a `settings.json` you kept at `0644` came back private after
   every apply.
-- **`.hooks.PreToolUse` and `.hooks.SessionStart` are one leaf each.** A leaf
+- **`.hooks.PreToolUse` is one leaf.** A leaf
   stops at the first non-object, and a list of objects is not a set, so apply
-  owns the whole list. A hook of your own on either event goes in a
+  owns the whole list. A hook of your own on that event goes in a
   project's `.claude/settings.json`; in this file `doctor` reports it as drift
   and the next apply overwrites it.
+- **A hook this repo stopped shipping is taken out.** The merge only adds, so
+  `data/retired.json` holds the old `SessionStart` entry, and apply and remove
+  take out a group identical to it. One you edited stays, and doctor names it.
 - **`if`, never `jq … && mv`.** `set -e` ignores a non-final member of an `&&`
   list, so a `jq` that died mid-merge printed the success line and exited `0`.

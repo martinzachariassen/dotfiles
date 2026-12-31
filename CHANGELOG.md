@@ -9,15 +9,25 @@ All notable changes to this repo. The format follows
 
 ### Added
 
+- `apps`: the Claude app keeps the Mac awake while it runs, stays in the menu
+  bar, archives idle sessions after a week and shows banners. Quit Claude before
+  `dot apply`, or nothing is written.
+- `claude-code`: Catppuccin Latte and Frappe in the Code tab of the Claude app.
 - `dot apply` ends by offering the steps only you can take, one at a time:
   1Password, `gh`, Claude's key on GitHub, `claude`, `gcloud`, the firewall,
   `colima` and Xcode. `dot doctor` lists them as *Left for you*.
 - An Xcode from the App Store works without a command by hand: `dot apply` asks
   about its licence before running brew, and `ios` installs its components
   before the simulators. `dot doctor` names the licence once.
-
 - `uninstall.sh --purge` takes your apps' data, the colima VM and the `mise`
   runtimes too, and its dry run lists the apps' files by name.
+
+### Removed
+
+- `claude-code`: the `keep-awake` hook. `dot apply` takes it out of
+  `~/.claude/settings.json`. The display now sleeps and locks as usual, and the
+  Mac stays awake only while the Claude app runs. A session already open keeps
+  its old watcher until it ends; `pkill -f 'keep-awake\.sh --watch'` ends it now.
 
 ### Changed
 

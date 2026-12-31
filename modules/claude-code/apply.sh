@@ -4,9 +4,12 @@ source "${DOT_ROOT:?}/lib/dot.sh"
 
 dest="$HOME/.claude/settings.json"
 data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/settings.json"
+retired="${DOT_MODULE_DIR:-$(dirname "$0")}/data/retired.json"
 plugins="${DOT_MODULE_DIR:-$(dirname "$0")}/data/claude-plugins"
 installed_plugins() { jq -r '.plugins // {} | to_entries[] | select(any(.value[]?; .scope == "user")) | .key' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; }
-want=$(jq --arg home "$HOME" '.statusLine.command = $home + "/.claude/statusline.sh"' "$data")
+want=$(jq --arg home "$HOME" --arg mod "${data%/*}/catppuccin" '.statusLine.command = $home + "/.claude/statusline.sh" | .env.CLAUDE_CODE_PLUGIN_DIRS = $mod' "$data")
+
+fs_unlink "$HOME/.claude/hooks/keep-awake.sh" "${DOT_MODULE_DIR:-$(dirname "$0")}/home/.claude/hooks/keep-awake.sh"
 
 claude=${DOT_CLAUDE_BIN:-claude}
 have=$(installed_plugins) || have=''
@@ -72,7 +75,8 @@ fi
 
 # A list of strings is a set the user adds to (permission rules): ours go in beside theirs, never over them.
 merge='def set: type == "array" and all(type == "string");
-def merge($b): if type == "object" and ($b|type) == "object" then reduce ($b|keys_unsorted[]) as $k (.; .[$k] |= merge($b[$k])) elif type == "array" and ($b|set) then . + ($b - .) else $b end;'
+def merge($b): if type == "object" and ($b|type) == "object" then reduce ($b|keys_unsorted[]) as $k (.; .[$k] |= merge($b[$k])) elif type == "array" and ($b|set) then . + ($b - .) else $b end;
+def retire($r): if (try .hooks.SessionStart catch null | type) == "array" then (.hooks.SessionStart - $r) as $rest | if $rest == .hooks.SessionStart then . elif $rest == [] then del(.hooks.SessionStart) else .hooks.SessionStart = $rest end else . end;'
 
 # `jq -r type`, not `jq -e .`: -e reports `null` and `false` as unparseable.
 kind=object
@@ -85,7 +89,7 @@ fi
 
 changed=$(
   if [[ -f $dest ]]; then cat "$dest"; else printf '{}\n'; fi |
-    jq -r --argjson want "$want" "$merge"' . as $have | ($have | merge($want)) as $next
+    jq -r --argjson want "$want" --slurpfile retired "$retired" "$merge"' . as $have | ($have | merge($want) | retire($retired[0])) as $next
       | [$want | keys_unsorted[] | select($have[.] != $next[.])] | join(", ")'
 )
 
@@ -109,7 +113,7 @@ chmod "$(stat -f '%Lp' "$file")" "$tmp"
 
 # `if`, never `jq ... && mv` alone: set -e ignores a non-final member of an
 # && list, so a jq that dies mid-merge would report success.
-if ! { jq --argjson want "$want" "$merge"' merge($want)' "$file" >"$tmp" && mv "$tmp" "$file"; }; then
+if ! { jq --argjson want "$want" --slurpfile retired "$retired" "$merge"' merge($want) | retire($retired[0])' "$file" >"$tmp" && mv "$tmp" "$file"; }; then
   rm -f "$tmp"
   fail settings "jq could not rewrite ${dest/#$HOME/\~} -- it was left as it was"
   exit 1

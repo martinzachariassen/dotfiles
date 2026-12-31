@@ -335,7 +335,7 @@ EOF
 
 @test "claude-code: all three hooks derive \$want from data/settings.json alike" {
   local dir="$DOT_ROOT/modules/claude-code" key
-  for key in '^data=' '^want='; do
+  for key in '^data=' '^retired=' '^want='; do
     [ "$(grep "$key" "$dir/apply.sh")" = "$(grep "$key" "$dir/doctor.sh")" ]
     [ "$(grep "$key" "$dir/apply.sh")" = "$(grep "$key" "$dir/remove.sh")" ]
   done
@@ -442,6 +442,25 @@ EOF
     printf '  %s\n' "${missing[@]}"
     return 1
   }
+}
+
+@test "apps: every hook reads the Claude app settings alike" {
+  local dir="$DOT_ROOT/modules/apps" key hook
+  for key in '^desktop=' '^desktop_data=' '^desktop_kind()'; do
+    [ -n "$(grep "$key" "$dir/apply.sh")" ]
+    for hook in doctor.sh remove.sh; do
+      [ "$(grep "$key" "$dir/apply.sh")" = "$(grep "$key" "$dir/$hook")" ]
+    done
+  done
+  [ "$(grep '^desktop_drift()' "$dir/apply.sh")" = "$(grep '^desktop_drift()' "$dir/doctor.sh")" ]
+  [ "$(grep '^claude_running()' "$dir/apply.sh")" = "$(grep '^claude_running()' "$dir/remove.sh")" ]
+  grep -q '^cask "claude"' "$dir/Brewfile"
+}
+
+@test "apps: the Claude app settings are preferences alone, and hold no list" {
+  local data="$DOT_ROOT/modules/apps/data/claude-desktop.json"
+  [ "$(jq -c keys "$data")" = '["preferences"]' ]
+  [ "$(jq '[.. | arrays] | length' "$data")" -eq 0 ]
 }
 
 @test "dev-cli: doctor.sh never invokes mise" {

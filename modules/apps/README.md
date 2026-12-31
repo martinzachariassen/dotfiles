@@ -5,13 +5,14 @@ Repo: [dotfiles](../../README.md) · The module contract:
 
 GUI apps and fonts, as Homebrew casks. No `home/`: a cask is the whole
 installation, and `brew bundle` does it. `apply.sh` opens the menu bar apps
-that were installed and never opened, once; `doctor.sh` reports any that still
-never were.
+that were installed and never opened, once, and merges a few settings into the
+Claude app's own file; `doctor.sh` reports what is missing of either.
 
 ## What it manages
 
 The casks in `Brewfile`: Raycast, Claude, Bruno, ZenNotes, Google Chrome,
-Spotify, Visual Studio Code, Stats, and the JetBrains Mono font.
+Spotify, Visual Studio Code, Stats, and the JetBrains Mono font. `jq` is there
+for the Claude app's settings.
 
 **The ZenNotes tap is trusted in the `Brewfile`.** Homebrew refuses a cask
 from a third-party tap until someone trusts it, and on a fresh Mac nobody has.
@@ -35,6 +36,46 @@ the open when VS Code is absent.
 | --- | --- | --- |
 | `launch.tsv` | `apply.sh`, `doctor.sh` | one row per app that is useless until opened: the app's name, its cask, its preferences domain, and what is lost until it is opened |
 
+| `claude-desktop.json` | all three hooks | the Claude app settings this module manages |
+
+## The Claude app
+
+`data/claude-desktop.json` is merged into
+`~/Library/Application Support/Claude/claude_desktop_config.json`:
+
+| Under `preferences` | Value | So |
+|---|---|---|
+| `keepAwakeEnabled` | `true` | the Mac does not idle-sleep while the app runs, for `claude` in a terminal too |
+| `menuBarEnabled` | `true` | Claude stays in the menu bar, also with its window closed |
+| `ccAutoArchiveInactiveDays` | `7` | idle Code sessions are archived after a week; archiving can delete a worktree and its ignored files |
+| `notificationLevels` | `banner` for all three | a banner when Claude asks for permission, asks a question or is done |
+
+- **Quit Claude first.** The app reads the file at launch and rewrites it from
+  memory, so an edit made while it runs is lost. When something differs and
+  the app runs, apply warns and writes nothing. Closing the window is not
+  enough: use Quit.
+- **The file is yours.** It can hold MCP servers and their secrets, so the hooks
+  print key names, never values, and touch only the keys above. A change you
+  make to one of them in the app is undone by the next `dot apply`.
+- **The names are not a documented interface.** They were read out of version
+  20.10192.1, and an update can rename one.
+- **The app may turn `keepAwakeEnabled` off itself** when it schedules wake-ups
+  for its own tasks. Doctor then reports it.
+
+### Awake, and reachable from your phone
+
+| The Mac | Sessions |
+|---|---|
+| screen locked or dark | go on, and can be reached |
+| lid closed | paused, unless power and an external display are connected |
+| Claude quit | cannot be reached |
+| restarted | not until you unlock the disk and log in |
+
+Starting with the Mac and Remote Control are switches in the app, not keys in
+this file: see [a new Mac](../../docs/new-mac.md). Behind a locked screen
+1Password cannot approve anything; see
+[a locked screen](../claude-code/README.md#a-locked-screen).
+
 ## What apply does
 
 **It opens every app in `data/launch.tsv` that is installed and was never
@@ -44,7 +85,7 @@ opened**, with `open -a`, and announces each one first:
       → open         Raycast -- then turn on its own "launch at login"
 ```
 
-That is the whole of it. The first launch shows each app's own setup window,
+Then it merges [the Claude app's settings](#the-claude-app). The first launch shows each app's own setup window,
 and that window is where Raycast takes its hotkey and both apps take "launch
 at login". `apply.sh` does not set the login item itself:
 
@@ -68,6 +109,8 @@ the command, and the rest of the run carries on.
 ## What doctor checks
 
 - **Every app in `data/launch.tsv` that is installed has been opened once.**
+- **The Claude app's settings match `data/claude-desktop.json`**, when the app is
+  installed.
 
 ### The one check
 
@@ -113,6 +156,9 @@ in [`macos-defaults`](../macos-defaults/README.md).
 
 ## Removing it
 
-`dot remove apps` disables the module, and the casks stay installed.
+`dot remove apps` disables the module, and the casks stay installed. `remove.sh`
+takes back the Claude settings that still hold what apply wrote. Quit Claude
+first: while it runs, the hook fails and `apps` stays listed, so you can run it
+again.
 Removing one is `brew uninstall --cask <name>`, see
 [configuration](../../docs/configuration.md#enabling-and-disabling).

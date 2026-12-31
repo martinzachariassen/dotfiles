@@ -179,6 +179,15 @@ strings, such as the permission rules, is a set: ours join yours, and only
 ours are taken back. More in
 [architecture.md](architecture.md#your-files-stay-yours).
 
+## Why does the Claude app keep the Mac awake, and not a hook?
+
+*(2026-12-31)* A `SessionStart` hook used to hold `caffeinate` for every
+session, and the display with it. The app has a setting for the same, it covers
+sessions started from a phone, and it needs no process of ours. The price is
+that the display sleeps and locks, and that the app must be running. Holding a
+closed lid awake (`pmset disablesleep`) was left out: it needs `sudo`, it is
+always on, and a Mac awake in a bag gets hot.
+
 ## Why does the wizard ask for a GitHub username?
 
 *(2026-12-15)* The repo is public, so any identity it carries is the identity a
