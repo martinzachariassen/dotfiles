@@ -111,7 +111,8 @@ k get ns
 
 `gke-creds` runs `gcloud container clusters get-credentials`. GKE names the
 context `gke_<project>_<location>_<cluster>`; the prompt shows it as
-`gke-<cluster>`.
+`gke-<cluster>`, or as the bare name for a production cluster, one starting with
+`p-`.
 
 Both `aks-creds` and `gke-creds` add the cluster to `~/.kube/config` and switch
 only the shell you ran them in. Every other window stays on its own context.

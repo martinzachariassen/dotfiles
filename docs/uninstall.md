@@ -12,8 +12,8 @@ behind the command you type every day. The interactive run shows you the
 `--dry-run` preview and then asks you to type `remove`. The preview *is* this
 script under `--dry-run`, not a hand-written summary that could drift from it.
 
-A full reset — module `remove.sh` hooks, links, generated files, config, logs,
-applications, Homebrew, and finally the checkout. Without `--purge`, Xcode, its
+A full reset: module `remove.sh` hooks, links, generated files, applications,
+the `dot` command, config and logs, Homebrew, and finally the checkout. Without `--purge`, Xcode, its
 simulators and the Command Line Tools stay. The run ends with a list of what is
 still on the Mac.
 

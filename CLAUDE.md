@@ -250,7 +250,7 @@ Update the doc in the same commit:
 
 | Changed | Also update |
 |---|---|
-| A module added, renamed or dropped | the module tables in `README.md` |
+| A module added, renamed or dropped | the module table in `README.md` |
 | A verb, or an option it takes | `usage()` in `bin/dot`, the command list in `README.md` |
 | What a run prints | `docs/architecture.md`, and every sample block showing it |
 | A module's settings | that module's `README.md`, and `docs/configuration.md` |

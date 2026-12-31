@@ -48,7 +48,7 @@ fail on every fresh one.
 
 ## Order of operations
 
-Nothing writes before everything has been read.
+No module and no link is touched before everything has been read.
 
 ```mermaid
 flowchart TD
@@ -64,7 +64,8 @@ flowchart TD
   I --> J["Finish setting up — offers what only you can do, then checks again"]
 ```
 
-Everything above the thick arrow only reads. `modules_preflight` is the last
+Above the thick arrow, only the core packages are installed and a missing config
+is written by the wizard; the rest reads. `modules_preflight` is the last
 gate: a syntax error in `modules/x/apply.sh` must not surface halfway through
 an apply that has already relinked.
 
@@ -254,8 +255,10 @@ everywhere:
 
 ## Your files stay yours
 
-**Nothing here deletes a real file.** Symlinks and provably-generated files
-only, and the backup tree is never removed.
+**`dot` never deletes a real file.** It removes symlinks and provably-generated
+files only, and never the backup tree. The exceptions are not in `dot`:
+`uninstall.sh` removes the checkout, and with `--purge`
+[a fixed list of paths](uninstall.md#what---purge-adds).
 
 Where the repo must touch a file you own, it does so key-by-key and gives it
 back the same way. `~/.claude/settings.json` is merged into with `jq`, and only
@@ -302,8 +305,9 @@ EXIT trap stops brew and every process below it.
 ## Dry runs
 
 `--dry-run` is not a hand-written summary: it is the real code path with every
-mutating helper turned into a `printf`, so it cannot disagree with the real
-run. Intent is announced before acting. `tests/contract.bats` snapshots `$HOME`
+mutating helper turned into a `printf`, so the two print the same words.
+Packages are the one step asked differently: a dry run lists what
+`brew bundle check` says is missing. Intent is announced before acting. `tests/contract.bats` snapshots `$HOME`
 around every `apply.sh` and every `remove.sh` to hold this.
 
 ## What a run prints and returns
@@ -326,34 +330,50 @@ another program's output lets the group out, header first, and from then on it
 streams, so a two-minute `brew bundle` is watched rather than awaited. A group
 that opened closes on a line counting its changes. A dry run is the same run, so
 it reads the same; in a narrow terminal its heading keeps `DRY RUN` and drops the
-rest:
+rest. This Mac already matches:
 
 ```
 ── dot apply ──────────────────────────────── DRY RUN -- nothing will change
     repo         ~/Developer/personal/dotfiles
     config       ~/.config/dotfiles/config.toml
-  ✓ packages       5 packages                                           0.2s
-  ✓ read           config parses · 11 modules known · 25 hooks parse
+  ✓ packages       5 packages                                           0.1s
+  ✓ read           config parses · 10 modules known · 23 hooks parse
 
-── Applying ────────────────────────────────────────────── core + 11 modules
+── Applying ────────────────────────────────────────────── core + 10 modules
   ✓ core           shim current                                         0.0s
-  ▸ apps           GUI apps and fonts as casks, plus an opened-once check
-      → install      cask spotify
-      ✓ opened       2 apps opened once
-      ✓ 1 change                                                        0.3s
-  ✓ claude-code    2 packages · 14 links · 1 Claude Code plugin insta…  0.4s
-  ✓ cmux           2 packages · 2 links                                 0.3s
+  ✓ apps           10 packages · 2 apps opened once · app settings in…  0.2s
+  ✓ claude-code    2 packages · 13 links · 1 Claude Code plugin insta…  0.3s
+  ✓ cmux           2 packages · 2 links                                 0.2s
   ✓ containers     5 packages · 1 link                                  0.2s
-  ✓ dev-cli        10 packages · 4 links · ~/.npmrc holds 1 setting ·…  0.3s
+  ✓ dev-cli        10 packages · 4 links · ~/.npmrc holds 1 setting ·…  0.2s
   ✓ dotfiles-dev   4 packages                                           0.2s
   ✓ git            1 package · 1 link · identity: Martin Zachariassen…  0.3s
-  ✓ ios            9 packages · 1 link · 2 VS Code extensions install…  0.4s
-  ✓ macos-defaults 1 package · 52 keys already set                      0.6s
-  ✓ ssh            2 packages · 2 links                                 0.3s
+  ✓ macos-defaults 1 package · 52 keys already set                      0.5s
+  ✓ ssh            2 packages · 2 links                                 0.2s
   ✓ zsh            7 packages · 7 links · ~/.config/op is 700           0.3s
 
 ── Plan ──────────────────────────────────────────────────────────── dry run
-  → 1 change     1 cask
+  ✓ changes      none -- this Mac already matches the repo
+    Dry run: nothing was changed.
+```
+
+A module with something to do opens instead. This is `dot add cloud-k8s --dry-run`:
+
+```
+── Applying ─────────────────────────────────────────────────────── 1 module
+  ▸ cloud-k8s      Kubernetes on AKS and GKE: kubectl, stern, k9s, az, kube…
+      → install      cask azure-cli
+      → install      formula azure/kubelogin/kubelogin
+      → install      formula k9s
+      → install      formula kubectx
+      → install      formula kubernetes-cli
+      → install      formula stern
+      → link         ~/.config/zsh/conf.d/kube.zsh
+      → gcloud components install gke-gcloud-auth-plugin
+      ✓ 8 changes                                                       0.3s
+
+── Plan ──────────────────────────────────────────────────────────── dry run
+  → 9 changes    1 cask · 5 formulas · 1 link · 1 enable · 1 gcloud
     Dry run: nothing was changed. To make these changes: dot apply
 ```
 
@@ -418,29 +438,32 @@ attention, and the run ends by repeating those findings rather than telling you
 to scroll:
 
 ```
-── Checking ────────────────────────────────────────────── core + 11 modules
+── Checking ────────────────────────────────────────────── core + 10 modules
   ✓ core           packages · xcode · homebrew · dot · PATH · config +2
-  ✓ apps           packages · Raycast · Stats
-  ✓ claude-code    packages · files · settings · auth · plugins
+  ✓ apps           packages · Raycast · Stats · Claude
+  ✓ claude-code    packages · files · settings · git · auth · plugins
   ✓ cmux           packages · files
-  ▲ containers     Docker via colima (a Linux VM, no Docker Desktop)
-      ▲ colima       not running (start it with: colima start)
+  ✓ containers     packages · files · colima · DOCKER_HOST
   ✓ dev-cli        packages · files · runtimes · npmrc · gh · gcloud
   ✓ dotfiles-dev   packages
   ✓ git            packages · files
-  ✓ ios            packages · files · Xcode · runtimes · extensions +1
   ✓ macos-defaults packages · defaults · handlers · filevault · firewall +2
-  ✓ ssh            packages · files
+  ▲ ssh            SSH client config; keys come from the 1Password agent
+      ▲ ssh          1Password agent holds no keys -- pushes and signing will fail
+        unlock 1Password, or tick the key under 1Password > Settings > Developer
+        a key outside the vault in ~/.config/1Password/ssh/agent.toml is never offered
   ✓ zsh            packages · files · op
   ✓ orphans        none
-  → unmanaged      1 package no Brewfile names
-        Cask curseforge
-        add one to a module Brewfile and the next machine gets it too.
+  ✓ unmanaged      none
 
 ── Result ──────────────────────────────────────────────────────────────────
-  ▲ 1 warning in 1 of 12 modules
-      ▲ containers     colima: not running (start it with: colima start)
-  ✓ 11 modules clean
+      ▲ ssh            1Password agent holds no keys -- pushes and signing will fail
+  ✓ 10 modules clean
+
+── Left for you ───────────────────────────────────────────────────── 1 step
+    1Password    unlock it, so the agent can offer your key
+      open -a 1Password
+    dot apply goes through these with you.
     Every check, including the ones that passed: dot doctor --verbose
 ```
 
@@ -449,7 +472,7 @@ of output followed by a bare `read`, never a `read -p` prompt: the transcript
 is a line-buffered `sed`, and a prompt with no trailing newline sits in its
 buffer until the answer supplies one.
 
-The count in that last line is the count of the lines under it: a hook is a
+The warning count in the result is the count of the lines under it: a hook is a
 separate process, so its findings reach the driver as records rather than as an
 exit status, and three problems in one hook are counted as three. `dot doctor
 --verbose` prints every check, passed ones included. `dot doctor --fetch` runs

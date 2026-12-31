@@ -318,11 +318,13 @@ you made yourself before deleting that runtime.
 
 ## What doctor checks
 
-`doctor.sh` checks the four things that fail without saying so:
+`doctor.sh` checks what fails without saying so:
 
 - Xcode, not just the Command Line Tools, is the selected developer directory.
   `xcode-select -p` keeps printing a path after the app is deleted, so it also
   checks that `xcodebuild` exists there.
+- Xcode has installed its own components, which the simulators need. If not, that
+  is a failure and `dot apply` installs them.
 - An iOS and a watchOS simulator runtime are on disk. Without one, SweetPad
   simply lists no destination. One in another version than the selected Xcode's
   SDK is a warning, and so is one made for a single iPhone model. Older Xcodes leave a `.simruntime` under
@@ -334,7 +336,7 @@ you made yourself before deleting that runtime.
   edits Swift blind and offers the plugin again. With no `claude` CLI at all it
   is not checked, and says so.
 
-It reads all four from disk, never from `code`, `claude`, `xcodebuild` or
+It reads all of it from disk, never from `code`, `claude`, `xcodebuild` or
 `simctl`: a tool asked a question can create the very state it reports on, and
 a doctor never writes.
 

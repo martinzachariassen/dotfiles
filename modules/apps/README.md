@@ -3,8 +3,8 @@
 Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
-GUI apps and fonts, as Homebrew casks. No `home/`: a cask is the whole
-installation, and `brew bundle` does it. `apply.sh` opens the menu bar apps
+GUI apps and a font, as Homebrew casks. No `home/`: nothing is linked, and
+`brew bundle` does the installing. `apply.sh` opens the menu bar apps
 that were installed and never opened, once, and merges a few settings into the
 Claude app's own file; `doctor.sh` reports what is missing of either.
 
@@ -35,7 +35,6 @@ the open when VS Code is absent.
 | `data/` file | Read by | Holds |
 | --- | --- | --- |
 | `launch.tsv` | `apply.sh`, `doctor.sh` | one row per app that is useless until opened: the app's name, its cask, its preferences domain, and what is lost until it is opened |
-
 | `claude-desktop.json` | all three hooks | the Claude app settings this module manages |
 
 ## The Claude app
@@ -73,7 +72,7 @@ the open when VS Code is absent.
 
 Starting with the Mac and Remote Control are switches in the app, not keys in
 this file: see [a new Mac](../../docs/new-mac.md). `dot apply` lists them under
-*Finish setting up* until Remote Control is on. Behind a locked screen
+*Finish setting up* until Remote Control is turned on, or off. Behind a locked screen
 1Password cannot approve anything; see
 [a locked screen](../claude-code/README.md#a-locked-screen).
 

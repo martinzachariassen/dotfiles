@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-labelledby="title desc">
+<title id="title">How it works</title>
+<desc id="desc">dot apply takes the repo and makes your Mac match it, in the order packages, links, settings. dot doctor compares your Mac with the repo and changes nothing.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;font-size:17px;fill:#44413a}
+.h{font-size:21px;font-weight:600;fill:#14130f}
+.c{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:20px;font-weight:600;fill:#4d4691}
+.b{fill:#faf8f4;stroke:#c9c5bb;stroke-width:1.5}
+.l{fill:none;stroke:#4d4691;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<rect width="720" height="300" rx="12" fill="#f4f2ee"/>
+<rect class="b" x="24" y="28" width="188" height="150" rx="10"/>
+<text class="h" x="44" y="64">The repo</text>
+<text x="44" y="98">Brewfiles</text>
+<text x="44" y="124">config files</text>
+<text x="44" y="150">macOS settings</text>
+<rect class="b" x="508" y="28" width="188" height="150" rx="10"/>
+<text class="h" x="528" y="64">Your Mac</text>
+<text x="528" y="98">apps and tools</text>
+<text x="528" y="124">links in $HOME</text>
+<text x="528" y="150">preferences set</text>
+<text class="c" x="360" y="64" text-anchor="middle">dot apply</text>
+<path class="l" d="M228 82H490M480 73l10 9-10 9"/>
+<text x="360" y="112" text-anchor="middle">packages, links, settings</text>
+<text x="360" y="138" text-anchor="middle">for the modules you picked</text>
+<path class="l" stroke-dasharray="7 7" d="M602 194V232H118V200"/>
+<path class="l" d="M109 206l9-10 9 10"/>
+<rect x="290" y="216" width="140" height="32" fill="#f4f2ee"/>
+<text class="c" x="360" y="239" text-anchor="middle">dot doctor</text>
+<text x="360" y="272" text-anchor="middle">compares the two, changes nothing</text>
+</svg>

@@ -20,12 +20,27 @@ They are the `dotfiles-dev` module, and its Brewfile stands alone:
 brew bundle --file modules/dotfiles-dev/Brewfile
 ```
 
+[Project layout](#project-layout) ·
 [Checking a pull request](#checking-a-pull-request) ·
 [What make check does not run](#what-make-check-does-not-run) ·
 [The structural limits](#the-structural-limits) ·
 [Writing tests](#writing-tests) ·
 [When something breaks](#when-something-breaks) ·
 [Bash 5](#bash-5)
+
+## Project layout
+
+```
+bin/dot          The CLI: dispatches each verb
+lib/             The shared library: config, filesystem, Homebrew, output, wizard
+core/            What every machine gets: a Brewfile and its apply/doctor hooks
+modules/         One directory per module: Brewfile, home/, hooks, README
+tests/           bats suites, plus contract.bats for the repo's structural rules
+docs/            The longer explanations, listed in the README
+install.sh       The bootstrap, run before the repo exists
+uninstall.sh     Takes everything back
+profiles.toml    Wizard presets: the module profiles
+```
 
 ## Checking a pull request
 
@@ -107,7 +122,7 @@ content is "these files must agree", which nothing else can catch. Five are
 about the documentation: it fails if a module goes unmentioned in the README,
 if a verb is missing from `usage()` or from the command list there, if prose
 anywhere in `docs/` names a verb count that `bin/dot` no longer has, if a
-setting a hook reads is named in neither that module's `README.md` nor
+setting a hook reads is missing from that module's `README.md` or from
 `docs/configuration.md`, or if a relative link or `#anchor` in the README,
 `docs/` or a module `README.md` leads to no file or no heading. Everything
 else is a hand check, so a doc claim worth keeping is worth a test here.
@@ -169,8 +184,9 @@ Every run of `apply`, `add` and `remove` also leaves a transcript under
 macOS still ships 3.2.57 from 2007 as `/bin/bash` and never updates it, so
 `install.sh` runs `brew install bash` before anything else in the repo starts,
 `core/Brewfile` keeps it managed, `bin/dot` and `uninstall.sh` re-exec
-themselves into it, and `lib/dot.sh` refuses outright. Five places, held
-together by `contract.bats`.
+themselves into it, and `lib/dot.sh` refuses outright. Claude Code starts
+`git-guard.sh` and `statusline.sh` itself, so those two re-exec as well. Seven
+places that have to agree.
 
 One Homebrew package in exchange for associative arrays, `mapfile`, and — the
 reason it was worth doing — correct line numbers in the crash report above.
