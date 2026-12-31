@@ -93,6 +93,7 @@ targets:
       PRODUCT_BUNDLE_IDENTIFIER: com.example.hello.watchkitapp
       GENERATE_INFOPLIST_FILE: YES
       INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.example.hello
+      EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
     buildToolPlugins:
       - plugin: SwiftLintBuildToolPlugin
         package: SwiftLintPlugins
@@ -164,8 +165,16 @@ Then, in the folder:
 ```sh
 xcodegen generate     # makes the .xcodeproj
 sweetpad bsp init     # makes buildServer.json, for autocomplete
+sweetpad build --scheme Hello \
+  --destination "platform=iOS Simulator,name=iPhone 18 Pro" -- -skipPackagePluginValidation
 code .
 ```
+
+Build before you open VS Code the first time. Otherwise its indexing gets there first and
+leaves a file where the Watch app's build wants a folder, and every build after that stops
+with `HelloWatch.swiftmodule`: "Not a directory". To get out of it, run
+`sweetpad clean --purge --scheme Hello` and build again. `EXCLUDED_ARCHS` is there because
+the debugger cannot choose between two architectures in the Watch app.
 
 In SweetPad's sidebar, pick the `Hello` scheme and an iPhone simulator, then
 build and run. For the Watch app, pick `HelloWatch` and a Watch simulator. Lint
@@ -207,6 +216,15 @@ Set `platform: macOS` on the target and `macOS:` under `deploymentTarget`, and
 pick "My Mac" as the destination. It needs no simulator. Outside the App Store
 it must be signed with a Developer ID, which needs the paid membership, and
 notarized with `sweetpad notarize`.
+
+### "Simulator device type is not available"
+
+macOS's simulator service was running before this Xcode came, and does not know its
+devices. Doctor does not see it. Restart the service, or the Mac:
+
+```sh
+killall com.apple.CoreSimulator.CoreSimulatorService
+```
 
 ### Upgrading Xcode
 

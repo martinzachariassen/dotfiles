@@ -81,6 +81,7 @@
     "editor.formatOnSave": false,
     "biome.requireConfiguration": true,
     "biome.suggestInstallingGlobally": false,
+    "prettier.requireConfig": true,
     "[javascript][javascriptreact][typescript][typescriptreact][css]": {
         "editor.defaultFormatter": "biomejs.biome",
         "editor.formatOnSave": true,
@@ -94,6 +95,9 @@
     "[astro]": { "editor.defaultFormatter": "astro-build.astro-vscode" },
     "[toml]": { "editor.defaultFormatter": "tamasfe.even-better-toml" },
     "[yaml]": { "editor.defaultFormatter": "redhat.vscode-yaml" },
+    "[html]": { "editor.defaultFormatter": "vscode.html-language-features" },
+    "[scss][less]": { "editor.defaultFormatter": "vscode.css-language-features" },
+    "[xml]": { "editor.defaultFormatter": "redhat.vscode-xml" },
     "[shellscript]": { "editor.defaultFormatter": "mads-hartmann.bash-ide-vscode" },
     // Empty turns it off: the ShellCheck extension already reports, and covers .bats too.
     "bashIde.shellcheckPath": "",
@@ -109,6 +113,13 @@
     "[python]": { "editor.defaultFormatter": "charliermarsh.ruff" },
     // Not SweetPad's: it rewrites the file on disk, and VS Code does not wait for it.
     "[swift]": { "editor.defaultFormatter": "swiftlang.swift-vscode" },
+
+    // -- Schemas and linting --
+    "files.associations": { "*.plist": "xml" },
+    // Kubernetes files say nothing in their name, so only these folders are checked.
+    "yaml.schemas": { "kubernetes": ["**/k8s/**/*.yaml", "**/kubernetes/**/*.yaml", "**/manifests/**/*.yaml"] },
+    // Long lines are how prose is written; a project's own config wins.
+    "markdownlint.config": { "MD013": false },
 
     // -- TypeScript --
     "js/ts.updateImportsOnFileMove.enabled": "always",
