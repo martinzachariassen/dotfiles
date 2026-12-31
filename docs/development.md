@@ -112,6 +112,7 @@ they run weekly on GitHub instead:
   Brewfile; nothing enforces that.
 - **`install-smoke`** runs `install.sh` for real on two fresh runners: one with
   `zsh` alone, one with every module but `ios` and `work-apps`, which are too large.
+  Nobody is there to answer, so it sets `DOT_INTERACTIVE=0`.
   It uses `/bin/bash` 3.2, as `curl | bash` does. Never run its steps on your own
   Mac: they write to `$HOME`. For a change to the bootstrap, start it on the branch:
 

@@ -126,6 +126,8 @@ told otherwise, and documentation a newcomer can start from.
   a test stub that approves everything, and its workflow could not go red.
 - `install-smoke` also installs every module but `ios` and `work-apps`, not only
   `zsh`.
+- `DOT_INTERACTIVE=0` makes `dot apply` list the last steps instead of asking, for
+  a terminal nobody is at. `install-smoke` waited an hour for an answer.
 
 ## [1.2.0] - 2026-12-30
 
