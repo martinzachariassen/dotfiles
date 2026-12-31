@@ -34,8 +34,8 @@
     // -- Files --
     // Not "afterDelay": that skips format on save. An "explicit" code action still needs Cmd+S.
     "files.autoSave": "onFocusChange",
-    "files.trimTrailingWhitespace": true,
-    "files.insertFinalNewline": true,
+    // No trimTrailingWhitespace or insertFinalNewline here: they win over a "false" in a
+    // project's .editorconfig.
     // Never add build, dist or target: a tracked folder with that name would go stale.
     "files.watcherExclude": {
         "**/.gradle/**": true,
@@ -91,10 +91,17 @@
         }
     },
     "[json][jsonc]": { "editor.defaultFormatter": "vscode.json-language-features" },
-    "json.schemaDownload.trustedDomains": { "https://biomejs.dev": true },
+    "json.schemaDownload.trustedDomains": {
+        "https://biomejs.dev": true,
+        "https://docs.renovatebot.com": true,
+        "https://raw.githubusercontent.com/firebase/": true,
+        "https://schema.management.azure.com": true
+    },
     "[astro]": { "editor.defaultFormatter": "astro-build.astro-vscode" },
     "[toml]": { "editor.defaultFormatter": "tamasfe.even-better-toml" },
-    "[yaml]": { "editor.defaultFormatter": "redhat.vscode-yaml" },
+    "[yaml][dockercompose][github-actions-workflow][spring-boot-properties-yaml]": {
+        "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
     "[html]": { "editor.defaultFormatter": "vscode.html-language-features" },
     "[scss][less]": { "editor.defaultFormatter": "vscode.css-language-features" },
     "[xml]": { "editor.defaultFormatter": "redhat.vscode-xml" },
@@ -102,10 +109,13 @@
     // Empty turns it off: the ShellCheck extension already reports, and covers .bats too.
     "bashIde.shellcheckPath": "",
     "[markdown]": {
-        // Two trailing spaces are a line break in Markdown.
-        "files.trimTrailingWhitespace": false,
+        "editor.defaultFormatter": "davidanson.vscode-markdownlint",
         "editor.wordWrap": "on"
     },
+    "[java]": { "editor.defaultFormatter": "redhat.java" },
+    "[just]": { "editor.defaultFormatter": "nefrob.vscode-just-syntax" },
+    // Buf's extension turns it on for everyone.
+    "[proto]": { "editor.formatOnSave": false },
     "[terraform][terraform-vars][terraform-test]": {
         "editor.defaultFormatter": "hashicorp.terraform",
         "editor.formatOnSave": true
@@ -115,11 +125,51 @@
     "[swift]": { "editor.defaultFormatter": "swiftlang.swift-vscode" },
 
     // -- Schemas and linting --
-    "files.associations": { "*.plist": "xml" },
-    // Kubernetes files say nothing in their name, so only these folders are checked.
-    "yaml.schemas": { "kubernetes": ["**/k8s/**/*.yaml", "**/kubernetes/**/*.yaml", "**/manifests/**/*.yaml"] },
-    // Long lines are how prose is written; a project's own config wins.
-    "markdownlint.config": { "MD013": false },
+    "files.associations": {
+        "*.plist": "xml",
+        "*.sqlx": "sql",
+        ".gcloudignore": "ignore"
+    },
+    "json.schemas": [
+        { "fileMatch": ["host.json"], "url": "https://www.schemastore.org/host.json" },
+        { "fileMatch": ["function.json"], "url": "https://www.schemastore.org/function.json" },
+        { "fileMatch": ["local.settings.json"], "url": "https://www.schemastore.org/local.settings.json" },
+        {
+            "fileMatch": ["firebase.json"],
+            "url": "https://raw.githubusercontent.com/firebase/firebase-tools/main/schema/firebase-config.json"
+        }
+    ],
+    // By name, because the TOML extension fails to read SchemaStore's list and says nothing.
+    "evenBetterToml.schema.associations": {
+        "/(\\.?mise(\\.[^/]+)?|mise/config)\\.toml$": "https://mise.jdx.dev/schema/mise.json",
+        "/pyproject\\.toml$": "https://www.schemastore.org/pyproject.json",
+        "/\\.?ruff\\.toml$": "https://www.schemastore.org/ruff.json",
+        "/ty\\.toml$": "https://www.schemastore.org/ty.json",
+        "/uv\\.toml$": "https://www.schemastore.org/uv.json",
+        "/Cargo\\.toml$": "https://www.schemastore.org/cargo.json",
+        "/wrangler\\.toml$": "https://www.unpkg.com/wrangler/config-schema.json",
+        "/fly\\.toml$": "https://www.schemastore.org/fly.json"
+    },
+    // Kubernetes files say nothing in their name, so only these folders are checked. The
+    // rest are what else such a folder holds: this list wins over a file's own schema.
+    "yaml.schemas": {
+        "kubernetes": [
+            "**/k8s/**/*.yaml",
+            "**/k8s/**/*.yml",
+            "**/kubernetes/**/*.yaml",
+            "**/kubernetes/**/*.yml",
+            "**/manifests/**/*.yaml",
+            "**/manifests/**/*.yml",
+            "!**/kustomization.yaml",
+            "!**/kustomization.yml",
+            "!**/Chart.yaml",
+            "!**/values*.yaml",
+            "!**/templates/**",
+            "!**/skaffold.yaml",
+            "!**/cloudbuild.yaml",
+            "!**/clouddeploy.yaml"
+        ]
+    },
 
     // -- TypeScript --
     "js/ts.updateImportsOnFileMove.enabled": "always",
@@ -163,6 +213,9 @@
     "java.gradle.buildServer.enabled": "off",
     "java.compile.nullAnalysis.mode": "automatic",
     "java.debug.settings.hotCodeReplace": "auto",
+    "java.editor.reloadChangedSources": "auto",
+    "java.showBuildStatusOnStart.enabled": "off",
+    "java.silentNotification": true,
     "emeraldwalk.runonsave": {
         "commands": [
             {
@@ -176,6 +229,16 @@
     },
 
     // -- Extensions, privacy and noise --
+    "extensions.ignoreRecommendations": true,
+    // The default, but VS Code asks in every project until it is written here.
+    "task.allowAutomaticTasks": "off",
+    "workbench.welcomePage.walkthroughs.openOnInstall": false,
+    "workbench.editor.empty.hint": "hidden",
+    "claudeCode.hideOnboarding": true,
+    "githubPullRequests.terminalLinksHandler": "github",
+    "swift.disableSwiftlyInstallPrompt": true,
+    "terraform.languageServer.ignoreSingleFileWarning": true,
+    "yaml.extension.recommendations": false,
     // Hours. A hijacked release is usually pulled long before this.
     "extensions.autoUpdateDelay": 72,
     // Claude Code is the assistant here; this hides Copilot's chat and inline suggestions.
@@ -183,6 +246,9 @@
     // Claude Code writes this itself where it is missing, and that would be a change here.
     "claudeCode.newLook": true,
     "telemetry.telemetryLevel": "off",
+    "telemetry.feedback.enabled": false,
+    "bicep.enableSurveys": false,
+    "dotnetAcquisitionExtension.enableTelemetry": false,
     "redhat.telemetry.enabled": false,
     "intellij.region": "europe",
     "intellij.dataSharing": "none",

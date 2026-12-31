@@ -5,7 +5,7 @@ Repo: [dotfiles](../../README.md) · The module contract:
 
 VS Code, set up the same on every Mac from this repo instead of Settings Sync.
 
-**Installs** VS Code, 42 extensions (about 2.8 GB), 2 fonts and 2 tools · **Links** 2 files · **By hand** turning
+**Installs** VS Code, 44 extensions (about 3 GB), 2 fonts and 2 tools · **Links** 2 files · **By hand** turning
 Settings Sync off · **Taste** all of it: theme, fonts and formatters
 
 ## What you get
@@ -25,7 +25,7 @@ Settings Sync off · **Taste** all of it: theme, fonts and formatters
 | Containers | Dockerfile and Compose |
 | APIs | GraphQL, Protocol Buffers |
 | Go | Go |
-| Terraform | HashiCorp Terraform |
+| Infrastructure | HashiCorp Terraform and HCL, Bicep |
 | Java | Red Hat Java with debugger, tests, Maven and Gradle; Spring Boot |
 | Kotlin | JetBrains' Kotlin server, [still an alpha](#kotlin) |
 | Python | Python with debugger, tests and environments; Ruff, ty, Jupyter |
@@ -80,7 +80,7 @@ chosen one. Elsewhere, use **Format Document** (`Shift+Option+F`).
 | Terraform | always | `terraform fmt` |
 | JavaScript, TypeScript, CSS | with a `biome.json` in the folder you opened | Biome |
 | Kotlin | with an `.editorconfig` | `ktlint` |
-| Astro, HTML, Java, JSON, Python, SCSS, shell, Swift, TOML, XML, YAML | no | the language's extension |
+| Astro, Bicep, HTML, Java, JSON, `just`, Markdown, Protocol Buffers, Python, SCSS, shell, Swift, TOML, XML, YAML | no | the language's extension |
 
 `golangci-lint` and `ktlint` come from [`dev-cli`](../dev-cli/README.md). To turn it on
 for one project, put this in its `.vscode/settings.json`:
@@ -88,6 +88,22 @@ for one project, put this in its `.vscode/settings.json`:
 ```json
 { "[python]": { "editor.formatOnSave": true } }
 ```
+
+### A project's own config
+
+It wins over these settings: `.editorconfig`, `biome.json`, `eslint.config.js`,
+`.prettierrc`, `ruff.toml`, `ty.toml`, `.golangci.yml`, `.shellcheckrc`,
+`.markdownlint.json`, `taplo.toml`, `buf.yaml`, `.swift-format`, `tsconfig.json`,
+`.graphqlrc` and `.vscode/settings.json`. Know this:
+
+- **Trailing spaces and the last newline** are only tidied on save where an
+  `.editorconfig` asks for it.
+- **Biome** follows `.editorconfig` only with `"useEditorconfig": true` in `biome.json`.
+- **`taplo.toml`** must be in the folder you opened.
+- **TypeScript** is the version VS Code comes with. Set `js/ts.tsdk.path` for the
+  project's own.
+- **Not read by anything here:** `.tflint.hcl`, `.hadolint.yaml`, `.yamllint`,
+  `.sqlfluff`, Checkstyle and Spotless. Run those in the terminal.
 
 ### ESLint and Prettier
 
@@ -105,8 +121,36 @@ for JavaScript, TypeScript and CSS, so a Prettier project names Prettier in its
 
 ### Kubernetes
 
-A `.yaml` file below a folder called `k8s`, `kubernetes` or `manifests` is checked as
-Kubernetes. For another folder, set `yaml.schemas` in the project.
+A `.yaml` or `.yml` file below a folder called `k8s`, `kubernetes` or `manifests` is
+checked as Kubernetes, custom resources such as Config Connector and Argo CD too. For
+another folder, set `yaml.schemas` in the project. Helm templates show errors that are not
+there, since `{{ }}` is not YAML; the Kubernetes extension below knows them.
+
+### Google Cloud and Azure
+
+Terraform completes and checks `google`, `google-beta`, `azurerm` and `azapi`, also before
+`terraform init`. Bicep needs no `az`. Files are checked by name: `cloudbuild.yaml`,
+`skaffold.yaml`, `cloud-run-v1.yaml`, `firebase.json`, `azure-pipelines.yml`, `host.json`,
+`function.json` and `local.settings.json`, and an ARM template by its `$schema`. For a YAML
+file with another name, put this on its first line:
+
+```yaml
+# yaml-language-server: $schema=https://...
+```
+
+### Questions VS Code asks
+
+The settings answer the ones they can. These have no setting, so answer them once:
+
+| Question | Answer |
+| --- | --- |
+| Pylance is disabled because the language server is "None" | **Don't show again**. "Switch to Default" turns ty off |
+| Kotlin: language server setup | accept the licence |
+| Sign in to GitHub | sign in, or it comes back |
+
+VS Code does not offer the extensions a project recommends. Search for `@recommended` in
+the Extensions view to see them. A new folder opens in Restricted Mode, where some
+extensions do nothing: click **Manage** in the banner to trust it.
 
 ### Python in one project
 
@@ -145,8 +189,8 @@ replaces both the Kotlin extension and Red Hat's Java.
 ### Extensions for one project
 
 These are useful in some projects and noise in the rest, so no list here has them.
-Name them in the project's `.vscode/extensions.json`, and VS Code offers them to
-whoever opens it:
+Name them in the project's `.vscode/extensions.json`, and they are listed under
+`@recommended` in the Extensions view:
 
 ```json
 { "recommendations": ["unifiedjs.vscode-mdx"] }
@@ -155,7 +199,8 @@ whoever opens it:
 | For | Id |
 | --- | --- |
 | MDX: colours, no completion when tried | `unifiedjs.vscode-mdx` |
-| Kubernetes clusters | `ms-kubernetes-tools.vscode-kubernetes-tools` |
+| Helm templates and Kubernetes clusters | `ms-kubernetes-tools.vscode-kubernetes-tools` |
+| Azure Pipelines templates | `ms-azure-devops.azure-pipelines` |
 | Vue, Svelte, Rust, Prisma | `vue.volar`, `svelte.svelte-vscode`, `rust-lang.rust-analyzer`, `prisma.prisma` |
 | SonarQube | `sonarsource.sonarlint-vscode` |
 
@@ -231,6 +276,9 @@ that row, and it would then read as off.
 - **`java.gradle.buildServer.enabled` is off** so that Java files see Kotlin classes. The
   price is a Gradle build each time you save a Kotlin file. In a large project where that
   is slow, set it to `on` in the project.
+- **`evenBetterToml.schema.associations`** names each TOML file, because the extension
+  cannot read SchemaStore's list (seen in December 2026). Any other TOML file is only checked
+  for syntax, unless its first line is `#:schema https://...`.
 - **`golangci-lint-v2` is a bare name**, not mise's shim like the two beside it. The Go
   extension takes the shim for an old build and compiles `golangci-lint` again at every
   start. So the problems shown when you save come from the global version, also in a
