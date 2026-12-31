@@ -116,12 +116,17 @@ clicking "Trust & Enable" in Xcode.
 ```json
 {
   "[swift]": {
-    "editor.defaultFormatter": "sweetpad.sweetpad",
+    "editor.defaultFormatter": "swiftlang.swift-vscode",
     "editor.formatOnSave": true
   },
-  "sweetpad.build.args": ["-skipPackagePluginValidation"]
+  "sweetpad.build.args": ["-skipPackagePluginValidation"],
+  "debug.internalConsoleOptions": "openOnSessionStart"
 }
 ```
+
+The last line shows the Debug Console, where the app's log is;
+[`vscode`](../vscode/README.md) keeps it closed. The formatter is not SweetPad's: that one
+rewrites the file on disk, and VS Code does not wait for it.
 
 **3. `.vscode/launch.json`**: F5 builds, starts and debugs the app.
 
@@ -286,8 +291,9 @@ reason is here.
 
 ### Why the editor settings are per project
 
-VS Code's `settings.json` is yours, comments included, and no tool here can add a
-key without rewriting it. In the project, a collaborator gets the settings too.
+Your own `settings.json` applies to every project, also those with no `.swift-format`,
+and format on save would restyle them. In the project, a collaborator gets the settings
+too.
 
 ### A project with its own DerivedData
 

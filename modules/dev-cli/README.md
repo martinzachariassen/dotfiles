@@ -6,7 +6,7 @@ Repo: [dotfiles](../../README.md) · The module contract:
 Command-line tools for development, plus the languages and build tools they
 need, at the same versions on every Mac.
 
-**Installs** 10 packages and 11 tools through mise · **Links** 4 files ·
+**Installs** 11 packages and 11 tools through mise · **Links** 4 files ·
 **By hand** sign in to GitHub and Google Cloud · **Taste** the languages are the
 owner's pick
 
@@ -26,6 +26,7 @@ From Homebrew:
 | `ktlint` | checks and formats Kotlin |
 | `just-lsp` | editor support for `justfile`s |
 | `mise` | installs the tools below |
+| `uv` | Python projects: packages, virtual environments and lock files |
 
 From [mise](https://mise.jdx.dev), which keeps each at a fixed version:
 
@@ -65,7 +66,7 @@ eval "$(zoxide init zsh)"
 | --- | --- | --- |
 | `home/.config/mise/config.toml` | `~/.config/mise/config.toml` | the tools mise installs, and pip's release age |
 | `home/.config/mise/mise.lock` | `~/.config/mise/mise.lock` | the exact version of each, with checksums |
-| `home/.config/uv/uv.toml` | `~/.config/uv/uv.toml` | uv's release age; uv itself is not installed |
+| `home/.config/uv/uv.toml` | `~/.config/uv/uv.toml` | uv's release age |
 | `home/.bunfig.toml` | `~/.bunfig.toml` | bun's release age, in seconds |
 | `data/npmrc` | lines added to `~/.npmrc` by `apply.sh` | npm's release age |
 | `data/signin.tsv` | not linked; read by `doctor.sh` | one row per tool that needs a sign-in |

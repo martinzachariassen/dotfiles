@@ -107,10 +107,17 @@
         "editor.formatOnSave": true
     },
     "[python]": { "editor.defaultFormatter": "charliermarsh.ruff" },
+    // Not SweetPad's: it rewrites the file on disk, and VS Code does not wait for it.
+    "[swift]": { "editor.defaultFormatter": "swiftlang.swift-vscode" },
 
     // -- TypeScript --
     "js/ts.updateImportsOnFileMove.enabled": "always",
     "js/ts.preferences.preferTypeOnlyAutoImports": true,
+
+    // -- Python --
+    // ty is the language server. Pylance only comes along with the Python extension.
+    "python.languageServer": "None",
+    "python.useEnvironmentsExtension": true,
 
     // -- Go --
     "[go]": {
@@ -123,13 +130,14 @@
     // Shims, because the PATH VS Code starts with is fixed and each repo pins its own version.
     "go.alternateTools": {
         "go": "~/.local/share/mise/shims/go",
-        "customFormatter": "~/.local/share/mise/shims/golangci-lint"
+        "customFormatter": "~/.local/share/mise/shims/golangci-lint",
+        // By name, not the shim: the extension takes a shim for outdated, and would
+        // compile golangci-lint again at every start.
+        "golangci-lint-v2": "golangci-lint"
     },
-    // No go.lintTool: the extension takes a mise shim for outdated, and would compile
-    // golangci-lint again at every start.
+    "go.lintTool": "golangci-lint-v2",
     // No formatting.gofumpt here: the extension warns about double formatting.
     "gopls": {
-        "ui.semanticTokens": true,
         "ui.completion.usePlaceholders": true
     },
     // mise puts GOBIN inside the Go version, so gopls and dlv would go with the next upgrade.
@@ -140,6 +148,8 @@
 
     // -- Java and Kotlin --
     "java.configuration.updateBuildConfiguration": "automatic",
+    "java.compile.nullAnalysis.mode": "automatic",
+    "java.debug.settings.hotCodeReplace": "auto",
     "emeraldwalk.runonsave": {
         "commands": [
             {
