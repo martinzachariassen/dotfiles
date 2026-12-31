@@ -148,7 +148,7 @@ after fixing the cause, re-running the same command is safe.
 ```
 ✗ Another dot run is still working on this Mac -- nothing was changed
     next         let it finish, or press Ctrl-C in its window
-    find it      pgrep -fl 'bin/dot|brew'
+    find it      pgrep -fl 'bin/dot|uninstall.sh|brew'
 ```
 
 Two runs at once would fight over Homebrew's download locks. The lock goes
@@ -1091,11 +1091,12 @@ From `dot remove` and `uninstall.sh`:
 ▲ left alone   ~/.docker/cli-plugins/<plugin> -- no Homebrew left to prove it is ours
 ▲ colima would not stop; try: colima stop
 ▲ the colima VM is still on disk, with its images and volumes
-  Delete it yourself with: colima delete
+  Delete it yourself with: colima delete --data
+  or, once colima is gone: rm -rf ~/.colima
 ```
 
-The VM holds your images and volumes, so it is never deleted for you; run
-`colima delete` when you mean it. With no Homebrew left, nothing can prove a
+The VM holds your images and volumes, so only `uninstall.sh --purge` deletes it
+for you. With no Homebrew left, nothing can prove a
 plugin link is the module's, so it stays; `rm` it if it is. See
 [removing it](../modules/containers/README.md#removing-it).
 
@@ -1166,7 +1167,7 @@ From `dot remove` and `uninstall.sh`:
 ```
 
 Other projects use the same runtimes, so nothing is deleted. `mise implode`
-removes them all. See
+removes them all, and so does `uninstall.sh --purge`. See
 [removing it](../modules/dev-cli/README.md#removing-it).
 
 ```
@@ -1731,12 +1732,40 @@ the script prints itself; the module lines are under each module above.
 
 ```
 ✗ unknown option '<word>'
-    next         bash uninstall.sh [--dry-run]
+    next         bash uninstall.sh [--dry-run] [--purge]
 ✗ This is macOS only.
 ✗ Do not run this as root.
 ```
 
-Run it as your own user, with `--dry-run` or nothing.
+Run it as your own user, with those options or none.
+
+```
+✗ This runs in <cask>, which it would remove; nothing was changed
+    next         open Terminal, then: cd <checkout> && bash uninstall.sh
+✗ This Mac was set up from another checkout; nothing was changed
+    next         cd <other checkout> && bash uninstall.sh
+✗ The links on this Mac still say <old path>; nothing was changed
+    next         cd <checkout> && bin/dot apply && bash uninstall.sh
+✗ brew would not say where it is installed; nothing was changed
+    try          brew --prefix
+```
+
+A dry run says the same as a warning and goes on:
+
+```
+▲ terminal     this runs in <cask>, which would be removed -- do the real run from Terminal
+▲ terminal     could not tell which app this is running in -- use Terminal, which stays
+▲ checkout     this Mac was set up from <other checkout> -- the real run must start there
+▲ checkout     the links on this Mac still say <old path> -- run bin/dot apply before the real run
+```
+
+The old path is a checkout you moved, or a link to this one. `dot apply` makes
+the links name this path, and only then can they be recognised and removed.
+
+See [before you run it](uninstall.md#before-you-run-it). "Could not tell" is
+what `tmux` gives; the real run goes on, so check the window yourself.
+`Another dot run is still working` is the same lock
+`dot apply` takes.
 
 ```
 ✗ Refusing to run unattended
@@ -1753,6 +1782,7 @@ output is above. The third means you typed something other than `remove`.
 ▲ left alone   points at a different checkout: ~/.local/bin/dot
 ▲ kept         ~/.local/state/dotfiles/backups
 ▲ left alone   ~/.local/state/dotfiles holds files this repo did not create
+▲ left alone   ~/.local/state/dotfiles -- a link somewhere else, not this repo's doing
 ```
 
 The shim belongs to another checkout, so this one leaves it. The backups are
@@ -1761,9 +1791,31 @@ your own files and are never deleted; see
 Delete them, or the other files in the state folder, once you have looked.
 
 ```
+▲ left alone   ~/.colima -- colima is not installed to delete it with
+✗ colima       could not delete the VM, with every image and volume -- try: colima delete --data --force
+✗ <n> problems above -- stopping before the links, so the next run can finish
+✗ <n> problems above -- the real run will not start until that is fixed
+```
+
+The first two are from `--purge`, and `mise` gives the same two. Without the
+tool, delete the folder yourself. The third follows any failure up to that
+point, a module's included. The last is the dry run's: it lists everything all
+the same. Fix what the lines above name and run the same command again.
+
+```
+▲ data         brew could not list it -- expect settings, sign-ins and documents the apps keep to go
+▲ data         <cask> -- could not be listed
+```
+
+`--purge` could not ask Homebrew what it would take. It still takes it, so stop
+here unless you have a copy of what matters.
+
+```
 ✗ homebrew     looks installed but could not be loaded -- refusing to guess what it owns
 ✗ casks        could not remove <cask> -- remove it by hand, then re-run
 ✗ casks        brew could not list them -- nothing was removed
+✗ casks        brew reported an error, and could not say what is left
+▲ casks        brew reported an error, but no cask is left
 ✗ <n> problems above -- stopping before Homebrew and the repo
 ```
 
@@ -1771,26 +1823,35 @@ Any failure stops the run before Homebrew and the checkout are removed, so
 nothing is stranded; see
 [casks go first](uninstall.md#casks-go-first-while-homebrew-still-works).
 Fix what the lines above it name, for example with
-`brew uninstall --cask --zap <cask>`, then run `bash uninstall.sh` again.
+`brew uninstall --cask <cask>`, then run `bash uninstall.sh` again. If macOS
+refused, allow the terminal under *Privacy & Security > App Management*.
 
 ```
-▲ <n> of those are named by no Brewfile here -- they go too
-▲ 1 of those is named by no Brewfile here -- it goes too
+▲ <n> formulas are named by no Brewfile here -- they go too
+▲ 1 cask is named by no Brewfile here -- it goes too
+▲ packages     could not check for ones you installed yourself -- they go too
 ```
 
-Homebrew's uninstaller removes every formula, including the ones you installed
-by hand. Note what you want to keep before the real run.
+Everything Homebrew installed goes, including what you installed by hand. Note what you want to keep before the real run.
 
 ```
 ▲ uncommitted  <n> files changed in the checkout -- they go with it
-▲ unpushed     <n> commits on no remote -- they go with it
+▲ uncommitted  <n> files changed in <folder> -- they go with it
+▲ ignored      by git, so on no remote -- they go with it
+▲ unpushed     <n> commits on no remote, on any branch -- they go with it
+▲ stashed      <n> changes set aside with git stash -- they go with it
+▲ worktrees    <n> other folders using this checkout's git history -- git stops working there
 ▲ uncommitted  could not be checked -- git status failed
+▲ uncommitted  could not be checked in <folder> -- git status failed
 ▲ unpushed     could not be checked -- git rev-list failed
+▲ stashed      could not be checked -- git stash failed
+▲ worktrees    could not be checked -- git worktree failed
+▲ unsaved work could not be checked -- git would not read the checkout
 ```
 
 The checkout goes last, with `rm -rf`, and these are the parts of it that
 exist nowhere else. Commit and push them, or copy them out, before you type
-`remove`. The last two mean git could not answer, so nothing is known.
+`remove`. `could not be checked` means git gave no answer, so nothing is known.
 
 ```
 ✗ Could not download Homebrew's uninstaller; nothing was changed.
@@ -1808,6 +1869,16 @@ Something appeared in the state folder between the check and the removal.
 Look at what is there; the run stops before Homebrew and the repo.
 
 ```
+No administrator access, so Homebrew and <checkout> were kept.
+Could not remove all of <checkout>; delete what is left of it yourself.
+Interrupted; <checkout> is still there. What Homebrew removed stays removed.
+Interrupted; delete what is left of <checkout> yourself.
+```
+
+From the last step, after the apps are gone. The first means `sudo` said no: run
+the command again with an administrator's password.
+
+```
 Homebrew's uninstaller failed, so <checkout> was kept.
   Read its output above, then remove the checkout yourself.
 ```
@@ -1818,6 +1889,7 @@ script is still there to read.
 
 ```
 uninstall.sh needs bash 5 or newer; this is <version>.
+  If an earlier run already removed Homebrew, only this folder is left to delete.
 ```
 
 Like `dot`, it re-runs itself under `/opt/homebrew/bin/bash`, and prints this

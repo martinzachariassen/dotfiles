@@ -165,6 +165,9 @@ It deletes nothing. There is nothing safe to delete, and that is the point.
 |---|---|
 | `~/.local/share/mise` — language runtimes | `mise implode` |
 
+[`uninstall.sh --purge`](../../docs/uninstall.md#what---purge-adds) is the one
+that does delete them, because you asked it to.
+
 The lines it added to `~/.npmrc` go, when they still hold exactly what was
 written; the rest of the file stays.
 

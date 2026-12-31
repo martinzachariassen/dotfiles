@@ -18,7 +18,8 @@ esac
 exit 0
 STUB
   printf '#!/bin/sh\nexit 7\n' >"$tmp/curl"
-  chmod +x "$tmp/CommandLineTools/usr/bin/git" "$tmp/xcode-select" "$tmp/brew/brew" "$tmp/curl"
+  printf '#!/bin/sh\necho "1 sshd"\n' >"$tmp/ps"
+  chmod +x "$tmp/CommandLineTools/usr/bin/git" "$tmp/xcode-select" "$tmp/brew/brew" "$tmp/curl" "$tmp/ps"
   mv "$tmp" "$dir" 2>/dev/null || rm -rf "$tmp"
 }
 
@@ -32,6 +33,8 @@ setup_sandbox() {
   mkdir "$HOME"
   # Claude Code points git at its own key this way, and a test must not inherit it.
   unset GIT_CONFIG_COUNT
+  # Nor find the real VM or runtimes through one of these.
+  unset MISE_DATA_DIR XDG_DATA_HOME COLIMA_HOME
 
   export XDG_CONFIG_HOME="$HOME/.config"
   export XDG_STATE_HOME="$HOME/.local/state"
@@ -43,6 +46,7 @@ setup_sandbox() {
   export DOT_CLAUDE_BIN="$DOT_TMP/no-claude"
   export DOT_BREW_BIN="$stubs/brew/brew"
   export DOT_CURL_BIN="$stubs/curl"
+  export DOT_PS_BIN="$stubs/ps"
   export DOT_XCRUN_BIN=/usr/bin/true
 
   local kept=("$stubs/brew") dir dirs

@@ -147,12 +147,13 @@ template link makes exist regardless.
 ## Removing it
 
 `dot remove containers` (and `uninstall.sh`) unlinks the two plugins, stops the
-VM if it is running — and **never deletes it**. The template link is taken back
+VM if it is running — and **never deletes it**, unless you ask with
+[`uninstall.sh --purge`](../../docs/uninstall.md#what---purge-adds). The template link is taken back
 by the orphan sweep, like any linked file. The VM holds your images and volumes, so it says
 what is left instead:
 
 ```sh
-colima delete    # yours to run, when you mean it
+colima delete --data    # yours to run; without --data the images and volumes stay
 ```
 
 `remove.sh` needs proof first: the template link, still in place when it
