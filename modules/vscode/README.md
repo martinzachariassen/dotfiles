@@ -5,7 +5,7 @@ Repo: [dotfiles](../../README.md) · The module contract:
 
 VS Code, set up the same on every Mac from this repo instead of Settings Sync.
 
-**Installs** VS Code, 30 extensions (about 2.5 GB), 2 fonts and 2 tools · **Links** 2 files · **By hand** turning
+**Installs** VS Code, 42 extensions (about 2.8 GB), 2 fonts and 2 tools · **Links** 2 files · **By hand** turning
 Settings Sync off · **Taste** all of it: theme, fonts and formatters
 
 ## What you get
@@ -19,14 +19,16 @@ Settings Sync off · **Taste** all of it: theme, fonts and formatters
 
 | For | Extensions |
 | --- | --- |
-| Every project | Claude Code, Catppuccin theme and icons, EditorConfig, Error Lens, GitHub pull requests, YAML, TOML |
+| Every project | Claude Code, Catppuccin theme and icons, EditorConfig, Error Lens, GitHub pull requests and Actions, YAML, TOML, XML, Markdown rules |
 | Shell and `just` | Bash IDE, ShellCheck, Bats, Just |
-| Web | Biome, Astro |
+| Web | Biome, ESLint, Prettier, Tailwind, Astro, Vitest, Playwright |
+| Containers | Dockerfile and Compose |
+| APIs | GraphQL, Protocol Buffers |
 | Go | Go |
 | Terraform | HashiCorp Terraform |
 | Java | Red Hat Java with debugger, tests, Maven and Gradle; Spring Boot |
 | Kotlin | JetBrains' Kotlin server, [still an alpha](#kotlin) |
-| Python | Python with debugger, tests and environments; Ruff, ty |
+| Python | Python with debugger, tests and environments; Ruff, ty, Jupyter |
 | Databases | PostgreSQL |
 | Formatting on save with a command | Run on Save, for Kotlin |
 
@@ -78,7 +80,7 @@ chosen one. Elsewhere, use **Format Document** (`Shift+Option+F`).
 | Terraform | always | `terraform fmt` |
 | JavaScript, TypeScript, CSS | with a `biome.json` in the folder you opened | Biome |
 | Kotlin | with an `.editorconfig` | `ktlint` |
-| Astro, Java, JSON, Python, shell, Swift, TOML, YAML | no | the language's extension |
+| Astro, HTML, Java, JSON, Python, SCSS, shell, Swift, TOML, XML, YAML | no | the language's extension |
 
 `golangci-lint` and `ktlint` come from [`dev-cli`](../dev-cli/README.md). To turn it on
 for one project, put this in its `.vscode/settings.json`:
@@ -86,6 +88,25 @@ for one project, put this in its `.vscode/settings.json`:
 ```json
 { "[python]": { "editor.formatOnSave": true } }
 ```
+
+### ESLint and Prettier
+
+Both stay quiet in a project without a config of their own. Biome is still the formatter
+for JavaScript, TypeScript and CSS, so a Prettier project names Prettier in its
+`.vscode/settings.json`:
+
+```json
+{
+  "[javascript][javascriptreact][typescript][typescriptreact][css]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
+}
+```
+
+### Kubernetes
+
+A `.yaml` file below a folder called `k8s`, `kubernetes` or `manifests` is checked as
+Kubernetes. For another folder, set `yaml.schemas` in the project.
 
 ### Python in one project
 
@@ -128,18 +149,14 @@ Name them in the project's `.vscode/extensions.json`, and VS Code offers them to
 whoever opens it:
 
 ```json
-{ "recommendations": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode"] }
+{ "recommendations": ["unifiedjs.vscode-mdx"] }
 ```
 
 | For | Id |
 | --- | --- |
-| ESLint and Prettier, where Biome is not used | `dbaeumer.vscode-eslint`, `esbenp.prettier-vscode` |
-| Tailwind | `bradlc.vscode-tailwindcss` |
-| Tests | `ms-playwright.playwright`, `vitest.explorer` |
-| Notebooks | `ms-toolsai.jupyter` |
-| Markdown rules | `davidanson.vscode-markdownlint` |
-| GitHub Actions | `github.vscode-github-actions` |
-| Containers and Kubernetes | `ms-azuretools.vscode-containers`, `ms-kubernetes-tools.vscode-kubernetes-tools` |
+| MDX: colours, no completion when tried | `unifiedjs.vscode-mdx` |
+| Kubernetes clusters | `ms-kubernetes-tools.vscode-kubernetes-tools` |
+| Vue, Svelte, Rust, Prisma | `vue.volar`, `svelte.svelte-vscode`, `rust-lang.rust-analyzer`, `prisma.prisma` |
 | SonarQube | `sonarsource.sonarlint-vscode` |
 
 One you install this way shows up as `unlisted` in `dot doctor`. That is information,

@@ -13,7 +13,7 @@ All notable changes to this repo. The format follows
   `settings.json` of your own is moved to the backups. `dot doctor` warns while
   Settings Sync is on; `sync_check = false` turns that off. Run `dot add vscode` to
   get it.
-- `vscode`: 30 extensions, installed by `dot apply`. `dot doctor` fails on a missing one
+- `vscode`: 42 extensions, installed by `dot apply`. `dot doctor` fails on a missing one
   and names those no module lists.
 - `dev-cli`: `uv`, for Python projects.
 - `vscode`: eight shortcuts for the terminal, tests and Claude Code.
@@ -29,7 +29,8 @@ All notable changes to this repo. The format follows
 
 ### Fixed
 
-- `ios`: the tests in the README's sample project build.
+- `ios`: the README's sample project builds with its tests, and its Watch app can be
+  debugged.
 
 ## [2.0.0] - 2026-12-31
 

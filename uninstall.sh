@@ -185,6 +185,8 @@ leftovers=(
   .sts4
   'Library/Application Support/JetBrains/IntelliJServer'
   Library/Caches/JetBrains/IntelliJServer
+  .ipython
+  'Library/Application Support/vitest'
   .copilot
   .homebrew
   'Library/Group Containers/group.2BUA8C4S2C.com.1password'

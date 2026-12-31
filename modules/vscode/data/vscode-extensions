@@ -6,6 +6,10 @@ editorconfig.editorconfig
 usernamehw.errorlens
 github.vscode-pull-request-github
 redhat.vscode-yaml
+redhat.vscode-xml
+davidanson.vscode-markdownlint
+github.vscode-github-actions
+ms-azuretools.vscode-containers
 tamasfe.even-better-toml
 mads-hartmann.bash-ide-vscode
 timonwong.shellcheck
@@ -15,6 +19,11 @@ nefrob.vscode-just-syntax
 # Web
 biomejs.biome
 astro-build.astro-vscode
+dbaeumer.vscode-eslint
+esbenp.prettier-vscode
+bradlc.vscode-tailwindcss
+vitest.explorer
+ms-playwright.playwright
 
 # Go; runonsave also formats Kotlin
 golang.go
@@ -38,6 +47,11 @@ astral-sh.ty
 ms-python.python
 ms-python.debugpy
 ms-python.vscode-python-envs
+ms-toolsai.jupyter
+
+# APIs
+graphql.vscode-graphql
+bufbuild.vscode-buf
 
 # Postgres
 ms-ossdata.vscode-pgsql
