@@ -196,6 +196,17 @@ that the display sleeps and locks, and that the app must be running. Holding a
 closed lid awake (`pmset disablesleep`) was left out: it needs `sudo`, it is
 always on, and a Mac awake in a bag gets hot.
 
+## Why is Remote Control in the Claude app a step by hand?
+
+*(2026-12-31)* No supported setting turns it on. The app keeps the answer in its
+own state file, under an account that has to be signed in first, and asks before
+it lets a phone run commands on the Mac. Writing that file would skip the
+question. Of the other switches, trusted devices belongs to the account, the app
+registers its own start at login, and its appearance sits in a file that also
+holds sign-in tokens. `claude remote-control` from a LaunchAgent was left out: one
+more process to look after, to save a few clicks. So `dot` opens the app, names
+the switches and checks the answer.
+
 ## Why does the wizard ask for a GitHub username?
 
 *(2026-12-15)* The repo is public, so any identity it carries is the identity a

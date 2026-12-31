@@ -9,6 +9,8 @@ All notable changes to this repo. The format follows
 
 ### Added
 
+- `apps`: `dot apply` offers to set up the Claude app, and `dot doctor` warns
+  until Remote Control is turned on, or off, in the app.
 - `apps`: the Claude app keeps the Mac awake while it runs, stays in the menu
   bar, archives idle sessions after a week and shows banners. Quit Claude before
   `dot apply`, or nothing is written.

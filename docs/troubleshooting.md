@@ -883,6 +883,16 @@ From `dot doctor`:
 A setting changed in the app shows here too. To keep it, change
 `modules/apps/data/claude-desktop.json`.
 
+```
+▲ Claude       Remote Control was never set up -- the app cannot be reached from your phone
+▲ Claude       could not tell whether Remote Control is on -- its state file was not understood
+```
+
+The first is yours to do in the app; `dot apply` opens it and names the switches,
+but turns none of them on. Follow the steps it prints, or [a new Mac](new-mac.md),
+or turn Remote Control off in the app to silence the line. The second means an update changed
+`remote-control-state.json`, and `modules/apps/doctor.sh` has to follow.
+
 From `dot remove apps` and `uninstall.sh`:
 
 ```

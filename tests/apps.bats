@@ -12,6 +12,7 @@ setup() {
   APPS="$DOT_TMP/Applications"
   mkdir -p "$APPS" "$HOME/Library/Preferences"
   DESKTOP="$HOME/Library/Application Support/Claude/claude_desktop_config.json"
+  REMOTE="${DESKTOP%/*}/remote-control-state.json"
   WANT="$DOT_ROOT/modules/apps/data/claude-desktop.json"
 }
 
@@ -199,6 +200,12 @@ with_claude() {
   installed Claude
   mkdir -p "${DESKTOP%/*}"
   printf '%s\n' "$1" >"$DESKTOP"
+  remote_control on
+}
+
+remote_control() {
+  mkdir -p "${REMOTE%/*}"
+  printf '{"version":1,"telemetrySalt":"s3cret","identities":{"org/me":{"serve":"%s"}}}\n' "$1" >"$REMOTE"
 }
 
 pgrep_exits() {
@@ -335,4 +342,53 @@ THEIRS='{"mcpServers":{"x":{"env":{"TOKEN":"s3cret"}}},"preferences":{"mine":fal
   [ "$status" -eq 0 ]
   [ -z "$output" ]
   [ "$(cat "$DESKTOP")" = "$(cat "$WANT")" ]
+}
+
+@test "Remote Control: never set up is a warning and a step, whatever shape never takes" {
+  local state
+  export DOT_UI_RECORDS=1
+  with_claude "$(cat "$WANT")"
+  for state in none '{"version":1,"identities":{}}' '{"identities":{"a":{"serve":"unprompted"}}}'; do
+    rm -f "$REMOTE"
+    if [[ $state != none ]]; then printf '%s\n' "$state" >"$REMOTE"; fi
+    doctor
+    [ "$status" -eq "$DOT_STATUS_WARN" ]
+    [[ $output == *'by hand, once per Mac'* ]]
+    [ "$(todos | grep -c 'wait|Claude app|')" -eq "$(todos | wc -l)" ]
+    # Only the first opens the app; every switch is named in a step of its own.
+    [ "$(todos | grep -n 'open -a Claude' | cut -d: -f1)" = 1 ]
+    [[ $(todos) == *'pin ~/Developer'*'no folder'*'start at login'*'trusted devices'* ]]
+  done
+}
+
+@test "Remote Control: on is green, and off is the user's choice" {
+  local serve
+  export DOT_UI_RECORDS=1
+  with_claude "$(cat "$WANT")"
+  for serve in on off; do
+    remote_control "$serve"
+    doctor
+    [ "$status" -eq 0 ]
+    [ -z "$(todos)" ]
+    [[ $output == *"Remote Control is $serve"* ]]
+    [[ $output != *s3cret* ]]
+  done
+}
+
+@test "Remote Control: a state file nobody understands is not called green" {
+  local bad
+  with_claude "$(cat "$WANT")"
+  for bad in '' '{' '[]' '{"identities":{"a":{"serve":"renamed"}}}'; do
+    printf '%s\n' "$bad" >"$REMOTE"
+    doctor
+    [ "$status" -eq "$DOT_STATUS_WARN" ]
+    [[ $output == *'could not tell whether Remote Control is on'* ]]
+  done
+}
+
+@test "Remote Control: nothing is said without the app" {
+  remote_control unprompted
+  doctor
+  [ "$status" -eq 0 ]
+  [[ $output != *'Remote Control'* ]]
 }

@@ -72,7 +72,8 @@ the open when VS Code is absent.
 | restarted | not until you unlock the disk and log in |
 
 Starting with the Mac and Remote Control are switches in the app, not keys in
-this file: see [a new Mac](../../docs/new-mac.md). Behind a locked screen
+this file: see [a new Mac](../../docs/new-mac.md). `dot apply` lists them under
+*Finish setting up* until Remote Control is on. Behind a locked screen
 1Password cannot approve anything; see
 [a locked screen](../claude-code/README.md#a-locked-screen).
 
@@ -111,6 +112,14 @@ the command, and the rest of the run carries on.
 - **Every app in `data/launch.tsv` that is installed has been opened once.**
 - **The Claude app's settings match `data/claude-desktop.json`**, when the app is
   installed.
+- **Remote Control was turned on, or off, in the Claude app.** The answer is
+  `serve` in `remote-control-state.json`, next to the settings file. On is green,
+  and off is your choice and no warning. Never set up is a warning, and steps
+  that also name the other switches: starting at login, appearance and
+  trusted devices. Those are not checked themselves, so take every step at once:
+  they all go once Remote Control is answered. Why they are yours to click:
+  [design](../../docs/design.md#why-is-remote-control-in-the-claude-app-a-step-by-hand). Like the setting names,
+  `serve` was read out of version 20.10192.1.
 
 ### The one check
 
