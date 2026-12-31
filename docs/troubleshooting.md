@@ -588,14 +588,6 @@ A module's `apply.sh` runs only once its Brewfile is satisfied, so this
 follows the failure above and is fixed with it.
 
 ```
-  no output for 45s -- still running
-```
-
-Not a hang: brew is downloading or building and says nothing until it is
-done. It comes every 15 seconds of silence when there is no live progress
-line (`DOT_PROGRESS=0`, or no terminal).
-
-```
   unmanaged      could not be listed -- brew did not answer
 ```
 

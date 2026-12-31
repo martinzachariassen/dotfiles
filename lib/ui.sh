@@ -69,10 +69,6 @@ __UI_COLS=$((10#$__UI_COLS))
 ((__UI_COLS >= 40)) || __UI_COLS=40
 ((__UI_COLS <= 100)) || __UI_COLS=100
 
-# `read -t 0` returns at once without reading, so 0 would spin forever.
-__UI_BEAT=${DOT_UI_HEARTBEAT:-15}
-[[ $__UI_BEAT =~ ^[1-9][0-9]{0,3}$ ]] || __UI_BEAT=15
-
 __UI_LABEL_W=12
 __UI_GROUP_W=14
 
@@ -114,6 +110,7 @@ __ui_line() {
   if [[ $sev == info && -n $__UI_TALLY ]]; then
     printf '%s\t%s\n' "$label" "${*%% *}" >>"$__UI_TALLY"
   fi
+  ui_unwatch
   __ui_render "$sev" "$label" "$*"
 }
 
@@ -274,88 +271,245 @@ ui_megabytes() {
 }
 
 __ui_quoted() {
-  printf '%s      %s%s%s\n' "$DOT_UI_INDENT" "$__C_DIM" "$1" "$__C_RESET"
+  local text
+  printf -v text '%s      %s%s%s' "$DOT_UI_INDENT" "$__C_DIM" "$1" "$__C_RESET"
+  if [[ -z ${DOT_UI_RECORDS:-} && -n $__UI_WATCH ]]; then
+    printf '%s\n' "$text" >&"$__UI_WATCH"
+  else
+    printf '%s\n' "$text"
+  fi
 }
 
+# Shows another program's lines, less those PARSER takes: a function that is
+# given each one, says what it knows with ui_at, and returns 0 to keep it quiet.
 ui_quote() {
-  local line='' chunk status idle=0 beat=$__UI_BEAT
-  while true; do
-    chunk=''
-    # `read -t` sits in an `if` so set -e survives a timeout; `chunk` accumulates
-    # because a timeout can split a line.
-    if IFS= read -r -t "$beat" chunk; then status=0; else status=$?; fi
-    line+=$chunk
-    if ((status > 128)); then
-      idle=$((idle + beat))
-      dim "no output for $(ui_elapsed "$idle") -- still running"
-      continue
-    fi
-    idle=0
-    if ((status == 0)) || [[ -n $line ]]; then
-      __ui_quoted "$line"
-    fi
-    line=''
-    ((status == 0)) || break
+  local parser=${1:-} line
+  # -u: tr holds back what it writes to a pipe, for minutes at a download's pace.
+  tr -u '\r' '\n' | while IFS= read -r line || [[ -n $line ]]; do
+    if [[ -n $parser ]] && "$parser" "$line"; then continue; fi
+    __ui_quoted "$line"
   done
 }
 
-ui_frame() {
-  ((__UI_LIVE)) || return 0
-  printf '%s%s\n' "$__UI_FRAME" "$1"
+# The one progress line. Whatever runs says what it is doing, and how far it is
+# when it knows; whoever owns the terminal draws it, and keeps it moving.
+__UI_WATCH=''
+__UI_WATCH_PID=''
+
+__ui_send() {
+  local record
+  printf -v record "%s$__UI_FS" "$@"
+  record=$__UI_RS${record%"$__UI_FS"}
+  if [[ -n ${DOT_UI_RECORDS:-} ]]; then
+    printf '%s\n' "$record"
+  elif [[ -n $__UI_WATCH ]]; then
+    printf '%s\n' "$record" >&"$__UI_WATCH"
+  fi
 }
 
-ui_progress() {
-  local name=$1 got=$2 total=$3 rate=$4 us=$5 tick=$6
-  local spin head body tail='' bar fill w full half secs clock size speed='' room
+# ui_busy VERB WHAT: starts the line over. Any ok, info, warn or fail ends it.
+ui_busy() { __ui_send busy "$1" "${2:-}"; }
 
-  spin=${__G_SPIN:tick%${#__G_SPIN}:1}
-  printf -v head '%s      %s%s%s %-*s ' "$DOT_UI_INDENT" "$__C_BLUE" "$spin" "$__C_RESET" \
-    "$__UI_LABEL_W" "$(__ui_fit "$name" "$__UI_LABEL_W")"
-  # A frame that wraps leaves a row the next one cannot reach to overwrite.
-  room=$((__UI_COLS - ${#DOT_UI_INDENT} - 21 - 1))
-  secs=$((us / 1000000))
-  printf -v clock '%d:%02d' $((secs / 60)) $((secs % 60))
+# ui_at GOT TOTAL UNIT [WHAT]: bytes, count or percent; a TOTAL of 0 is unknown.
+ui_at() { __ui_send at "$1" "$2" "$3" "${4:-}"; }
 
-  if ((total > 0 && got > 0)); then
-    ((got <= total)) || got=$total
-    tail="  $(printf '%3d' $((got * 100 / total)))%"
-    size="  $((got / 1000000))/$(ui_megabytes "$total")"
-    if ((rate > 0 && __UI_COLS >= 72)); then
-      secs=$(((total - got) / rate))
-      speed="  $(ui_megabytes "$rate")/s"
-      ((secs < 1)) || speed+="  ~$(ui_elapsed "$secs")"
-    fi
-    if ((room - ${#tail} - ${#size} >= 6)); then tail+=$size; fi
-    if ((room - ${#tail} - ${#speed} >= 6)); then tail+=$speed; fi
-    w=$((room - ${#tail}))
-    ((w <= 24)) || w=24
-    ((w >= 6)) || w=6
-    full=$((got * w / total))
-    half=$(((got * w * 2 / total) % 2))
-    ((full < w)) || half=0
-    printf -v fill '%*s' "$full" ''
-    bar="$__C_GREEN${fill// /$__G_BAR}"
-    ((half)) && bar+=$__G_BAR_HALF
-    printf -v fill '%*s' $((w - full - half)) ''
-    bar+="$__C_RESET$__C_DIM${fill// /$__G_BAR_EMPTY}$__C_RESET"
-    body="$bar$tail"
-  elif ((got > 0)); then
-    size=$(ui_megabytes "$got")
-    if ((rate > 0)); then speed=" $__G_DOT $(ui_megabytes "$rate")/s"; fi
-    for body in "downloading  $size$speed $__G_DOT $clock" "downloading  $size $__G_DOT $clock" \
-      "$size $__G_DOT $clock" "$size"; do
-      fill=${body//"$__G_DOT"/.}
-      ((${#fill} > room)) || break
-    done
-    if [[ $body == 'downloading  '* ]]; then
-      body="downloading  $__C_DIM${body#downloading  }$__C_RESET"
-    else
-      body=$__C_DIM$body$__C_RESET
-    fi
-  else
-    body="installing  $__C_DIM$clock$__C_RESET"
+# Draws nothing until the next ui_busy: for a prompt that is about to come.
+ui_pause() { __ui_send pause; }
+
+# The same line outside a group, until ui_unwatch. What the caller prints itself
+# must wait for that; __ui_line and die see to it.
+ui_watch() {
+  ((__UI_LIVE)) || return 0
+  if [[ -z ${DOT_UI_RECORDS:-} && -z $__UI_WATCH ]]; then
+    exec {__UI_WATCH}> >(__ui_watching)
+    __UI_WATCH_PID=$!
   fi
-  ui_frame "$head$body"
+  ui_busy "$1" "${2:-}"
+}
+
+ui_unwatch() {
+  local pid=$__UI_WATCH_PID
+  if [[ -z $__UI_WATCH || $BASHPID != "$$" ]]; then return 0; fi
+  # Said, not only closed: a child may still hold the pipe.
+  __ui_send stop
+  exec {__UI_WATCH}>&-
+  __UI_WATCH='' __UI_WATCH_PID=''
+  wait "$pid" 2>/dev/null || true
+}
+
+__ui_watching() {
+  local line held=0 name='' outside=1
+  __ui_live_reset
+  while __ui_next; do
+    if [[ $line == "${__UI_RS}stop"* ]]; then break; fi
+    if [[ $line == "$__UI_RS"* ]]; then
+      __ui_live_record "${line#"$__UI_RS"}" || true
+    else
+      __ui_unframe
+      printf '%s\n' "$line"
+    fi
+  done
+  __ui_unframe
+}
+
+__ui_live_reset() {
+  __L_VERB='' __L_WHAT='' __L_PAUSED=0 __L_FRAMED=0 __L_TICK=0
+  __ui_live_begin
+  __L_DRAWN=$__L_BEGAN
+}
+
+__ui_live_begin() {
+  __L_GOT=0 __L_TOTAL=0 __L_UNIT='' __L_RATE=0 __L_FIRST=0 __L_FIRST_AT=0
+  __L_BEGAN=${EPOCHREALTIME//[!0-9]/}
+}
+
+# 0 when the record was about the progress line.
+__ui_live_record() {
+  local sev verb got total unit what now
+  IFS=$__UI_FS read -r sev verb what <<<"$1"
+  case $sev in
+    busy)
+      __L_VERB=$verb __L_WHAT=$what __L_PAUSED=0
+      __ui_live_begin
+      __ui_draw
+      ;;
+    at)
+      IFS=$__UI_FS read -r _ got total unit what <<<"$1"
+      [[ $got =~ ^[0-9]+$ && $total =~ ^[0-9]+$ ]] || return 0
+      now=${EPOCHREALTIME//[!0-9]/}
+      # A file renamed as it ends is missed by one look; that is not going back.
+      if [[ $unit != "$__L_UNIT" ]] || ((got > __L_GOT)); then __L_GOT=$got; fi
+      __L_TOTAL=$total __L_UNIT=$unit
+      if [[ -n $what ]]; then __L_WHAT=$what; fi
+      if ((__L_FIRST_AT == 0 && got > 0)); then
+        __L_FIRST=$got __L_FIRST_AT=$now
+      elif ((__L_FIRST_AT && now - __L_FIRST_AT > 500000)); then
+        __L_RATE=$(((__L_GOT - __L_FIRST) * 1000000 / (now - __L_FIRST_AT)))
+      fi
+      __ui_draw_due
+      ;;
+    pause)
+      __L_PAUSED=1
+      __ui_unframe
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+# Sets the caller's `line`, and draws for as long as none comes.
+__ui_next() {
+  local chunk status
+  line=''
+  while true; do
+    chunk='' status=0
+    if ((__UI_LIVE)); then
+      # In an `if`, so set -e survives a timeout; a timeout can split a line.
+      if IFS= read -r -t 0.25 chunk; then :; else status=$?; fi
+    else
+      IFS= read -r chunk || status=$?
+    fi
+    line+=$chunk
+    if ((status > 128)); then
+      __ui_draw_due
+      continue
+    fi
+    ((status == 0)) || [[ -n $line ]]
+    return
+  done
+}
+
+__ui_unframe() {
+  if ((__L_FRAMED)); then printf '\033[F\033[2K'; fi
+  __L_FRAMED=0
+}
+
+__ui_draw_due() {
+  local now=${EPOCHREALTIME//[!0-9]/}
+  if ((now - __L_DRAWN >= 200000)); then __ui_draw; fi
+}
+
+# sudo turns echo off before it asks, and a frame would wipe its question away.
+__ui_prompting() {
+  local state
+  state=$({ stty -a <"${DOT_TTY:-/dev/tty}"; } 2>/dev/null) || return 1
+  [[ $state == *' -echo '* ]]
+}
+
+__ui_draw() {
+  local label=${__L_VERB:-working} what=$__L_WHAT width=$__UI_LABEL_W indent="$DOT_UI_INDENT    "
+  ((__UI_LIVE)) || return 0
+  __L_DRAWN=${EPOCHREALTIME//[!0-9]/}
+  ((__L_PAUSED == 0)) || return 0
+  if __ui_prompting; then
+    __L_FRAMED=0
+    return 0
+  fi
+  if ((held)); then
+    what="${__L_VERB:-checking}${what:+ $what}"
+    label=$name
+  fi
+  if ((held || ${outside:-0})); then width=$__UI_GROUP_W indent=$DOT_UI_INDENT; fi
+  if ((__L_FRAMED)); then printf '\033[F'; fi
+  printf '\033[2K%s' "$__UI_FRAME"
+  __ui_bar "$indent" "$width" "$label" "$what" $((__L_DRAWN - __L_BEGAN))
+  __L_FRAMED=1 __L_TICK=$((__L_TICK + 1))
+}
+
+# Always the same parts in the same order: what, bar, how far, how fast, time.
+# A frame that wraps leaves a row the next one cannot reach to overwrite, so
+# what does not fit is left out: the speed first, then the amount, then the time.
+__ui_bar() {
+  local indent=$1 width=$2 label=$3 what=$4 us=$5
+  local got=$__L_GOT total=$__L_TOTAL secs=$((us / 1000000)) room bar=20 w at span
+  local far='' amount='' speed='' clock before on half='' after
+
+  ((__UI_COLS >= 90)) || bar=12
+  ((__UI_COLS >= 60)) || bar=6
+  room=$((__UI_COLS - ${#indent} - width - 6 - bar))
+  printf -v clock '  %d:%02d' $((secs / 60)) $((secs % 60))
+  if ((got > total && total > 0)); then got=$total; fi
+
+  if ((total > 0)); then printf -v far '  %3d%%' $((got * 100 / total)); fi
+  case $__L_UNIT in
+    count) amount="  $got/$total" ;;
+    bytes)
+      if ((total > 0)); then
+        amount="  $((got / 1000000))/$(ui_megabytes "$total")"
+      elif ((got > 0)); then
+        amount="  $(ui_megabytes "$got")"
+      fi
+      if ((__L_RATE > 0)); then
+        speed="  $(ui_megabytes "$__L_RATE")/s"
+        if ((total > got)); then clock="  ~$(ui_elapsed $(((total - got) / __L_RATE + 1)))"; fi
+      fi
+      ;;
+  esac
+
+  w=$((room - ${#far} - 2))
+  if ((w > 32)); then w=32; fi
+  if [[ -n $what ]]; then what="$(__ui_fit "$what" "$w")  "; fi
+  room=$((room - ${#what} - ${#far}))
+  if ((${#amount} + ${#speed} + ${#clock} > room)); then speed=''; fi
+  if ((${#amount} + ${#clock} > room)); then amount=''; fi
+  if ((${#clock} > room)); then clock=''; fi
+
+  if ((total > 0)); then
+    at=0 w=$((got * bar / total))
+    if (((got * bar * 2 / total) % 2)) && ((w < bar)); then half=$__G_BAR_HALF; fi
+  else
+    w=$((bar / 4)) span=$((bar - bar / 4))
+    at=$((__L_TICK % (2 * span)))
+    if ((at > span)); then at=$((2 * span - at)); fi
+  fi
+  printf -v before '%*s' "$at" ''
+  printf -v on '%*s' "$w" ''
+  printf -v after '%*s' $((bar - at - w - ${#half})) ''
+  printf -v label '%-*s' "$width" "$(__ui_fit "$label" "$width")"
+  printf '%s  %s%s%s %s %s%s%s%s%s%s%s%s%s%s%s\n' "$indent" \
+    "$__C_BLUE" "${__G_SPIN:__L_TICK%${#__G_SPIN}:1}" "$__C_RESET" "$label" "$what" \
+    "$__C_DIM" "${before// /$__G_BAR_EMPTY}" "$__C_RESET" \
+    "$__C_GREEN" "${on// /$__G_BAR}$half" "$__C_RESET" \
+    "$__C_DIM" "${after// /$__G_BAR_EMPTY}" "$far$amount$speed$clock" "$__C_RESET"
 }
 
 # The driver's side of a module while it applies: held back while every record
@@ -368,14 +522,10 @@ __ui_lg_item() {
   __ui_render "$@"
 }
 
-__ui_lg_unframe() {
-  if ((framed)); then printf '\033[F\033[2K'; fi
-  framed=0
-}
-
 __ui_lg_open() {
   local entry room
   ((held)) || return 0
+  __ui_unframe
   held=0
   room=$((__UI_COLS - ${#DOT_UI_INDENT} - 4 - __UI_GROUP_W - 1))
   printf '%s  %s%s %-*s%s %s%s%s\n' "$DOT_UI_INDENT" "$__C_BOLD" "$__G_STEP" \
@@ -424,30 +574,31 @@ __ui_lg_change() {
 
 ui_live_group() {
   local name=$1 note=$2 settle=${3:-} start line rest sev label msg text
-  local held=1 framed=0 changes=0 fails=0 warns=0
+  local held=1 changes=0 fails=0 warns=0
   local in_fold=0 fold_fail=0 fold_warn=0 dfail=0 dwarn=0
   local -a kept=() said=()
   start=$(ui_now)
 
-  while IFS= read -r line; do
-    if [[ $line == "$__UI_FRAME"* ]]; then
-      __ui_lg_open
-      if ((framed)); then printf '\033[F'; fi
-      printf '\033[2K%s\n' "$line"
-      framed=1
-      continue
-    fi
+  __ui_live_reset
+  while __ui_next; do
     if [[ $line != "$__UI_RS"* ]]; then
       [[ -n $line ]] || continue
       __ui_lg_open
-      __ui_lg_unframe
+      __ui_unframe
       printf '%s\n' "$line"
       continue
     fi
 
     rest=${line#"$__UI_RS"}
+    if __ui_live_record "$rest"; then continue; fi
     sev=${rest%%"$__UI_FS"*}
     rest=${rest#*"$__UI_FS"}
+    case $sev in
+      ok | info | warn | fail)
+        __L_VERB='' __L_WHAT=''
+        __ui_live_begin
+        ;;
+    esac
     case $sev in
       foldopen)
         in_fold=1 fold_fail=0 fold_warn=0
@@ -503,12 +654,13 @@ ui_live_group() {
       warn) warns=$((warns + 1)) fold_warn=$((fold_warn + in_fold)) ;;
     esac
     __ui_lg_open
-    __ui_lg_unframe
+    __ui_unframe
     __ui_lg_item "$sev" "$label" "$msg"
   done < <(__ui_lines)
 
   if [[ -n $settle ]]; then printf '%s\t%s\n' "$dfail" "$dwarn" >"$settle"; fi
   msg=$(ui_duration $(($(ui_now) - start)))
+  __ui_unframe
   if ((held)); then
     if ((${#said[@]})); then
       text=$(ui_join "${said[@]}")
@@ -519,7 +671,6 @@ ui_live_group() {
     return 0
   fi
 
-  __ui_lg_unframe
   if ((fails)); then
     __ui_lg_item fail '' "$(ui_count "$fails" problem)"$'\t'"$msg"
   elif ((warns)); then
@@ -601,6 +752,7 @@ ui_group() {
     rest=${rest#*"$__UI_FS"}
 
     case $sev in
+      busy | at | pause) continue ;;
       todo)
         # The order first, so the list sorts as text; then the group it came from.
         DOT_TODOS+=("${rest%%"$__UI_FS"*}$__UI_FS$name$__UI_FS${rest#*"$__UI_FS"}")
@@ -857,6 +1009,7 @@ fold_status() {
 die() {
   local msg=$1
   shift
+  ui_unwatch
   __ui_render fail '' "$msg" >&2
   ui_nest
   while (($# > 1)); do

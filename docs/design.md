@@ -444,6 +444,10 @@ new arguments.
 - **This Mac as a self-hosted runner.** The repo is public, so a pull request
   from a fork could run its code here. `make check-pr` runs only when I start it
   ([above](#why-do-pull-request-checks-run-on-my-mac)).
+- **A line every 15 seconds of silence.** `still running` said nothing about
+  what, and filled the log. The
+  [progress line](architecture.md#the-progress-line) replaced it on a terminal;
+  without one, silence is better than noise.
 - **`alias grep='rg'`.** The two take different flags: `grep -rn X .` ran as
   `rg -r n`, which prints every match replaced by `n` and exits 0. `rg` stays
   installed under its own name.

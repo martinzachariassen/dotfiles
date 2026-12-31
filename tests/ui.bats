@@ -334,35 +334,17 @@ EOF
   [ "$output" = 3m20s ]
 }
 
-# The child holds its output until the heartbeat has been seen, so no test sleeps.
-quote_across_heartbeat() {
-  mkfifo "$DOT_TMP/go"
-  run env DOT_UI_HEARTBEAT=1 GO="$DOT_TMP/go" HEAD="$1" bash -c '
-    source "$DOT_ROOT/lib/ui.sh"
-    { exec 3<>"$GO"; printf "%s" "$HEAD"; read -r -t 5 -u 3 _; printf "line\n"; } |
-      ui_quote |
-      while IFS= read -r l; do
-        printf "%s\n" "$l"
-        if [[ $l == *"still running"* ]]; then echo go 1<>"$GO"; fi
-      done'
+@test "quoted output: a carriage return ends a line, as a download's progress does" {
+  run bash -c "source '$DOT_ROOT/lib/ui.sh'; printf '1%%\r2%%\rdone\n' | ui_quote"
+  [ "${#lines[@]}" -eq 3 ]
 }
 
-@test "quoted output: a silent child gets a heartbeat before its first line" {
-  quote_across_heartbeat ''
-  [[ $output == *'still running'* ]]
-  [[ $output == *'line'* ]]
-}
-
-@test "quoted output: a child that keeps talking gets no heartbeat" {
-  run env DOT_UI_HEARTBEAT=5 bash -c \
-    "source '$DOT_ROOT/lib/ui.sh'; printf 'a\nb\nc\n' | ui_quote"
-  [[ $output != *'still running'* ]]
-}
-
-@test "quoted output: a line split by a heartbeat prints whole, not truncated" {
-  quote_across_heartbeat slow-
-  [[ $output == *'still running'* ]]
-  [[ $output == *'slow-line'* ]]
+@test "quoted output: a parser keeps what it takes, and the rest is shown" {
+  run bash -c "source '$DOT_ROOT/lib/ui.sh'
+    takes() { [[ \$1 == noise* ]]; }
+    printf 'noise 1\nan error\n' | ui_quote takes"
+  [[ $output == *'an error'* ]]
+  [[ $output != *noise* ]]
 }
 
 @test "quoted output: a blank line from the child is not dropped" {
@@ -434,12 +416,62 @@ live() {
 }
 
 @test "live group: a frame overwrites the one before it, and the next line overwrites the last" {
-  printf '%s\n' "$(record_line info install 'cask widget')" \
-    "${__UI_FRAME}one" "${__UI_FRAME}two" "$(record_line ok installed 'cask widget')" >"$SINK"
+  export __UI_LIVE=1
+  { record_line info install 'cask widget'; DOT_UI_RECORDS=1 ui_busy downloading one
+    DOT_UI_RECORDS=1 ui_busy installing two; record_line ok installed 'cask widget'; } >"$SINK"
   run ui_live_group demo 'a demo module' <"$SINK"
-  [[ $output == *$'\033[2K'"${__UI_FRAME}one"* ]]
-  [[ $output == *$'\033[F\033[2K'"${__UI_FRAME}two"* ]]
+  [[ $output == *$'\033[2K'"$__UI_FRAME"*downloading*one* ]]
+  [[ $output == *$'\033[F\033[2K'"$__UI_FRAME"*installing*two* ]]
   [[ $output == *$'\033[F\033[2K'*"installed"* ]]
+}
+
+@test "live group: a module with nothing to change shows its progress on its own line" {
+  __UI_LIVE=1
+  { DOT_UI_RECORDS=1 ui_busy checking packages; record_line ok packages '3 packages'; } >"$SINK"
+  run ui_live_group demo 'a demo module' <"$SINK"
+  [[ $output == *"$__UI_FRAME"*demo*'checking packages'* ]]
+  [[ $output != *'a demo module'* ]]
+  [[ $output == *'3 packages'* ]]
+}
+
+@test "live group: a step that reports nothing still gets a line" {
+  mkfifo "$DOT_TMP/seen"
+  run bash -c "source '$DOT_ROOT/lib/ui.sh'; __UI_LIVE=1
+    exec 5<>'$DOT_TMP/seen'
+    read -r -t 5 -u 5 _ | ui_live_group demo 'a demo module' | while IFS= read -r l; do
+      printf '%s\n' \"\$l\"
+      if [[ \$l == *checking* ]]; then echo >&5; fi
+    done"
+  [[ $output == *"$__UI_FRAME"*demo*checking* ]]
+}
+
+@test "live group: no terminal, no frame, and no word of the progress either" {
+  __UI_LIVE=0
+  { record_line info install 'cask widget'; DOT_UI_RECORDS=1 ui_busy downloading widget
+    DOT_UI_RECORDS=1 ui_at 1 2 bytes; } >"$SINK"
+  run ui_live_group demo 'a demo module' <"$SINK"
+  [[ $output != *downloading* && $output != *"$__UI_FRAME"* ]]
+}
+
+@test "live group: nothing is drawn while sudo waits for a password" {
+  __UI_LIVE=1
+  stty() { echo 'lflags: icanon isig iexten -echo echoe'; }
+  DOT_UI_RECORDS=1 ui_busy installing widget >"$SINK"
+  DOT_TTY=/dev/null run ui_live_group demo 'a demo module' <"$SINK"
+  [[ $output != *"$__UI_FRAME"* ]]
+}
+
+@test "watch: a line outside a group is wiped before the next is printed" {
+  run bash -c "source '$DOT_ROOT/lib/ui.sh'; __UI_LIVE=1
+    ui_watch checking demo; ok after 'it'"
+  [ "$status" -eq 0 ]
+  [[ $output == *"$__UI_FRAME"*checking*demo*$'\033[F\033[2K'*after* ]]
+}
+
+@test "watch: die is never wiped by the line it interrupts" {
+  run bash -c "source '$DOT_ROOT/lib/dot.sh'; __UI_LIVE=1; ui_watch checking demo; die 'went wrong'"
+  [ "$status" -eq 1 ]
+  [[ ${output##*went wrong} != *$'\033[F'* ]]
 }
 
 record_line() {
@@ -477,41 +509,48 @@ record_line() {
   [[ $output == *'...  1.0s' ]]
 }
 
+# bar COLUMNS RATE MICROSECONDS WHAT GOT TOTAL UNIT
+bar() {
+  run env DOT_COLUMNS="$1" DOT_ASCII=1 NO_COLOR=1 bash -c '
+    source "$DOT_ROOT/lib/ui.sh"
+    __ui_live_reset
+    __L_RATE=$2 __L_GOT=$5 __L_TOTAL=$6 __L_UNIT=$7
+    __ui_bar "    " "$__UI_LABEL_W" downloading "$4" "$3"' bar "$@"
+}
+
 @test "progress: a known size draws a bar, a percentage and what is left" {
-  run env DOT_COLUMNS=80 DOT_PROGRESS=1 DOT_ASCII=1 NO_COLOR=1 bash -c \
-    "source '$DOT_ROOT/lib/ui.sh'; ui_progress widget 50000000 200000000 10000000 3000000 0"
-  [[ $output == "$__UI_FRAME"* ]]
-  [[ $output == *'#'*'-'* ]]
-  [[ $output == *' 25%  50/200 MB  10 MB/s  ~15s'* ]]
-  [ "$(printf '%s' "${output#"$__UI_FRAME"}" | wc -c | tr -d ' ')" -lt 80 ]
+  bar 90 10000000 3000000 widget 50000000 200000000 bytes
+  [[ $output == *'downloading  widget  #####---------------   25%  50/200 MB  10 MB/s  ~16s' ]]
 }
 
-@test "progress: an unknown size counts bytes instead of guessing a bar" {
-  run env DOT_PROGRESS=1 DOT_ASCII=1 NO_COLOR=1 bash -c \
-    "source '$DOT_ROOT/lib/ui.sh'; ui_progress jq 3500000 0 1000000 4000000 0"
-  [[ $output == *'downloading  3.5 MB - 1.0 MB/s - 0:04'* ]]
+@test "progress: a count and an unknown amount draw the same bar, with a clock" {
+  bar 90 0 72000000 '9 packages' 3 9 count
+  [[ $output == *'9 packages  #######-------------   33%  3/9  1:12' ]]
+
+  bar 90 1000000 4000000 jq 3500000 0 bytes
+  [[ $output =~ jq\ \ [-#]{20}\ \ 3\.5\ MB\ \ 1\.0\ MB/s\ \ 0:04$ ]]
+
+  bar 90 0 75000000 jq 0 0 ''
+  [[ $output =~ jq\ \ [-#]{20}\ \ 1:15$ ]]
 }
 
-@test "progress: nothing downloading is an install, with its clock" {
-  run env DOT_PROGRESS=1 DOT_ASCII=1 NO_COLOR=1 bash -c \
-    "source '$DOT_ROOT/lib/ui.sh'; ui_progress jq 0 0 0 75000000 0"
-  [[ $output == *'installing  1:15'* ]]
-}
-
-@test "progress: every kind of frame fits a 40-column terminal" {
-  local args
-  for args in 'widget 50000000 2000000000 10000000 3000000 0' \
-    'jq 350000000 0 10000000 4000000 0' \
-    'jq 0 0 0 75000000 0'; do
-    run env DOT_COLUMNS=40 DOT_PROGRESS=1 DOT_ASCII=1 NO_COLOR=1 bash -c \
-      "source '$DOT_ROOT/lib/ui.sh'; ui_progress $args"
-    [ "$(printf '%s' "${output#"$__UI_FRAME"}" | wc -c | tr -d ' ')" -lt 40 ]
+@test "progress: a line never wraps, however narrow the terminal or long the name" {
+  local columns what
+  for columns in 40 60 80 100; do
+    for what in jq 'a-very-long-name/that-goes-on-and-on-and-on'; do
+      bar "$columns" 10000000 3000000 "$what" 50000000 2000000000 bytes
+      [ "${#output}" -lt "$columns" ]
+      bar "$columns" 10000000 4000000 "$what" 350000000 0 bytes
+      [ "${#output}" -lt "$columns" ]
+    done
   done
 }
 
-@test "progress: with no terminal there is no frame at all" {
-  run env DOT_PROGRESS=0 bash -c "source '$DOT_ROOT/lib/ui.sh'; ui_progress jq 0 0 0 0 0"
-  [ -z "$output" ]
+@test "progress: the amount never goes back while one thing downloads" {
+  __ui_live_reset
+  __ui_live_record "at${__UI_FS}90${__UI_FS}100${__UI_FS}bytes${__UI_FS}"
+  __ui_live_record "at${__UI_FS}10${__UI_FS}100${__UI_FS}bytes${__UI_FS}"
+  [ "$__L_GOT" -eq 90 ]
 }
 
 @test "the transcript drops frames and keeps the line that replaced them" {
@@ -598,18 +637,6 @@ hook() {
   ui_settle "$DOT_TMP/settle"
   [ "$DOT_WARNINGS" -eq 3 ]
   [ "$DOT_FAILURES" -eq 0 ]
-}
-
-@test "heartbeat: a value that is not a whole number of seconds falls back to the default" {
-  local bad
-  run env DOT_UI_HEARTBEAT=abc bash -c "source '$DOT_ROOT/lib/ui.sh'; printf 'a\nb\n' | ui_quote"
-  [[ $output == *a*b* ]]
-  [[ $output != *'invalid'* ]]
-  # Read, not run: 0 used to make ui_quote spin forever.
-  for bad in 0 abc 0.5 -1 ''; do
-    run env DOT_UI_HEARTBEAT="$bad" bash -c "source '$DOT_ROOT/lib/ui.sh'; printf '%s' \"\$__UI_BEAT\""
-    [ "$output" = 15 ]
-  done
 }
 
 @test "columns: a leading zero is a decimal width, not an octal error" {

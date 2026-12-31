@@ -161,7 +161,7 @@ Inputs a run reads from the environment, and the state it hands to hooks.
 | `DOT_RUN_ID` | the run's time and process id, `20261205-142301-4821`; names its transcript and backup folder, and is exported so hooks share it |
 | `DOT_MODULE`, `DOT_MODULE_DIR` | the module a hook is running for, and its directory |
 | `DOT_VERBOSE` | set by `dot doctor --verbose` |
-| `DOT_ASCII`, `DOT_COLUMNS`, `DOT_PROGRESS`, `DOT_UI_HEARTBEAT` | output knobs, listed by `dot --help` |
+| `DOT_ASCII`, `DOT_COLUMNS`, `DOT_PROGRESS` | output knobs, listed by `dot --help` |
 | `DOT_BREW_REFUSED` | set by `run_checks` when the Xcode licence stops brew, so no module asks it |
 | `DOT_INTERACTIVE` | `1` offers the last steps of an apply without a terminal, for the tests |
 | `DOT_COLOR` | `1` or `0` forces colour on or off, over `NO_COLOR` and the terminal check |
@@ -169,4 +169,4 @@ Inputs a run reads from the environment, and the state it hands to hooks.
 | `DOT_UI_INDENT` | the current indent, exported so a hook's lines nest under its group |
 | `DOT_FAILURES`, `DOT_WARNINGS` | the [tallies](#tally) |
 | `DOT_STATUS_WARN` | `3`, the exit status of a hook that only warned |
-| `DOT_BREW_BIN`, `DOT_TAPLO_BIN`, `DOT_CURL_BIN`, `DOT_LOCKF_BIN`, `DOT_XCRUN_BIN`, `DOT_SSH_ADD`, `DOT_APPS_DIR`, `DOT_CLAUDE_KEYCHAIN`, ... | a binary, directory, file or name the machine supplies, made an input so a test can reach the branch the machine never takes ([`CLAUDE.md`](../CLAUDE.md#invariants)) |
+| `DOT_BREW_BIN`, `DOT_TAPLO_BIN`, `DOT_CURL_BIN`, `DOT_LOCKF_BIN`, `DOT_XCRUN_BIN`, `DOT_JQ_BIN`, `DOT_TTY`, `DOT_SSH_ADD`, `DOT_APPS_DIR`, `DOT_CLAUDE_KEYCHAIN`, ... | a binary, directory, file or name the machine supplies, made an input so a test can reach the branch the machine never takes ([`CLAUDE.md`](../CLAUDE.md#invariants)) |

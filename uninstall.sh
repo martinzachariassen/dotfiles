@@ -48,11 +48,13 @@ fi
 uninstaller=''
 if [[ $DOT_DRY_RUN != 1 ]] && brew_load; then
   uninstaller=$(mktemp -t dotfiles-brew-uninstall)
+  ui_watch downloading "Homebrew's uninstaller"
   if ! "${DOT_CURL_BIN:-curl}" -fsSL "$BREW_UNINSTALL" -o "$uninstaller" || [[ ! -s $uninstaller ]]; then
     rm -f "$uninstaller"
     die "Could not download Homebrew's uninstaller; nothing was changed." \
       next 'check the network, then: bash uninstall.sh'
   fi
+  ui_unwatch
 fi
 
 heading 'Modules' 'every one, enabled or not'
@@ -156,13 +158,23 @@ elif [[ -d /opt/homebrew || -d /usr/local/Homebrew ]]; then
   fail homebrew 'looks installed but could not be loaded -- refusing to guess what it owns'
 fi
 
+cask_progress() {
+  if [[ $1 == '==> Uninstalling Cask '* ]]; then
+    ui_at "$cask_gone" "${#casks[@]}" count "${1#==> Uninstalling Cask }"
+    cask_gone=$((cask_gone + 1))
+  fi
+  return 1
+}
+
 remove_applications() {
   local cask listed
   local -a casks=()
 
   info services 'stop --all'
   if [[ $DOT_DRY_RUN != 1 ]]; then
+    ui_watch stopping services
     brew services stop --all >/dev/null 2>&1 || true
+    ui_unwatch
   fi
 
   if ! listed=$(brew list --cask 2>/dev/null); then
@@ -179,7 +191,12 @@ remove_applications() {
   done
   dim '--zap as well: application support, preferences and caches go too'
   [[ $DOT_DRY_RUN != 1 ]] || return 0
-  if ! brew uninstall --cask --zap --force "${casks[@]}"; then
+  cask_gone=0
+  ui_watch removing "$(ui_count "${#casks[@]}" cask)"
+  if brew uninstall --cask --zap --force "${casks[@]}" 2>&1 | ui_quote cask_progress; then
+    ui_unwatch
+  else
+    ui_unwatch
     while IFS= read -r cask; do
       fail casks "could not remove $cask -- remove it by hand, then re-run"
     done < <(brew list --cask 2>/dev/null)
@@ -239,7 +256,8 @@ repo_losses() {
 # `== 0`, not `!`: shfmt 3.13 and 3.14 format `(( ! x ))` in opposite ways.
 if ((have_brew == 0)); then
   dim 'Homebrew is not installed; nothing to uninstall.'
-elif read -r n_all n_foreign < <(brew_headcount); then
+elif ui_watch counting packages && read -r n_all n_foreign < <(brew_headcount); then
+  ui_unwatch
   info "uninstall Homebrew and all $n_all formulae it manages"
   if ((n_foreign == 1)); then
     warn '1 of those is named by no Brewfile here -- it goes too'
@@ -247,6 +265,7 @@ elif read -r n_all n_foreign < <(brew_headcount); then
     warn "$n_foreign of those are named by no Brewfile here -- they go too"
   fi
 else
+  ui_unwatch
   info 'uninstall Homebrew and every package it manages'
 fi
 repo_losses

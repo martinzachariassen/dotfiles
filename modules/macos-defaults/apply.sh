@@ -66,6 +66,7 @@ while IFS=$'\t' read -r bundle ext target app _; do
   if [[ $current == "${bundle,,}" ]]; then continue; fi
   info handler "$ext opens in $app"
   if [[ $DOT_DRY_RUN == 1 ]]; then continue; fi
+  ui_busy setting "the app for $ext"
   status=0
   "$duti" -s "$bundle" "$target" all 2>/dev/null || status=$?
   # The type decides, not duti: it refuses one the app came to hold by being

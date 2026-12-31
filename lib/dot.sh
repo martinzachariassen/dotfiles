@@ -71,6 +71,7 @@ __dot_on_exit() {
   local status=$?
 
   __brew_stop
+  ui_unwatch
 
   # Drained here so `die` is covered too, or the transcript loses its last lines.
   if [[ -n ${__DOT_TEE_PID:-} ]]; then
@@ -86,7 +87,7 @@ __dot_on_exit() {
 
   # A normal finish removes each of these itself; a die or a crash ends here.
   local tmp
-  for tmp in "${__UI_TALLY:-}" "${__DOT_GROUP_FIFO:-}" "${__DOT_GROUP_SETTLE:-}" "${__checks_sink:-}"; do
+  for tmp in "${__UI_TALLY:-}" "${__DOT_GROUP_FIFO:-}" "${__DOT_GROUP_SETTLE:-}" "${__checks_sink:-}" "${__BREW_EXPECT:-}"; do
     if [[ -n $tmp ]]; then rm -f "$tmp"; fi
   done
 
