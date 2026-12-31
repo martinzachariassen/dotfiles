@@ -180,3 +180,31 @@ claim_one() {
   run fs_repo_links
   [[ $output == *"/.config/old/x"* ]]
 }
+
+@test "orphans: under ~/Library, a link in the declared folder is found and another app's is not read" {
+  local app="Library/Application Support"
+  mkdir -p "$MODULE/home/$app/Code/User" "$HOME/$app/Code/User/snippets" "$HOME/$app/Other" "$HOME/Library/Other"
+  printf '{}\n' >"$MODULE/home/$app/Code/User/settings.json"
+  ln -s "$MODULE/home/gone" "$HOME/$app/Code/User/snippets/gone.json"
+  ln -s "$MODULE/home/theirs" "$HOME/$app/Other/link"
+  ln -s "$MODULE/home/theirs" "$HOME/Library/Other/link"
+
+  run fs_repo_links
+  [ "$status" -eq 0 ]
+  [ "$output" = "$HOME/$app/Code/User/snippets/gone.json" ]
+}
+
+@test "orphans: a disabled module's link in a path with a space is named with its module" {
+  local file="Library/Application Support/Code/User/settings.json"
+  mkdir -p "$MODULE/home/${file%/*}"
+  printf '{}\n' >"$MODULE/home/$file"
+  fs_link_tree "$MODULE"
+  modules_enabled_dirs() { :; }
+
+  run fs_orphans
+  [ "$output" = "$HOME/$file"$'\t'demo ]
+
+  run fs_unlink "$HOME/$file" "$MODULE/home/$file"
+  [ "$status" -eq 0 ]
+  [ ! -L "$HOME/$file" ]
+}
