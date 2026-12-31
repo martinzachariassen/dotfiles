@@ -5,7 +5,7 @@ Repo: [dotfiles](../../README.md) · The module contract:
 
 VS Code, set up the same on every Mac from this repo instead of Settings Sync.
 
-**Installs** VS Code, 2 fonts and 2 tools · **Links** 1 file · **By hand** turning
+**Installs** VS Code, 26 extensions (about 2 GB), 2 fonts and 2 tools · **Links** 1 file · **By hand** turning
 Settings Sync off · **Taste** all of it: theme, fonts and formatters
 
 ## What you get
@@ -13,7 +13,22 @@ Settings Sync off · **Taste** all of it: theme, fonts and formatters
 | Part | What |
 | --- | --- |
 | `settings.json` | theme, fonts, format on save, git and one block per language, with comments on why |
+| Extensions | below; [`data/vscode-extensions`](data/vscode-extensions) is the list |
 | JetBrains Mono | the editor's font, and its Nerd Font build for the terminal |
+
+| For | Extensions |
+| --- | --- |
+| Every project | Claude Code, Catppuccin theme and icons, EditorConfig, Error Lens, GitHub pull requests, YAML, TOML |
+| Shell and `just` | Bash IDE, ShellCheck, Bats, Just |
+| Web | Biome, Astro |
+| Go | Go |
+| Terraform | HashiCorp Terraform |
+| Java and Kotlin | Red Hat Java with debugger, tests, Maven and Gradle; JetBrains' Kotlin server, still an alpha |
+| Python | Ruff, ty |
+| Databases | PostgreSQL |
+| Formatting on save with a command | Run on Save, for Kotlin |
+
+Swift and SweetPad belong to [`ios`](../ios/README.md).
 
 ## Set up
 
@@ -35,6 +50,31 @@ Change settings in VS Code as usual. The file is a link, so the change shows up 
 it to your other Macs. What only one project needs goes in its
 `.vscode/settings.json`.
 
+### Extensions for one project
+
+These are useful in some projects and noise in the rest, so no list here has them.
+Name them in the project's `.vscode/extensions.json`, and VS Code offers them to
+whoever opens it:
+
+```json
+{ "recommendations": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode"] }
+```
+
+| For | Id |
+| --- | --- |
+| ESLint and Prettier, where Biome is not used | `dbaeumer.vscode-eslint`, `esbenp.prettier-vscode` |
+| Tailwind | `bradlc.vscode-tailwindcss` |
+| Tests | `ms-playwright.playwright`, `vitest.explorer` |
+| Debugging Python | `ms-python.python` |
+| Markdown rules | `davidanson.vscode-markdownlint` |
+| GitHub Actions | `github.vscode-github-actions` |
+| Containers and Kubernetes | `ms-azuretools.vscode-containers`, `ms-kubernetes-tools.vscode-kubernetes-tools` |
+| SonarQube | `sonarsource.sonarlint-vscode` |
+| Spring Boot | `vmware.vscode-spring-boot` |
+
+One you install this way shows up as `unlisted` in `dot doctor`. That is information,
+not a warning.
+
 ## Settings
 
 ```toml
@@ -51,9 +91,14 @@ sync_check = true
 | File | In `$HOME` |
 | --- | --- |
 | `home/.../User/settings.json` | `~/Library/Application Support/Code/User/settings.json` |
+| `data/vscode-extensions` | not linked; read by all three hooks |
 
 ## What doctor checks
 
+- **Every extension in the list is installed.** Doctor reads VS Code's own list and
+  never starts VS Code.
+- **What is installed that no module lists**, as information. An extension that a
+  listed one brings along is not named, nor one from a module you have turned off.
 - **Settings Sync is off.**
 
 What each message means is in
@@ -61,7 +106,8 @@ What each message means is in
 
 ## Removing it
 
-`dot remove vscode` takes the link away, and VS Code starts with its defaults. Your old
+`dot remove vscode` takes the link away, and VS Code starts with its defaults. The
+extensions stay, and the command to remove one is printed. Your old
 `settings.json` is [in the backups](../../docs/how-to.md#get-back-a-file-that-apply-moved-to-backups).
 [`uninstall.sh --purge`](../../docs/uninstall.md#what---purge-adds) takes the rest of
 VS Code's data.
@@ -78,6 +124,18 @@ module.
 VS Code has no setting that keeps Sync off, so doctor reads the answer from
 `state.vscdb`, VS Code's own database: one row, read-only. A VS Code update could rename
 that row, and it would then read as off.
+
+### Choosing extensions
+
+- **One module lists an extension.** `ios` has its own two, so a Mac without it does not
+  get them.
+- **No packs.** The Java pack is left out and its members are listed, so the list says
+  what is installed.
+- **ShellCheck and Bash IDE are both here** because only the first one reads `.bats`.
+- **Error Lens' repo was archived in December 2026.** It works, and nothing in VS Code
+  replaces it yet. Look again when it breaks.
+- **A dropped line uninstalls nothing.** The extension becomes `unlisted`; remove it with
+  `code --uninstall-extension <id>`.
 
 ### What is not here
 

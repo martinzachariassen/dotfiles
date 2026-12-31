@@ -28,6 +28,7 @@ One recipe per task: the commands, then what to expect. Paths like
 [Add a setting](#add-a-module-setting) ·
 [Add a macOS default](#add-a-macos-default-or-a-file-handler) ·
 [Change a VS Code setting](#change-a-vs-code-setting) ·
+[Add or drop a VS Code extension](#add-or-drop-a-vs-code-extension) ·
 [Add an API key](#add-an-api-key) ·
 [Make a change to the repo](#make-a-change-to-the-repo)
 
@@ -252,6 +253,17 @@ git -C ~/Developer/personal/dotfiles diff modules/vscode
 **Read the diff before you commit it**: the repo is public, and an extension can write a
 token to its settings. A setting for one project goes in that project's
 `.vscode/settings.json` instead.
+
+## Add or drop a VS Code extension
+
+**Add one:** put its id, in lowercase, in `modules/vscode/data/vscode-extensions`, then
+`dot apply`. The id is on its Marketplace page, or from `code --list-extensions`.
+
+**Drop one:** delete the line and run `code --uninstall-extension <id>`. `dot apply`
+uninstalls nothing, so do both.
+
+If only some projects need it, name it in
+[the project](../modules/vscode/README.md#extensions-for-one-project) instead.
 
 ## Add an API key
 

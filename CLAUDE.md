@@ -202,7 +202,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 
 - **The closed set:**
   - files: `module.toml` (one field, `description`), `Brewfile`, `README.md`;
-  - directories: `home/` (linked) and `data/` (hook-private, never linked);
+  - directories: `home/` (linked) and `data/` (hook-private, never linked). One
+    exception: `vscode/doctor.sh` reads every module's `data/vscode-extensions`;
   - hooks: `apply.sh`, `doctor.sh`, `remove.sh`.
 - **Modules run alphabetically and cannot depend on each other.**
 - **Hooks are executed, never sourced.** Start with `set -euo pipefail` and

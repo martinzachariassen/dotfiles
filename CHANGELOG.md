@@ -13,9 +13,12 @@ All notable changes to this repo. The format follows
   `settings.json` of your own is moved to the backups. `dot doctor` warns while
   Settings Sync is on; `sync_check = false` turns that off. Run `dot add vscode` to
   get it.
+- `vscode`: 26 extensions, installed by `dot apply`. `dot doctor` fails on a missing one
+  and names those no module lists.
 
 ### Changed
 
+- `dot doctor` shows an information line also under a module with no problems.
 - `apps`: the JetBrains Mono font moved to `vscode`. It stays installed, and `dot
   doctor` calls it unmanaged only if no module you have names it.
 

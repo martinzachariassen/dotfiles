@@ -1,0 +1,39 @@
+# Every project
+anthropic.claude-code
+catppuccin.catppuccin-vsc
+catppuccin.catppuccin-vsc-icons
+editorconfig.editorconfig
+usernamehw.errorlens
+github.vscode-pull-request-github
+redhat.vscode-yaml
+tamasfe.even-better-toml
+mads-hartmann.bash-ide-vscode
+timonwong.shellcheck
+jetmartin.bats
+nefrob.vscode-just-syntax
+
+# Web
+biomejs.biome
+astro-build.astro-vscode
+
+# Go; runonsave also formats Kotlin
+golang.go
+emeraldwalk.runonsave
+
+# Terraform
+hashicorp.terraform
+
+# Java and Kotlin
+redhat.java
+vscjava.vscode-java-debug
+vscjava.vscode-java-test
+vscjava.vscode-maven
+vscjava.vscode-gradle
+jetbrains.kotlin-server
+
+# Python
+charliermarsh.ruff
+astral-sh.ty
+
+# Postgres
+ms-ossdata.vscode-pgsql

@@ -36,7 +36,7 @@ if ((${#missing[@]} == 0)); then
   ok extensions "$(ui_count "$wanted" 'VS Code extension') installed"
 else
   # VS Code's Electron ignores NODE_OPTIONS when another program starts it, so Node's warnings are dropped here.
-  extension_noise() { [[ $1 =~ ^\(node:[0-9]+\)\ |--trace-deprecation|^Installing\ extensions?|successfully\ installed ]]; }
+  extension_noise() { [[ $1 =~ ^\(node:[0-9]+\)\ |--trace-deprecation|^Installing\ extensions?|successfully\ installed|\ is\ already\ installed ]]; }
   done_so_far=0
   for id in "${missing[@]}"; do
     info extension "$id"
