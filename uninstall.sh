@@ -819,12 +819,27 @@ EOF
   fi
   if ((DOT_PURGE)); then
     cat <<'EOF'
-if [ "$prefix" = "$homebrew_dir" ] && [ -e "$prefix" ]; then sudo rm -rf "$prefix"; fi
+admin=1
+if { [ "$prefix" = "$homebrew_dir" ] && [ -e "$prefix" ]; } || [ "${#last[@]}" -gt 0 ]; then
+  # Homebrew's script ends with `sudo -k`, so the access asked for above is gone.
+  if ! sudo -n -v 2>/dev/null; then
+    echo
+    echo "==> Not finished yet: your password is needed once more"
+    echo "    Homebrew's uninstaller ended the administrator access. Still to go:"
+    if [ "$prefix" = "$homebrew_dir" ] && [ -e "$prefix" ]; then echo "    $prefix"; fi
+    if [ "${#last[@]}" -gt 0 ]; then printf '    %s\n' "${last[@]}"; fi
+    if ! sudo -v; then
+      admin=0
+      echo "No administrator access, so those stay. Going on with the rest." >&2
+    fi
+  fi
+fi
+if [ "$admin" = 1 ] && [ "$prefix" = "$homebrew_dir" ] && [ -e "$prefix" ]; then sudo rm -rf "$prefix"; fi
 simulators() {
   DEVELOPER_DIR="$xcode/Contents/Developer" "$xcrun" simctl runtime "$@"
 }
 kept=''
-if [ -n "$xcode" ]; then
+if [ "$admin" = 1 ] && [ -n "$xcode" ]; then
   echo
   echo "==> Removing the simulators"
   simulators delete all
@@ -835,16 +850,19 @@ if [ -n "$xcode" ]; then
     printf '%s\n' "$list" | grep -qE ' [0-9A-F]{8}-[0-9A-F-]{27} ' || break
     tries=$((tries + 1))
     if [ "$tries" -ge 60 ]; then kept=1; break; fi
+    if [ "$tries" = 1 ]; then echo "    waiting for macOS to delete them, five minutes at most"; fi
+    sudo -n -v 2>/dev/null
     sleep 5
   done
 fi
-if [ "${#last[@]}" -gt 0 ]; then
+if [ "$admin" = 1 ] && [ "${#last[@]}" -gt 0 ]; then
   echo
   echo "==> Removing Apple's developer tools"
   for path in "${last[@]}"; do
     if [ -n "$kept" ]; then
       case $path in *.app | "$developer_dir/CoreSimulator" | "$HOME/Library/Developer") continue ;; esac
     fi
+    echo "    $path"
     sudo rm -rf "$path"
   done
   if [ -z "$kept" ]; then sudo xcode-select --reset; fi
@@ -860,24 +878,46 @@ if ! rm -rf "$root"; then
   exit 1
 fi
 if [ "$purge" = 1 ]; then rmdir -p "${root%/*}" 2>/dev/null; fi
-echo
-echo "==> Done. Still on this Mac:"
+incomplete=0 listed=''
+left() {
+  if [ -z "$listed" ]; then
+    echo
+    echo "==> Still on this Mac:"
+    listed=1
+  fi
+  echo "    $1"
+}
 if [ -n "$prefix" ] && [ -e "$prefix" ]; then
-  echo "    what Homebrew's uninstaller left: $prefix"
+  left "what Homebrew's uninstaller left: $prefix"
+  if [ "$purge" = 1 ] && [ "$prefix" = "$homebrew_dir" ]; then incomplete=1; fi
 fi
 EOF
   if ((DOT_PURGE)); then
     cat <<'EOF'
-if [ -n "$kept" ]; then echo "    simulators that would not go, so Xcode was kept to delete them with"; fi
+if [ -n "$kept" ]; then
+  incomplete=1
+  left "simulators that would not go, so Xcode was kept to delete them with"
+fi
 if [ "${#last[@]}" -gt 0 ]; then
   for path in "${last[@]}"; do
-    if [ -e "$path" ]; then echo "    could not be removed: $path"; fi
+    if [ -e "$path" ]; then
+      incomplete=1
+      left "could not be removed: $path"
+    fi
   done
 fi
 EOF
   fi
-  while IFS= read -r line; do printf 'echo %q\n' "    $line"; done < <(still_here)
-  printf '%s\n' 'echo "    Open a new terminal: this one still has the old PATH."'
+  while IFS= read -r line; do printf 'left %q\n' "$line"; done < <(still_here)
+  cat <<'EOF'
+echo
+if [ "$incomplete" = 1 ]; then
+  echo "==> Finished, but not everything could be removed: see the list above." >&2
+  exit 1
+fi
+echo "==> Done. The uninstall is complete."
+echo "    Close this window and open a new one."
+EOF
 } >"$handoff"
 
 exec /bin/bash "$handoff"

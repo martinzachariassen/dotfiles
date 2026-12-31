@@ -352,3 +352,33 @@ complete_dot() {
   ci=$(grep -n '^compinit' "$zshrc" | cut -d: -f1)
   [ -n "$fp" ] && [ "$fp" -lt "$ci" ]
 }
+
+# Sources the real hook with stand-ins around it, and runs the prompt hooks.
+prompt_after_uninstall() {
+  mkdir -p "$DOT_TMP/zdot" "$DOT_TMP/brew/bin" "$DOT_TMP/cwd"
+  {
+    printf 'precmd_functions=(broken)\nbroken() { print BROKEN; }\n'
+    sed -n '/^__dot_leave_removed_config() {$/,$p' "$DOT_ROOT/modules/zsh/home/.config/zsh/.zshrc"
+    printf '%s\n' "$1" 'for hook in $precmd_functions; do $hook; done'
+  } >"$DOT_TMP/prompt.zsh"
+  run env ZDOTDIR="$DOT_TMP/zdot" HOMEBREW_PREFIX="$DOT_TMP/brew" JAVA_HOME=/gone \
+    /bin/zsh -f "$DOT_TMP/prompt.zsh" <<<'print "java=${JAVA_HOME-none} zdot=${ZDOTDIR-none} pwd=$PWD"'
+}
+
+@test "zshrc: a shell that outlives the uninstall becomes a plain one before any other hook" {
+  [ -x /bin/zsh ] || skip 'no /bin/zsh'
+  prompt_after_uninstall "cd '$DOT_TMP/cwd'; rmdir '$DOT_TMP/cwd'"
+  [ "$status" -eq 0 ]
+  [[ $output == *"this is a plain zsh now"* ]]
+  [[ $output == *"java=none zdot=none pwd=$(cd "$HOME" && pwd -P)"* ]]
+  [[ $output != *BROKEN* ]]
+}
+
+@test "zshrc: the shell stays while either its config or Homebrew does" {
+  [ -x /bin/zsh ] || skip 'no /bin/zsh'
+  prompt_after_uninstall "touch '$DOT_TMP/zdot/.zshrc'"
+  [[ $output == BROKEN ]]
+  rm "$DOT_TMP/zdot/.zshrc"
+  prompt_after_uninstall "touch '$DOT_TMP/brew/bin/brew'; chmod +x '$DOT_TMP/brew/bin/brew'"
+  [[ $output == BROKEN ]]
+}

@@ -52,3 +52,21 @@ fi
 if [[ -r $HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
   source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 fi
+
+# An uninstall cannot reach the shells already open, whose prompt hooks run
+# tools that are gone. env -i: mise exports names this file cannot know.
+__dot_leave_removed_config() {
+  [[ -e $ZDOTDIR/.zshrc || -x $HOMEBREW_PREFIX/bin/brew ]] && return
+  local name
+  local -a keep
+  for name in HOME USER LOGNAME SHELL TMPDIR LANG LC_ALL LC_CTYPE TERM TERMINFO COLORTERM \
+    TERM_PROGRAM TERM_PROGRAM_VERSION TERM_SESSION_ID SSH_AUTH_SOCK SSH_CONNECTION SSH_TTY TMUX TMUX_PANE; do
+    if (( ${(P)+name} )); then keep+=("$name=${(P)name}"); fi
+  done
+  [[ -d $PWD ]] || builtin cd -q ~
+  unset HISTFILE
+  print 'The dotfiles are gone from this Mac: this is a plain zsh now.'
+  exec /usr/bin/env -i $keep PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/zsh -l
+}
+# First, before the hooks that would fail.
+precmd_functions=(__dot_leave_removed_config $precmd_functions)
