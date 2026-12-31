@@ -116,8 +116,9 @@ Kotlin find each other's classes in a Gradle project. These do not work:
 - **Java files that use Kotlin classes, with Maven.** They show errors that are not
   there: Red Hat's Java extension reads Kotlin only through Gradle.
 - **Spring Boot** help is for Java and `application.yml`, not for `.kt` files.
+- **`build.gradle.kts`** gets colours and keywords, not completion.
 
-JetBrains' paid extension, `JetBrains.intellij-server`, says it does all three. It
+JetBrains' paid extension, `JetBrains.intellij-server`, says it does the first three. It
 replaces both the Kotlin extension and Red Hat's Java.
 
 ### Extensions for one project
