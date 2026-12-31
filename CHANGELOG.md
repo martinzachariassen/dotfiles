@@ -43,6 +43,8 @@ All notable changes to this repo. The format follows
 
 ### Fixed
 
+- A daemon that a package starts during `dot apply`, such as `op daemon`, no
+  longer keeps every later run out with `Another dot run is still working`.
 - `uninstall.sh` refuses to run in a terminal app it would remove, from the
   wrong checkout, or beside another run. It names work on any branch, in a stash
   or in a worktree, and no longer removes Homebrew when it cannot tell whether

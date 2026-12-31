@@ -292,7 +292,10 @@ the same Brewfile run again, three tries in all. A held lock, a bad checksum,
 a 404 and everything else fail at once, since trying again would not help.
 
 Only one `apply`, `add` or `remove` runs at a time. The lock is `lockf` on an
-open `$HOME`, so nothing is written and nothing goes stale. Ctrl-C does not
+open `$HOME`, so nothing is written and nothing goes stale. Every process a
+run starts inherits it, and a package may leave a daemon behind, so the EXIT trap
+unlocks it instead of only closing it. After a `brew` cut short it does not:
+that brew may still be working. Ctrl-C does not
 reach brew by itself, since bash starts it with that signal ignored, so the
 EXIT trap stops brew and every process below it.
 

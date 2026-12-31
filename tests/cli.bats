@@ -1233,6 +1233,50 @@ repo_copy() {
   exec {held}<&-
 }
 
+lock_is_free() {
+  local held status=0
+  exec {held}<"$HOME"
+  /usr/bin/lockf -s -t 0 "$held" || status=$?
+  exec {held}<&-
+  return "$status"
+}
+
+# A brew that leaves a daemon behind, as installing 1Password's CLI does.
+brew_leaves_a_daemon() {
+  mkdir -p "$DOT_TMP/stub"
+  cat >"$DOT_TMP/stub/brew" <<'STUB'
+#!/usr/bin/env bash
+if [[ $1 == bundle && $2 == --file && ! -e $DOT_TMP/daemon ]]; then
+  sleep 300 </dev/null >/dev/null 2>&1 3>&- 4>&- &
+  echo $! >"$DOT_TMP/daemon"
+fi
+STUB
+  chmod +x "$DOT_TMP/stub/brew"
+}
+
+@test "apply: a daemon that outlives the run does not hold its lock" {
+  local free=0 alive=0
+  config_generate "A" "a@b.c" ""
+  brew_leaves_a_daemon
+  PATH="$DOT_TMP/stub:$PATH" dot apply
+  lock_is_free || free=$?
+  kill "$(cat "$DOT_TMP/daemon")" || alive=$?
+  [ "$alive" -eq 0 ]
+  [ "$free" -eq 0 ]
+}
+
+@test "apply: a refused run leaves the other run's lock alone" {
+  local free=0
+  config_generate "A" "a@b.c" ""
+  exec {held}<"$HOME"
+  /usr/bin/lockf -s -t 0 "$held"
+  dot apply
+  [ "$status" -eq 1 ]
+  lock_is_free || free=$?
+  exec {held}<&-
+  [ "$free" -eq 75 ]
+}
+
 @test "apply: a lock that cannot be tried is said, and the run goes on" {
   config_generate "A" "a@b.c" ""
   pass_core_checks
@@ -1369,13 +1413,15 @@ todo 20 wait first "a"'
 
 @test "finish: a command does not hold the run's lock" {
   finish_root 'todo 10 run login "x" "sleep 300 </dev/null >/dev/null 2>&1 & echo \$! >$DOT_TMP/child"'
+  # Without the unlock at exit, so what is tested is that the command never had it.
+  printf '#!/bin/sh\n[ "$1" = -k ] || exec /usr/bin/lockf "$@"\n' >"$DOT_TMP/lockf"
+  chmod +x "$DOT_TMP/lockf"
+  export DOT_LOCKF_BIN="$DOT_TMP/lockf"
   finish 'y\n'
-  local status=0
-  exec {held}<"$HOME"
-  /usr/bin/lockf -s -t 0 "$held" || status=$?
-  exec {held}<&-
+  local free=0
+  lock_is_free || free=$?
   kill "$(cat "$DOT_TMP/child")"
-  [ "$status" -eq 0 ]
+  [ "$free" -eq 0 ]
 }
 
 @test "finish: without a terminal, on a dry run and in doctor, nothing is offered or run" {

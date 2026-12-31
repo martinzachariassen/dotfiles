@@ -62,10 +62,16 @@ __run_lock() {
     75)
       die 'Another dot run is still working on this Mac -- nothing was changed' \
         next 'let it finish, or press Ctrl-C in its window' \
-        'find it' "pgrep -fl 'bin/dot|uninstall.sh|brew'"
+        'find it' "lsof -w ~ | awk '\$4 ~ /^1[0-9]r/'"
       ;;
     *) dim lock 'could not be taken -- make sure no other dot run is going' ;;
   esac
+}
+
+# Closing our copy is not enough: a daemon a package started inherited its own.
+__run_unlock() {
+  [[ -n $__DOT_LOCK ]] || return 0
+  "${DOT_LOCKF_BIN:-/usr/bin/lockf}" -k -s -t 0 "/dev/fd/$__DOT_LOCK" /usr/bin/true 2>/dev/null || return 0
 }
 
 __DOT_STOPPED=0
@@ -104,6 +110,8 @@ fi
 __dot_on_exit() {
   local status=$?
 
+  # A brew cut short may outlive the run, and then has to keep the lock.
+  if [[ -z ${__BREW_PID:-} ]]; then __run_unlock; fi
   __brew_stop
   ui_unwatch
 
