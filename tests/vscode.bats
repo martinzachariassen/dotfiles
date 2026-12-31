@@ -299,6 +299,14 @@ save() {
   [ "$output" = None ]
 }
 
+@test "settings: nothing overrides what a project's .editorconfig decides" {
+  run jq -r '[., (to_entries[] | select(.key | startswith("[")).value)][]
+    | keys[] | select(test("^files\\.(trimTrailingWhitespace|insertFinalNewline|trimFinalNewlines|eol|encoding)$"))' \
+    <(jsonc_to_json "$MODULE/home/Library/Application Support/Code/User/settings.json")
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
 @test "settings: every shortcut is bound once for each place it works" {
   run jq -r 'group_by([.key, .when])[] | select(length > 1)[0].key' \
     <(jsonc_to_json "$MODULE/home/Library/Application Support/Code/User/keybindings.json")

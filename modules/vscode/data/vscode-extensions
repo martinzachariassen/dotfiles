@@ -29,8 +29,10 @@ ms-playwright.playwright
 golang.go
 emeraldwalk.runonsave
 
-# Terraform
+# Infrastructure
 hashicorp.terraform
+hashicorp.hcl
+ms-azuretools.vscode-bicep
 
 # Java and Kotlin
 redhat.java
