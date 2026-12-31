@@ -126,7 +126,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
     gate, so a refusal never rotates out a real log;
   - one file per run, twenty kept.
 - **One run at a time.** `__run_lock` holds an open `$HOME`, never a lock file,
-  and is taken before the transcript opens.
+  and is taken before the transcript opens. The EXIT trap unlocks it, since a
+  daemon started by a package inherits it; not while a brew was cut short.
 - **An interrupted run says so and stops brew.** Ctrl-C never reaches a process
   substitution, so `__brew_stop` ends brew's whole tree from the EXIT trap.
 - **Only `bin/dot` runs a `todo`,** only during `apply`, only with a terminal,

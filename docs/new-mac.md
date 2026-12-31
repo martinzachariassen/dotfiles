@@ -97,10 +97,10 @@ until it is done; the full list of those checks is
 [Installed is not set up](architecture.md#installed-is-not-set-up).
 
 Before it ends, `dot apply` goes through most of them with you under *Finish
-setting up*: 1Password, `gh`, Claude's key on GitHub, `claude`, `gcloud`, the
-firewall, `colima` and Xcode. Answer yes or skip; a skipped step comes back on
-the next `dot apply`. The list below is the same steps by hand, plus what the
-run cannot do for you. Do them in this order, since the later ones lean on the
+setting up*: 1Password, `gh`, Claude's key on GitHub, `claude`, the
+Claude app, `gcloud`, the firewall, `colima` and Xcode. Answer yes or skip; a
+skipped step comes back on the next `dot apply`. The list below is the same
+steps by hand, plus what the run cannot do for you. Do them in this order, since the later ones lean on the
 earlier ones.
 
 With a config you put back, copy `~/.config/zsh/local.zsh` and
@@ -154,7 +154,8 @@ With a config you put back, copy `~/.config/zsh/local.zsh` and
    - appearance: System, so the theme follows light and dark.
 
    Anyone with your account or phone can then run commands in that folder, so
-   turn on **Require trusted devices** for the account too. See
+   turn on **Require trusted devices** for the account too. `dot doctor` warns
+   until Remote Control is on, or turned off in the app. See
    [the Claude app](../modules/apps/README.md#the-claude-app).
 6. **`colima start`**, for the `containers` module. Until the VM exists,
    `docker` has nothing to talk to. See

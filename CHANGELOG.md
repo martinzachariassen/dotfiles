@@ -9,6 +9,8 @@ All notable changes to this repo. The format follows
 
 ### Added
 
+- `apps`: `dot apply` offers to set up the Claude app, and `dot doctor` warns
+  until Remote Control is turned on, or off, in the app.
 - `apps`: the Claude app keeps the Mac awake while it runs, stays in the menu
   bar, archives idle sessions after a week and shows banners. Quit Claude before
   `dot apply`, or nothing is written.
@@ -43,6 +45,8 @@ All notable changes to this repo. The format follows
 
 ### Fixed
 
+- A daemon that a package starts during `dot apply`, such as `op daemon`, no
+  longer keeps every later run out with `Another dot run is still working`.
 - `uninstall.sh --purge` no longer looks stuck at the end. It says why it asks for
   the password again and what is left, goes on without it, and ends with a
   verdict: *Done*, or exit status 1 and a list of what stayed.

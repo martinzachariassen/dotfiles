@@ -203,7 +203,7 @@ tools:
 | `claude-code` | the CLI can authenticate at all — keychain item, API key, token, Bedrock or Vertex; with `git_key`, GitHub has Claude's key |
 | `cloud-k8s` | `az` is signed in; the `kubelogin` on `PATH` is Azure's; the GKE auth plugin is installed and on `PATH`; no kubeconfig uses an auth kubectl removed |
 | `ssh` | the 1Password agent is live **and** holds a key |
-| `apps` | the menu bar apps have been opened at least once; the Claude app has its settings |
+| `apps` | the menu bar apps have been opened at least once; the Claude app has its settings, and Remote Control has been answered |
 | `ios` | the selected developer directory is a working Xcode, not the Command Line Tools; Xcode has installed its own components; the iOS and watchOS simulators exist, in the version that Xcode builds for; SweetPad and Swift are in VS Code; `swift-lsp` is in Claude Code |
 | `zsh` | the account's login shell is zsh, so any of it is read; `~/.config/op` is `700`, the only mode `op` will read its references from |
 | `macos-defaults` | FileVault, the firewall, the update switches, the default browser, file handlers |
@@ -292,7 +292,10 @@ the same Brewfile run again, three tries in all. A held lock, a bad checksum,
 a 404 and everything else fail at once, since trying again would not help.
 
 Only one `apply`, `add` or `remove` runs at a time. The lock is `lockf` on an
-open `$HOME`, so nothing is written and nothing goes stale. Ctrl-C does not
+open `$HOME`, so nothing is written and nothing goes stale. Every process a
+run starts inherits it, and a package may leave a daemon behind, so the EXIT trap
+unlocks it instead of only closing it. After a `brew` cut short it does not:
+that brew may still be working. Ctrl-C does not
 reach brew by itself, since bash starts it with that signal ignored, so the
 EXIT trap stops brew and every process below it.
 
