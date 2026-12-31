@@ -52,7 +52,7 @@ Nothing writes before everything has been read.
 
 ```mermaid
 flowchart TD
-  A["dot apply"] --> B["core/Brewfile — phase 1"]
+  A["dot apply"] --> L["the Xcode licence, asked if brew needs it"] --> B["core/Brewfile — phase 1"]
   B --> C{"config.toml exists?"}
   C -- no --> W["wizard (fzf picker)"] --> D
   C -- yes --> D["cfg_parse_problems — TOML parses, schema matches"]
@@ -204,7 +204,7 @@ tools:
 | `cloud-k8s` | `az` is signed in; the `kubelogin` on `PATH` is Azure's; the GKE auth plugin is installed and on `PATH`; no kubeconfig uses an auth kubectl removed |
 | `ssh` | the 1Password agent is live **and** holds a key |
 | `apps` | the menu bar apps have been opened at least once |
-| `ios` | the selected developer directory is a working Xcode, not the Command Line Tools; the iOS and watchOS simulators exist, in the version that Xcode builds for; SweetPad and Swift are in VS Code; `swift-lsp` is in Claude Code |
+| `ios` | the selected developer directory is a working Xcode, not the Command Line Tools; Xcode has installed its own components; the iOS and watchOS simulators exist, in the version that Xcode builds for; SweetPad and Swift are in VS Code; `swift-lsp` is in Claude Code |
 | `zsh` | the account's login shell is zsh, so any of it is read; `~/.config/op` is `700`, the only mode `op` will read its references from |
 | `macos-defaults` | FileVault, the firewall, the update switches, the default browser, file handlers |
 
@@ -463,6 +463,10 @@ line before a record and keeps a last line that has no newline.
 The verdict counts what went wrong during the whole run, and lists what the
 checks found at the end. When the two differ, a line under the list says how
 many came up earlier.
+
+A check that was not made for a reason already reported is `unasked`: its
+module is neither clean nor a finding, and the verdict counts it on a line of
+its own. brew under an unaccepted Xcode licence is the one case.
 
 The verdict's "in X of Y modules" is earned the same way: it is appended only
 when the grouped findings account for every counted one. Orphan links, the

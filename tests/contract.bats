@@ -957,6 +957,12 @@ a.md: gone.md (no such file)" ]
   [ "$(grep '^same_float()' "$dir/apply.sh")" = "$(grep '^same_float()' "$dir/doctor.sh")" ]
 }
 
+@test "ios: apply.sh and doctor.sh look for an unselected Xcode alike" {
+  local dir="$DOT_ROOT/modules/ios"
+  grep -q '^an_xcode()' "$dir/apply.sh"
+  [ "$(grep '^an_xcode()' "$dir/apply.sh")" = "$(grep '^an_xcode()' "$dir/doctor.sh")" ]
+}
+
 @test "only a doctor.sh declares a step, and only bin/dot runs one" {
   local found
   found=$(grep -rlE '^[[:space:]]*todo [0-9"]' "$DOT_ROOT/bin" "$DOT_ROOT/core" "$DOT_ROOT/modules" | grep -v '/doctor.sh$' || true)

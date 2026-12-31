@@ -12,6 +12,9 @@ All notable changes to this repo. The format follows
 - `dot apply` ends by offering the steps only you can take, one at a time:
   1Password, `gh`, Claude's key on GitHub, `claude`, `gcloud`, the firewall,
   `colima` and Xcode. `dot doctor` lists them as *Left for you*.
+- An Xcode from the App Store works without a command by hand: `dot apply` asks
+  about its licence before running brew, and `ios` installs its components
+  before the simulators. `dot doctor` names the licence once.
 
 ### Changed
 

@@ -160,7 +160,7 @@ __ui_render() {
     body+="$pad$__C_DIM$right$__C_RESET"
   fi
 
-  if [[ $sev == dim ]]; then
+  if [[ $sev == dim || $sev == unasked ]]; then
     printf '%s    %s%s%s\n' "$DOT_UI_INDENT" "$__C_DIM" "$body" "$__C_RESET"
   elif [[ $sev == say ]]; then
     printf '%s    %s\n' "$DOT_UI_INDENT" "$body"
@@ -175,6 +175,8 @@ say() { __ui_line say "$@"; }
 dim() { __ui_line dim "$@"; }
 ok() { __ui_line ok "$@"; }
 info() { __ui_line info "$@"; }
+# A check not made, for a reason already reported: never green, never a finding.
+unasked() { __ui_line unasked "$@"; }
 
 warn() {
   __ui_line warn "$@" >&2
@@ -571,8 +573,12 @@ DOT_PROBLEMS=()
 DOT_TODOS=()
 DOT_GROUPS_CLEAN=0
 DOT_GROUPS_TOTAL=0
+DOT_GROUPS_UNASKED=0
 
-ui_forget_groups() { DOT_PROBLEMS=() DOT_TODOS=() DOT_GROUPS_CLEAN=0 DOT_GROUPS_TOTAL=0; }
+ui_forget_groups() {
+  DOT_PROBLEMS=() DOT_TODOS=()
+  DOT_GROUPS_CLEAN=0 DOT_GROUPS_TOTAL=0 DOT_GROUPS_UNASKED=0
+}
 
 ui_group() {
   local name=$1 note=$2 file=$3
@@ -659,10 +665,12 @@ ui_group() {
         [[ $worst == fail ]] || worst='warn'
         DOT_PROBLEMS+=("warn$__UI_FS$name$__UI_FS${label:+$label: }$msg")
         ;;
+      unasked) [[ $worst != ok ]] || worst='unasked' ;;
     esac
   done
 
   DOT_GROUPS_TOTAL=$((DOT_GROUPS_TOTAL + 1))
+  if [[ $worst == unasked ]]; then DOT_GROUPS_UNASKED=$((DOT_GROUPS_UNASKED + 1)); fi
   if [[ $worst == ok ]]; then
     DOT_GROUPS_CLEAN=$((DOT_GROUPS_CLEAN + 1))
     if [[ -n ${DOT_UI_HIDE_CLEAN:-} && -z ${DOT_VERBOSE:-} && $raw == 0 ]]; then return 0; fi
@@ -776,7 +784,7 @@ ui_verdict() {
 
   if ((DOT_GROUPS_TOTAL > 0 && DOT_FAILURES + DOT_WARNINGS > 0)) &&
     ((${#DOT_PROBLEMS[@]} == DOT_FAILURES + DOT_WARNINGS)); then
-    line+=" in $((DOT_GROUPS_TOTAL - DOT_GROUPS_CLEAN)) of $(ui_count "$DOT_GROUPS_TOTAL" "$unit")"
+    line+=" in $((DOT_GROUPS_TOTAL - DOT_GROUPS_CLEAN - DOT_GROUPS_UNASKED)) of $(ui_count "$DOT_GROUPS_TOTAL" "$unit")"
   fi
 
   if ((DOT_FAILURES > 0)); then
@@ -794,6 +802,9 @@ ui_verdict() {
   fi
   if ((DOT_GROUPS_CLEAN > 0)); then
     ok "$(ui_count "$DOT_GROUPS_CLEAN" "$unit") clean"
+  fi
+  if ((DOT_GROUPS_UNASKED > 0)); then
+    dim "$(ui_count "$DOT_GROUPS_UNASKED" "$unit") not checked in full"
   fi
 }
 

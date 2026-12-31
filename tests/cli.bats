@@ -1385,3 +1385,49 @@ todo 20 wait first "a"'
   [[ $output == *"Left for you"* ]]
   [ ! -f "$DOT_TMP/signed-in" ]
 }
+
+licence_missing() {
+  mkdir -p "$DOT_TMP/lic"
+  printf '#!/bin/sh\n[ -f "%s/accepted" ] && exit 0\necho "You have not agreed to the Xcode license agreements." >&2\nexit 69\n' \
+    "$DOT_TMP" >"$DOT_TMP/lic/xcrun"
+  printf '#!/bin/sh\necho "$*" >>"%s/sudo-calls"\ntouch "%s/accepted"\n' "$DOT_TMP" "$DOT_TMP" >"$DOT_TMP/lic/sudo"
+  chmod +x "$DOT_TMP/lic/xcrun" "$DOT_TMP/lic/sudo"
+  export DOT_XCRUN_BIN="$DOT_TMP/lic/xcrun" PATH="$DOT_TMP/lic:$PATH"
+}
+
+@test "licence: apply asks before the first brew, and goes on after a yes" {
+  config_generate "A" "a@b.c" ""
+  licence_missing
+  run env DOT_INTERACTIVE=1 "$DOT_ROOT/bin/dot" apply < <(printf 'y\n')
+  [ "$(cat "$DOT_TMP/sudo-calls")" = 'xcodebuild -license accept' ]
+  says licence accepted
+  [[ $output == *"Done"* ]]
+}
+
+@test "licence: Enter, a closed input or no terminal stops the run before any brew" {
+  config_generate "A" "a@b.c" ""
+  licence_missing
+  local interactive
+  for interactive in 1 0; do
+    rm -f "$DOT_TMP/brew-calls"
+    run env DOT_INTERACTIVE=$interactive "$DOT_ROOT/bin/dot" apply < <(printf '\n')
+    [ "$status" -eq 1 ]
+    [[ $output == *"licence is not accepted"*"sudo xcodebuild -license accept"* ]]
+    [ ! -e "$DOT_TMP/sudo-calls" ]
+    [ ! -e "$HOME/.local/bin/dot" ]
+    ! grep -q '^bundle' "$DOT_TMP/brew-calls" 2>/dev/null || false
+  done
+}
+
+@test "licence: doctor says it once, and calls no module it could not check clean" {
+  config_generate "A" "a@b.c" "dotfiles-dev"
+  pass_core_checks
+  licence_missing
+  dot doctor
+  [ "$status" -eq 1 ]
+  [ "$(grep -c 'licence: the Xcode licence' <<<"$output")" -eq 1 ]
+  [[ $output != *"could not be checked -- brew bundle check"* ]]
+  [[ $output != *"clean"* ]]
+  [[ $output == *"1 problem in 1 of 2 modules"* ]]
+  [[ $output == *"1 module not checked in full"* ]]
+}

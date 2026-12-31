@@ -85,12 +85,32 @@ fi
 
 xcode_select=${DOT_XCODE_SELECT:-/usr/bin/xcode-select}
 developer=$("$xcode_select" -p 2>/dev/null) || developer=''
+an_xcode() { compgen -G "${DOT_APPS_DIR:-/Applications}/Xcode*.app" | sort | sed -n 1p; }
 xcode_ready() { [[ $developer == *.app/Contents/Developer && -x $developer/usr/bin/xcodebuild ]]; }
 if ! xcode_ready; then
   warn Xcode 'not selected -- simulator runtimes wait for it'
-  dim 'install it (Apple ID, 10+ GB): xcodes install --latest --select --experimental-unxip'
+  app=$(an_xcode) || app=''
+  if [[ -n $app ]]; then
+    dim "accept its licence: sudo $(printf '%q' "$app")/Contents/Developer/usr/bin/xcodebuild -license accept"
+    dim "select it: sudo xcode-select -s $(printf '%q' "$app")"
+  else
+    dim 'install it (Apple ID, 10+ GB): xcodes install --latest --select --experimental-unxip'
+  fi
   dim 'then run: dot apply'
   exit 0
+fi
+
+xcodebuild="$developer/usr/bin/xcodebuild"
+if ! "$xcodebuild" -checkFirstLaunchStatus >/dev/null 2>&1; then
+  info components "Xcode's own, which the simulators need -- sudo asks for your Mac password"
+  if [[ $DOT_DRY_RUN != 1 ]]; then
+    if sudo "$xcodebuild" -runFirstLaunch 2>&1 | ui_quote && "$xcodebuild" -checkFirstLaunchStatus >/dev/null 2>&1; then
+      ok components 'installed'
+    else
+      fail components 'did not install, so the simulators wait -- try: sudo xcodebuild -runFirstLaunch'
+      exit 0
+    fi
+  fi
 fi
 
 absent=() unread=() found=()
@@ -117,7 +137,7 @@ for platform in "${absent[@]}"; do
   info runtime "${label[$platform]} simulator (several GB)"
   if [[ $DOT_DRY_RUN == 1 ]]; then continue; fi
   # Progress arrives as \r-separated percentages; quoting each would flood the run.
-  if "$developer/usr/bin/xcodebuild" -downloadPlatform "$platform" 2>&1 | tr '\r' '\n' | awk '!/[0-9]%/ { print; fflush() }' | ui_quote; then
+  if "$xcodebuild" -downloadPlatform "$platform" 2>&1 | tr '\r' '\n' | awk '!/[0-9]%/ { print; fflush() }' | ui_quote; then
     ok runtime "${label[$platform]} simulator installed"
   else
     fail runtime "$platform did not download -- try: xcodebuild -downloadPlatform $platform"
