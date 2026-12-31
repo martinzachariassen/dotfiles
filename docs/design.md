@@ -15,6 +15,7 @@ is the reasoning behind them.
 **Files and state**
 [Why symlinks?](#why-symlinks-and-why-only-files) ·
 [Why no state file?](#why-is-there-no-state-file) ·
+[Why is a failed run not rolled back?](#why-is-a-failed-run-not-rolled-back) ·
 [Why no templating?](#why-no-templating) ·
 [Why is config.toml written once?](#why-is-configtoml-generated-once-and-then-edited-one-line-at-a-time) ·
 [Why does the wizard ask for a GitHub username?](#why-does-the-wizard-ask-for-a-github-username) ·
@@ -125,6 +126,17 @@ looking: symlinks that point into the checkout, packages Homebrew lists,
 headers in generated files. Uninstall then comes for free. It is the
 orphan scan run with nothing enabled, so every link is unclaimed. More in
 [architecture.md](architecture.md#derive-never-record).
+
+## Why is a failed run not rolled back?
+
+*(2026-12-30)* Rolling back would uninstall packages that arrived whole, only
+to download them again, and telling what this run did from what was there
+before needs the record this repo does not keep. A second run is cheap
+instead: it skips what is in place, and the wizard's answers are already in
+`config.toml`. So a run waits for a lost network and tries the downloads
+again, an interrupted one says that the same command carries on, and a lock
+keeps two runs from working at once. More in
+[architecture.md](architecture.md#when-the-network-goes-away).
 
 ## Why no templating?
 

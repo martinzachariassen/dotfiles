@@ -111,6 +111,10 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   - it opens after the argument parse and, for `add` and `remove`, after the
     gate, so a refusal never rotates out a real log;
   - one file per run, twenty kept.
+- **One run at a time.** `__run_lock` holds an open `$HOME`, never a lock file,
+  and is taken before the transcript opens.
+- **An interrupted run says so and stops brew.** Ctrl-C never reaches a process
+  substitution, so `__brew_stop` ends brew's whole tree from the EXIT trap.
 - **No `read -p`**, since the transcript's `sed` holds back a partial line. Ask
   with `say`, then a bare `read`.
 - **`--pull` re-execs the pulled `bin/dot`.** Never let it carry on in the old
@@ -130,6 +134,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   `enabled` array under `[modules]` and no other, check on the copy that the
   name is (or is no longer) listed, validate before the `mv`, write through a
   link to the user's own file, and refuse an array not in the generated shape.
+- **Only a network failure is tried again,** in `brew_bundle`, and only the last
+  try may `fail`. `core/data/curlrc` is what turns a stall into a failure.
 - **taplo always runs with `--no-auto-config`.** A `.taplo.toml` in the working
   directory, as any Rust project has, can exclude the config and pass it.
 - **Older dasel does not validate** and exits 0 on a truncated file; 3.12

@@ -109,6 +109,17 @@ stops before the line that names it:
   log          ~/.local/state/dotfiles/logs/<run>-<verb>.log
 ```
 
+A run stopped with Ctrl-C ends on this line, exit status 1:
+
+```
+✗ interrupted -- nothing is rolled back; run the same command again to carry on
+```
+
+It stops the brew it started as well. What was installed stays, a half-finished
+download is picked up where it stopped, and the wizard's answers are in the
+config once it has written one. See
+[why a failed run is not rolled back](design.md#why-is-a-failed-run-not-rolled-back).
+
 `<run>` is the time of the run and its process id, like `20261205-142301-4821`. It is the run's whole
 output without colour or the live progress line, so it reads in an editor.
 The newest twenty are kept. `dot doctor` and `dot config` write none.
@@ -118,6 +129,18 @@ The newest twenty are kept. `dot doctor` and `dot config` write none.
 These stop the run before it links a file or runs a hook. Core packages may
 already be installed, and `dot add` may already have listed the module, so
 after fixing the cause, re-running the same command is safe.
+
+```
+✗ Another dot run is still working on this Mac -- nothing was changed
+    next         let it finish, or press Ctrl-C in its window
+    find it      pgrep -fl 'bin/dot|brew'
+```
+
+Two runs at once would fight over Homebrew's download locks. The lock goes
+away with the last process of the run that holds it, so there is no file to
+delete; a `brew` left behind by a killed run holds it too.
+`lock could not be taken` means the lock could not be tried, and the run goes
+on without one.
 
 ```
 ✗ There is no config yet
@@ -507,7 +530,23 @@ From `dot apply`:
   a cask whose app is already in /Applications: move the app out, then run: dot apply
 ```
 
-Brew's own error is printed above these lines. `brew bundle` takes over an app
+Brew's own error is printed above these lines.
+
+```
+  network      no connection -- waiting about 10 minutes for it to come back
+  network      connected again
+  network      a download failed -- trying again (2 of 3)
+  network      no connection -- gave up waiting
+```
+
+A download the network cut off is tried again, three times at most, and only
+the last try counts as a failure. A transfer that stands still for 30 seconds
+is cut off by `core/data/curlrc`, which brew reads unless you have set
+`HOMEBREW_CURLRC` yourself. `the network failed` below the failure means the
+tries ran out: run the same command again once you are online. `another brew
+holds the download` means a second `brew` is running, and is not tried again.
+
+`brew bundle` takes over an app
 already in `/Applications` when it is the same version; one that differs fails.
 Move it out, and `dot apply` installs the cask. `still unlinked` (or `still linked`) is a formula
 whose link brew could not set; `brew link <name>` shows why. When brew cannot
