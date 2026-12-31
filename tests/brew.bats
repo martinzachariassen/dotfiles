@@ -43,7 +43,7 @@ setup() {
   [ "$status" -eq 0 ]
   says install 'formula jq'
   says install 'cask widget'
-  [ "$(grep -vc '^bundle check ' "$DOT_TMP/brew-calls")" -eq 0 ]
+  [ "$(grep -vcE '^(bundle check .*|--caskroom)$' "$DOT_TMP/brew-calls")" -eq 0 ]
 }
 
 @test "bundle: a dry run with everything installed is one good line" {
@@ -884,6 +884,7 @@ flaky_brew() {
   export FLAKY=$fails
   brew_load() { return 0; }
   brew() {
+    if [[ $1 == --caskroom ]]; then return 0; fi
     if [[ $2 == check ]]; then
       (($(wc -l <"$DOT_TMP/bundles") > FLAKY)) && return 0
       printf 'Cask widget needs to be installed.\n'
@@ -983,4 +984,75 @@ Error: widget: Download failed for widget.'
   flaky_brew 0 ''
   HOMEBREW_CURLRC=/mine run brew_bundle "$DOT_TMP/Brewfile" demo
   [ "$(cat "$DOT_TMP/bundles")" = /mine ]
+}
+
+# with_cask APP: a Brewfile naming one tapped cask, on brew's list with that app.
+with_cask() {
+  export DOT_APPS_DIR="$DOT_TMP/apps"
+  printf 'cask "acme/tap/widget"\n' >"$DOT_TMP/Brewfile"
+  mkdir -p "$DOT_APPS_DIR" "$DOT_TMP/Caskroom/widget/.metadata" "$DOT_TMP/Caskroom/widget/1.0"
+  printf '{"uninstall_artifacts":[{"%s":["%s"]}]}\n' "${2:-app}" "$1" >"$DOT_TMP/Caskroom/widget/.metadata/INSTALL_RECEIPT.json"
+  brew_load() { return 0; }
+  brew() {
+    case $1 in
+      --caskroom) printf '%s\n' "$DOT_TMP/Caskroom" ;;
+      reinstall)
+        printf '%s\n' "$*" >>"$DOT_TMP/reinstalled"
+        if [[ -z ${REINSTALL_FAILS:-} ]]; then mkdir "$DOT_APPS_DIR/Widget.app"; fi
+        ;;
+    esac
+  }
+}
+
+@test "missing: a cask on brew's list whose app is gone is named, linked or left in the Caskroom" {
+  with_cask Widget.app
+  ln -s "$DOT_APPS_DIR/Widget.app" "$DOT_TMP/Caskroom/widget/1.0/Widget.app"
+  run brew_missing "$DOT_TMP/Brewfile"
+  [ "$status" -eq 1 ]
+  [ "$output" = 'Cask acme/tap/widget gone' ]
+
+  rm "$DOT_TMP/Caskroom/widget/1.0/Widget.app"
+  mkdir "$DOT_TMP/Caskroom/widget/1.0/Widget.app"
+  run brew_missing "$DOT_TMP/Brewfile"
+  [ "$status" -eq 1 ]
+}
+
+@test "missing: a cask whose app is there, or that has none, is satisfied" {
+  with_cask Widget.app
+  mkdir "$DOT_APPS_DIR/Widget.app"
+  run brew_missing "$DOT_TMP/Brewfile"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+
+  rmdir "$DOT_APPS_DIR/Widget.app"
+  with_cask widget binary
+  run brew_missing "$DOT_TMP/Brewfile"
+  [ "$status" -eq 0 ]
+}
+
+@test "bundle: an app that is gone is reinstalled, once, and a dry run only says so" {
+  with_cask Widget.app
+  DOT_DRY_RUN=1 run brew_bundle "$DOT_TMP/Brewfile" demo
+  says reinstall 'cask acme/tap/widget -- its app is gone'
+  [ ! -e "$DOT_TMP/reinstalled" ]
+
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 0 ]
+  says reinstall 'cask acme/tap/widget -- its app is gone'
+  run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 0 ]
+  [ "$(cat "$DOT_TMP/reinstalled")" = 'reinstall --cask acme/tap/widget' ]
+}
+
+@test "bundle: an app that would not come back is a failure" {
+  with_cask Widget.app
+  REINSTALL_FAILS=1 run brew_bundle "$DOT_TMP/Brewfile" demo
+  [ "$status" -eq 1 ]
+  says packages 'cask acme/tap/widget has no app'
+}
+
+@test "check: an app that is gone fails, though brew has it on its list" {
+  with_cask Widget.app
+  run brew_check "$DOT_TMP/Brewfile" demo
+  [[ $output == *"its app is gone -- run: dot apply"* ]]
 }

@@ -352,6 +352,8 @@ remove each:
 | iOS and watchOS simulator runtimes | `xcrun simctl runtime delete <id>` |
 | Xcode | `xcodes uninstall <version>` |
 
+[`uninstall.sh --purge`](../../docs/uninstall.md#what---purge-adds) takes all four.
+
 It stays silent on a machine that never ran the module, even one with Xcode
 and all the rest: `uninstall.sh` calls every `remove.sh`, and Xcode is on many
 Macs for other reasons. The proof that the module ran is `~/.swift-format`

@@ -374,9 +374,10 @@ __wizard_claude_key() {
 }
 
 wizard_claude_keygen() {
-  local key="$HOME/.ssh/claude_github"
+  local key="$HOME/.ssh/claude_github" ask='Add this public key to GitHub twice'
   if [[ -e $key || -e $key.pub ]]; then
     say keep "${key/#$HOME/\~} -- already there"
+    ask='If GitHub does not have it yet, add this public key twice'
   else
     info write "${key/#$HOME/\~}"
     [[ $DOT_DRY_RUN != 1 ]] || return 0
@@ -387,7 +388,7 @@ wizard_claude_keygen() {
     fi
   fi
   if [[ ! -f $key.pub ]]; then return 0; fi
-  say 'Add this public key to GitHub twice: as an Authentication Key and as a Signing Key.'
+  say "$ask: as an Authentication Key and as a Signing Key."
   say "$(<"$key.pub")"
   dim copy "pbcopy < ${key/#$HOME/\~}.pub"
   dim add 'https://github.com/settings/ssh/new'

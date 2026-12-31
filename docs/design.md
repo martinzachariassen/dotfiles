@@ -107,7 +107,15 @@ typo away from `dot apply`. As `bash uninstall.sh`, it asks you to type
 browser profile and the editor's settings with it, behind one line in the
 preview. The repo installed the apps; it did not make what you put in them.
 So the default takes back what the repo put there, and `--purge` is for a Mac
-you want empty.
+you want as it was before `install.sh`.
+
+*(2026-12-31)* `--purge` used to stop at what `brew` and `mise` would delete,
+which left `~/.claude`, caches, sign-ins and Xcode behind without a word. It now
+goes through a fixed list, and takes Xcode and the Command Line Tools too.
+Nothing records who installed those, so the preview names them instead. The list
+is in the script and not derived: a path worked out at run time is not one to
+hand to `rm -rf`. macOS settings stay, since their old values were never
+recorded.
 
 It is one option and not a question per kind of data. `--dry-run --purge` can
 then show exactly what the real run does, and nothing asks halfway through. The

@@ -81,7 +81,7 @@ script can take for you, which the first run lists as warnings. After them,
 | **Links config files** | Symlinks into `$HOME`, so editing `~/.config/git/config` edits the file in this repo. |
 | **Runs module hooks** | For what a symlink cannot do: macOS `defaults`, a generated git include, a `jq` merge into `~/.claude/settings.json` and the Claude app's settings. |
 | **Reports drift** | `dot doctor` is read-only. A healthy module is one line; a broken one expands to say what. It also names packages installed by hand that no `Brewfile` would put on your next machine. |
-| **Takes it back** | `dot remove` undoes one module. [`uninstall.sh`](docs/uninstall.md) is the full reset: it never deletes a config file of yours, but it does remove all of Homebrew. |
+| **Takes it back** | `dot remove` undoes one module. [`uninstall.sh`](docs/uninstall.md) is the full reset: it removes all of Homebrew, and with `--purge` your data and Xcode too. |
 
 `dot apply --dry-run` on a Mac that already matches the repo. A module with
 nothing to do is one line: what it found, and how long it took.

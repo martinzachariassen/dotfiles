@@ -526,6 +526,16 @@ A package the module's Brewfile names is not installed. `dot apply` installs
 it; a package you no longer want comes out of the Brewfile instead.
 
 ```
+✗ packages     Cask <name> is on brew's list, but its app is gone -- run: dot apply
+✗ packages     cask <name> has no app, and could not be reinstalled -- try: brew reinstall --cask <name>
+```
+
+The app was dragged to the Trash, or an uninstall was cut short. `dot apply`
+installs it again, at its newest version. The second line is from that attempt;
+brew's own words are above it. An app you moved is found in `/Applications` and
+`~/Applications` only.
+
+```
 ✗ packages     Formula <name> needs to be linked -- run: dot apply
 ✗ packages     Formula <name> needs to be unlinked -- run: dot apply
 ```
@@ -985,8 +995,8 @@ From `dot remove` and `uninstall.sh`:
 ```
 ▲ left alone   ~/.claude/settings.json -- jq is not installed
 ▲ left alone   ~/.claude/settings.json is <type>, not a JSON object
-▲ left alone   ~/.claude/settings.json -- jq could not rewrite it
-▲ left alone   ~/.claude/settings.json -- could not be written
+✗ left alone   ~/.claude/settings.json -- jq could not rewrite it
+✗ left alone   ~/.claude/settings.json -- could not be written
 ▲ left alone   Claude Code plugins: <ids>
 ```
 
@@ -1218,12 +1228,12 @@ removes them all, and so does `uninstall.sh --purge`. See
 [removing it](../modules/dev-cli/README.md#removing-it).
 
 ```
-▲ left alone   ~/.npmrc -- could not be read
-▲ left alone   ~/.npmrc -- could not be written
+✗ left alone   ~/.npmrc -- could not be read
+✗ left alone   ~/.npmrc -- could not be written
 ```
 
 The module's `min-release-age` line is still in it. Fix the permissions
-(`ls -l ~/.npmrc`), or delete that line by hand.
+(`ls -l ~/.npmrc`), or delete that line by hand, then run the removal again.
 
 ## git
 
@@ -1559,7 +1569,9 @@ the table is missing or empty in the checkout;
   unlock 1Password, or tick the key under 1Password > Settings > Developer
   a key outside the vault in ~/.config/1Password/ssh/agent.toml is never offered
 ▲ ssh          1Password agent did not answer -- ssh-add could not reach the socket
-  quit and reopen 1Password
+  open 1Password, or quit it and open it again
+▲ ssh          1Password is not installed -- keys and signing will fail
+  dot apply installs it
 ```
 
 `git push` then fails with `Permission denied (publickey)`, which reads as a
@@ -1793,6 +1805,11 @@ Run it as your own user, with those options or none.
     next         cd <other checkout> && bash uninstall.sh
 ✗ The links on this Mac still say <old path>; nothing was changed
     next         cd <checkout> && bin/dot apply && bash uninstall.sh
+✗ This terminal has no Full Disk Access, which --purge needs; nothing was changed
+    allow        it in System Settings > Privacy & Security > Full Disk Access
+    next         quit the terminal and open it again, then: cd <checkout> && bash uninstall.sh --purge
+✗ No administrator access; nothing was changed.
+    next         bash uninstall.sh
 ✗ brew would not say where it is installed; nothing was changed
     try          brew --prefix
 ```
@@ -1802,6 +1819,7 @@ A dry run says the same as a warning and goes on:
 ```
 ▲ terminal     this runs in <cask>, which would be removed -- do the real run from Terminal
 ▲ terminal     could not tell which app this is running in -- use Terminal, which stays
+▲ disk access  this terminal may not read what the apps keep -- the real run needs Full Disk Access
 ▲ checkout     this Mac was set up from <other checkout> -- the real run must start there
 ▲ checkout     the links on this Mac still say <old path> -- run bin/dot apply before the real run
 ```
@@ -1838,14 +1856,15 @@ your own files and are never deleted; see
 Delete them, or the other files in the state folder, once you have looked.
 
 ```
-▲ left alone   ~/.colima -- colima is not installed to delete it with
+▲ left alone   <mise folder> -- mise is not installed to delete it with
 ✗ colima       could not delete the VM, with every image and volume -- try: colima delete --data --force
 ✗ <n> problems above -- stopping before the links, so the next run can finish
 ✗ <n> problems above -- the real run will not start until that is fixed
 ```
 
-The first two are from `--purge`, and `mise` gives the same two. Without the
-tool, delete the folder yourself. The third follows any failure up to that
+The first two are from `--purge`, and `mise` gives the same two, the first only for
+a folder it was told to keep somewhere else. Without the tool, delete the folder
+yourself. The third follows any failure up to that
 point, a module's included. The last is the dry run's: it lists everything all
 the same. Fix what the lines above name and run the same command again.
 
@@ -1859,11 +1878,12 @@ here unless you have a copy of what matters.
 
 ```
 ✗ homebrew     looks installed but could not be loaded -- refusing to guess what it owns
-✗ casks        could not remove <cask> -- remove it by hand, then re-run
+✗ casks        could not remove <cask> -- brew says why above
 ✗ casks        brew could not list them -- nothing was removed
 ✗ casks        brew reported an error, and could not say what is left
-▲ casks        brew reported an error, but no cask is left
+▲ casks        brew reported an error, but <cask> is gone
 ✗ <n> problems above -- stopping before Homebrew and the repo
+    next         fix what is marked, then: cd <checkout> && bash uninstall.sh
 ```
 
 Any failure stops the run before Homebrew and the checkout are removed, so
@@ -1871,7 +1891,25 @@ nothing is stranded; see
 [casks go first](uninstall.md#casks-go-first-while-homebrew-still-works).
 Fix what the lines above it name, for example with
 `brew uninstall --cask <cask>`, then run `bash uninstall.sh` again. If macOS
-refused, allow the terminal under *Privacy & Security > App Management*.
+refused, allow the terminal under *Privacy & Security > App Management*. The
+other casks are gone, and `dot` and the config are still there.
+
+```
+✗ GitHub CLI   could not say who is signed in -- try: gh auth logout
+✗ GitHub CLI   could not sign <user> out of <host> -- try: gh auth logout
+▲ GitHub CLI   <user> is signed out here, but <host> may still accept the token
+▲ GitHub CLI   is not installed to sign out with -- its token stays in the keychain
+▲ left alone   ~/<path> -- a link somewhere else, not this repo's doing
+▲ left alone   ~/.colima -- it holds a VM of another colima profile
+✗ not removed  ~/<path> -- the removal failed
+✗ not put back ~/<path> -- the copy failed
+▲ left alone   ~/<path> -- something is there again
+```
+
+From `--purge`. A token GitHub may still accept is taken back under *Settings >
+Applications* there. One left in the keychain is the item `gh:github.com` in
+Keychain Access. Delete another profile with `colima delete --data <profile>`.
+The copies `not put back` are still in the backups.
 
 ```
 ▲ <n> formulas are named by no Brewfile here -- they go too
@@ -1922,8 +1960,13 @@ Interrupted; <checkout> is still there. What Homebrew removed stays removed.
 Interrupted; delete what is left of <checkout> yourself.
 ```
 
-From the last step, after the apps are gone. The first means `sudo` said no: run
-the command again with an administrator's password.
+From the last step, after the apps are gone. The first means `sudo` said no this
+time: run the command again with an administrator's password.
+
+`--purge` can end its list with `could not be removed: <path>`, `was kept, or an
+open app made it again: <path>`, or `simulators that would not go, so Xcode was
+kept to delete them with`. Quit the app and delete the path yourself; for the
+simulators, `xcrun simctl runtime delete all`, then Xcode.
 
 ```
 Homebrew's uninstaller failed, so <checkout> was kept.

@@ -123,8 +123,118 @@ check_checkout() {
   fi
 }
 
+# Without it brew stops on the first app whose recent-documents list it may not
+# read, with that app deleted and still on its list.
+check_disk_access() {
+  local dir="$HOME/Library/Application Support/com.apple.sharedfilelist"
+  ((DOT_PURGE)) && [[ -n $caskroom && -d $dir ]] || return 0
+  compgen -G "$caskroom/*" >/dev/null || return 0
+  if ls "$dir" >/dev/null 2>&1; then return 0; fi
+  if [[ $DOT_DRY_RUN == 1 ]]; then
+    warn 'disk access' 'this terminal may not read what the apps keep -- the real run needs Full Disk Access'
+  else
+    die "This terminal has no Full Disk Access, which --purge needs; nothing was changed" \
+      allow 'it in System Settings > Privacy & Security > Full Disk Access' \
+      next "quit the terminal and open it again, then: cd $here && $again"
+  fi
+}
+
 check_terminal
 check_checkout
+check_disk_access
+
+apps_dir=${DOT_APPS_DIR:-/Applications}
+developer_dir=${DOT_DEVELOPER_DIR:-/Library/Developer}
+homebrew_dir=${DOT_HOMEBREW_DIR:-/opt/homebrew}
+
+# What the tools here leave in $HOME, and nothing that a Mac without them has.
+leftovers=(
+  .claude
+  .colima
+  .docker
+  Library/Caches/colima
+  .local/share/mise
+  .local/state/mise
+  Library/Caches/mise
+  .npm
+  .bun
+  .gradle
+  .m2
+  .cache/uv
+  go/pkg
+  Library/Caches/go-build
+  Library/Caches/golangci-lint
+  Library/Caches/pip
+  .config/gh
+  .config/gcloud
+  .ssh/claude_github
+  .ssh/claude_github.pub
+  .local/state/zsh
+  .local/share/zoxide
+  .cache/gh
+  .cache/starship
+  .local/state/gh
+  .local/state/cmux
+  .vscode-shared
+  .copilot
+  .homebrew
+  'Library/Group Containers/group.2BUA8C4S2C.com.1password'
+)
+
+other_colima() {
+  local file
+  for file in "$HOME"/.colima/*/colima.yaml; do
+    if [[ -f $file && $file != */default/colima.yaml ]]; then return 0; fi
+  done
+  return 1
+}
+
+# Reached through a link, it is a folder the owner keeps somewhere else.
+linked_away() {
+  local path=$1 parent home
+  [[ ! -L $path ]] || return 0
+  parent=$(cd -P "${path%/*}" 2>/dev/null && pwd) || return 0
+  home=$(cd -P "$HOME" && pwd)
+  path=${path%/*}
+  [[ $parent != "$home${path#"$HOME"}" ]]
+}
+
+# Read before anything goes, so the preview and the real run see the same disk.
+gone=() put_back=() last=() xcodes=()
+claude_key=0
+if ((DOT_PURGE)); then
+  if [[ -f $HOME/.ssh/claude_github ]]; then claude_key=1; fi
+  for path in "${leftovers[@]}"; do
+    if [[ -e $HOME/$path || -L $HOME/$path ]]; then gone+=("$HOME/$path"); fi
+  done
+  for path in "$apps_dir"/Xcode*.app; do
+    if [[ -d $path ]]; then xcodes+=("$path"); fi
+  done
+  if ((${#xcodes[@]})); then
+    last=("${xcodes[@]}")
+    for path in CoreSimulator CoreDevice DeviceKit PrivateFrameworks; do last+=("$developer_dir/$path"); done
+    last+=("$HOME/Library/Developer" "$HOME/Library/Caches/com.apple.dt.Xcode" "$HOME/Library/Logs/CoreSimulator"
+      "$HOME/Library/Preferences/com.apple.dt.Xcode.plist" "$HOME/Library/Preferences/com.apple.iphonesimulator.plist")
+  fi
+  last+=("$developer_dir/CommandLineTools")
+  for path in "${!last[@]}"; do
+    if [[ ! -e ${last[path]} ]]; then unset 'last[path]'; fi
+  done
+  last=(${last[@]+"${last[@]}"})
+
+  # The oldest copy is the one from before the first apply.
+  declare -A seen=()
+  while IFS= read -r -d '' path; do
+    rel=${path#"$DOT_STATE/backups/"}
+    rel=${rel#*/}
+    if [[ -n ${seen[$rel]:-} ]]; then continue; fi
+    seen[$rel]=1
+    if [[ -L $HOME/$rel && $(readlink "$HOME/$rel") == "$DOT_ROOT/"* || ! -e $HOME/$rel && ! -L $HOME/$rel ]] ||
+      { [[ $rel == .local/bin/dot ]] && grep -qF "DOT_ROOT=\"$DOT_ROOT\"" "$HOME/$rel" 2>/dev/null; }; then
+      put_back+=("$path"$'\t'"$HOME/$rel")
+    fi
+  done < <(find -H "$DOT_STATE/backups" -mindepth 2 \( -type f -o -type l \) -print0 2>/dev/null | sort -z)
+fi
 
 if [[ $DOT_DRY_RUN != 1 ]]; then
   [[ -t 0 ]] ||
@@ -159,6 +269,12 @@ if [[ $DOT_DRY_RUN != 1 ]] && ((have_brew)); then
   ui_unwatch
 fi
 
+# Asked for here, or a no would only come once the apps are gone.
+if [[ $DOT_DRY_RUN != 1 ]] && ((have_brew || ${#last[@]})); then
+  say 'Homebrew and Xcode need an administrator password to go.'
+  sudo -v || die 'No administrator access; nothing was changed.' next "$again"
+fi
+
 # Asked before the config goes, for the closing list.
 defaults_changed=0
 if cfg_exists && grep -qx macos-defaults < <(modules_enabled 2>/dev/null); then defaults_changed=1; fi
@@ -183,9 +299,13 @@ mise_runtimes() {
 
 # LABEL WHAT DIR COMMAND...
 purge_with() {
-  local label=$1 what=$2 dir=${3/#$HOME/\~}
+  local label=$1 what=$2 full=$3 dir=${3/#$HOME/\~}
   shift 3
   if ! command -v "$1" >/dev/null 2>&1; then
+    if [[ $full == "$HOME/.colima" || $full == "$HOME/.local/share/mise" ]]; then
+      say "$label" "$1 is not installed -- $dir goes below"
+      return 0
+    fi
     warn 'left alone' "$dir -- $1 is not installed to delete it with"
     return 0
   fi
@@ -199,6 +319,16 @@ purge_with() {
     fail "$label" "could not delete $what -- try: $*"
   fi
 }
+
+# The hooks take the links as proof they ran, so a failed one needs them there
+# on the next try. A dry run goes on: its reader needs the whole list.
+stop_before_links() {
+  if ((DOT_FAILURES > 0)) && [[ $DOT_DRY_RUN != 1 ]]; then
+    die "$(ui_count "$DOT_FAILURES" problem) above -- stopping before the links, so the next run can finish" \
+      next "$again"
+  fi
+}
+stop_before_links
 
 if ((DOT_PURGE)); then
   heading 'Data' '--purge'
@@ -214,13 +344,8 @@ if ((DOT_PURGE)); then
   fi
 fi
 
-# The hooks take the links as proof they ran, so a failed one needs them there
-# on the next try. A dry run goes on: its reader needs the whole list.
 hook_failures=$DOT_FAILURES
-if ((hook_failures > 0)) && [[ $DOT_DRY_RUN != 1 ]]; then
-  die "$(ui_count "$DOT_FAILURES" problem) above -- stopping before the links, so the next run can finish" \
-    next "$again"
-fi
+stop_before_links
 
 heading 'Links'
 mapfile -t links < <(fs_repo_links)
@@ -228,82 +353,21 @@ if ((${#links[@]})); then
   for link in "${links[@]}"; do
     fs_unlink "$link"
   done
+  dim 'a folder this leaves empty goes too'
 else
   say links 'none found'
 fi
 
-heading 'CLI'
-shim="$HOME/.local/bin/dot"
-if [[ -f $shim ]]; then
-  if grep -qF "DOT_ROOT=\"$DOT_ROOT\"" "$shim" 2>/dev/null; then
-    fs_discard "$shim"
-  else
-    warn 'left alone' "points at a different checkout: ${shim/#$HOME/\~}"
-  fi
-else
-  say dot 'not installed'
-fi
-
-heading 'Config'
-if [[ -f $DOT_CONFIG ]]; then
-  fs_discard "$DOT_CONFIG"
-  [[ $DOT_DRY_RUN == 1 ]] || rmdir "$(dirname "$DOT_CONFIG")" 2>/dev/null || true
-else
-  say config 'none found'
-fi
-
-heading 'Logs'
-if [[ -n $(find "$DOT_STATE/logs" -mindepth 1 -maxdepth 1 -type f -name '*.log' -print -quit 2>/dev/null) ]]; then
-  while IFS= read -r logfile; do
-    fs_discard "$logfile"
-  done < <(find "$DOT_STATE/logs" -mindepth 1 -maxdepth 1 -type f -name '*.log' | sort)
-  if [[ $DOT_DRY_RUN != 1 && -z $(find "$DOT_STATE/logs" -mindepth 1 -print -quit) ]]; then
-    rmdir "$DOT_STATE/logs"
-  fi
-else
-  say logs 'none found'
-fi
-
-# True when the state directory holds anything but an empty backups/ and the
-# transcripts the Logs step removes.
-state_foreign() {
-  local entry
-  while IFS= read -r entry; do
-    case $entry in
-      "$DOT_STATE/backups" | "$DOT_STATE/logs") continue ;;
-    esac
-    if [[ $(dirname "$entry") == "$DOT_STATE/logs" && $entry == *.log && -f $entry && ! -L $entry ]]; then
-      continue
-    fi
-    return 0
-  done < <(find "$DOT_STATE" -mindepth 1)
-  return 1
+# FILE...: the folders above each, up to $HOME. rmdir takes only an empty one.
+prune_above() {
+  local dir
+  [[ $DOT_DRY_RUN != 1 ]] || return 0
+  for dir in "$@"; do
+    dir=${dir%/*}
+    while [[ $dir == "$HOME"/* ]] && { [[ ! -d $dir ]] || rmdir "$dir" 2>/dev/null; }; do dir=${dir%/*}; done
+  done
 }
-
-heading 'Backups'
-if [[ -n $(find -H "$DOT_STATE/backups" -mindepth 1 -print -quit 2>/dev/null) ]]; then
-  warn 'kept' "${DOT_STATE/#$HOME/\~}/backups"
-  dim 'Your own files, moved aside by an earlier apply. Nothing else has a copy.'
-  dim 'Delete them yourself once you have looked.'
-else
-  say backups 'none to keep'
-  if [[ -L $DOT_STATE || -L $DOT_STATE/backups || -L $DOT_STATE/logs ]]; then
-    warn 'left alone' "${DOT_STATE/#$HOME/\~} -- a link somewhere else, not this repo's doing"
-  elif [[ -d $DOT_STATE ]]; then
-    if state_foreign; then
-      warn 'left alone' "${DOT_STATE/#$HOME/\~} holds files this repo did not create"
-    else
-      info 'remove' "${DOT_STATE/#$HOME/\~}"
-      if [[ $DOT_DRY_RUN != 1 ]]; then
-        for dir in "$DOT_STATE/logs" "$DOT_STATE/backups" "$DOT_STATE"; do
-          if [[ -d $dir ]]; then
-            rmdir "$dir" 2>/dev/null || fail 'not removed' "${dir/#$HOME/\~} -- it is not empty"
-          fi
-        done
-      fi
-    fi
-  fi
-fi
+prune_above ${links[@]+"${links[@]}"} "$HOME/.docker/cli-plugins/x" "$HOME/.config/git/x"
 
 heading 'Applications'
 
@@ -357,6 +421,7 @@ zap_paths() {
   done <<<"$list"
 }
 
+zapped=()
 show_zap() {
   local json cask paths path
   dim 'and their data, to the Trash or deleted, whatever is there:'
@@ -369,22 +434,17 @@ show_zap() {
     if ! paths=$(zap_paths "$json" "$cask"); then
       warn data "$cask -- could not be listed"
     elif [[ -n $paths ]]; then
-      while IFS= read -r path; do say "$cask" "$path"; done <<<"$paths"
+      while IFS= read -r path; do
+        say "$cask" "$path"
+        zapped+=("${path/#\~/$HOME}")
+      done <<<"$paths"
     fi
   done
 }
 
-cask_progress() {
-  if [[ $1 == '==> Uninstalling Cask '* ]]; then
-    ui_at "$cask_gone" "${#casks[@]}" count "${1#==> Uninstalling Cask }"
-    cask_gone=$((cask_gone + 1))
-  fi
-  return 1
-}
-
 remove_applications() {
-  local cask listed
-  local -a casks=() zap=()
+  local cask listed n=0
+  local -a casks=() zap=() failed=()
 
   info services 'stop --all'
   if [[ $DOT_DRY_RUN != 1 ]]; then
@@ -413,22 +473,29 @@ remove_applications() {
     dim 'their settings and data stay; --purge takes those too'
   fi
   [[ $DOT_DRY_RUN != 1 ]] || return 0
-  cask_gone=0
+  # One brew each: brew gives up on every cask after the one it exits on.
   ui_watch removing "$(ui_count "${#casks[@]}" cask)"
-  if brew uninstall --cask "${zap[@]}" --force "${casks[@]}" 2>&1 | ui_quote cask_progress; then
-    ui_unwatch
-    return 0
-  fi
+  for cask in "${casks[@]}"; do
+    ui_at "$n" "${#casks[@]}" count "$cask"
+    n=$((n + 1))
+    if ! HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 \
+      brew uninstall --cask "${zap[@]}" --force "$cask" 2>&1 | ui_quote; then
+      failed+=("$cask")
+    fi
+  done
   ui_unwatch
+  ((${#failed[@]})) || return 0
   if ! listed=$(brew list --cask 2>/dev/null); then
     fail casks 'brew reported an error, and could not say what is left'
-  elif [[ -n $listed ]]; then
-    while IFS= read -r cask; do
-      fail casks "could not remove $cask -- remove it by hand, then re-run"
-    done <<<"$listed"
-  else
-    warn casks 'brew reported an error, but no cask is left'
+    return 0
   fi
+  for cask in "${failed[@]}"; do
+    if grep -qxF "$cask" <<<"$listed"; then
+      fail casks "could not remove $cask -- brew says why above"
+    else
+      warn casks "brew reported an error, but $cask is gone"
+    fi
+  done
 }
 
 if ((have_brew)); then
@@ -437,11 +504,161 @@ else
   say casks 'Homebrew is not installed; nothing to remove'
 fi
 
-heading 'Homebrew and the repo'
+# gh keeps its token in the keychain, where deleting its folder leaves it.
+sign_out_gh() {
+  local logins host user
+  if ! command -v gh >/dev/null 2>&1; then
+    warn 'GitHub CLI' 'is not installed to sign out with -- its token stays in the keychain'
+    return 0
+  fi
+  info 'sign out' 'the GitHub CLI, from every account'
+  [[ $DOT_DRY_RUN != 1 ]] || return 0
+  if ! logins=$(env -u GH_TOKEN -u GITHUB_TOKEN gh auth status --json hosts --jq '.hosts[][] | "\(.host) \(.login)"' 2>/dev/null); then
+    fail 'GitHub CLI' 'could not say who is signed in -- try: gh auth logout'
+    return 1
+  fi
+  while read -r host user; do
+    [[ -n $user ]] || continue
+    if env -u GH_TOKEN -u GITHUB_TOKEN gh auth logout --hostname "$host" --user "$user" </dev/null >/dev/null 2>&1; then continue; fi
+    if env -u GH_TOKEN -u GITHUB_TOKEN gh auth logout --no-revoke --hostname "$host" --user "$user" </dev/null >/dev/null 2>&1; then
+      warn 'GitHub CLI' "$user is signed out here, but $host may still accept the token"
+    else
+      fail 'GitHub CLI' "could not sign $user out of $host -- try: gh auth logout"
+      return 1
+    fi
+  done <<<"$logins"
+}
 
-if ((DOT_FAILURES > hook_failures)); then
-  die "$(ui_count "$DOT_FAILURES" problem) above -- stopping before Homebrew and the repo"
+take_leftover() {
+  local path=$1 short=${1/#$HOME/\~}
+  if linked_away "$path"; then
+    warn 'left alone' "$short -- a link somewhere else, not this repo's doing"
+    return 0
+  fi
+  if [[ $path == "$HOME/.colima" ]] && other_colima; then
+    warn 'left alone' "$short -- it holds a VM of another colima profile"
+    return 0
+  fi
+  if [[ $path == "$HOME/.config/gh" && -f $path/hosts.yml ]] && ! sign_out_gh; then return 0; fi
+  info remove "$short"
+  [[ $DOT_DRY_RUN != 1 ]] || return 0
+  # Go writes its module cache read-only.
+  rm -rf "$path" 2>/dev/null || { chmod -R u+w "$path" 2>/dev/null && rm -rf "$path" 2>/dev/null; } ||
+    fail 'not removed' "$short -- the removal failed"
+}
+
+if ((DOT_PURGE)); then
+  heading 'Leftovers' '--purge'
+  if ((${#gone[@]})); then
+    for path in "${gone[@]}"; do take_leftover "$path"; done
+  else
+    say leftovers 'none found'
+  fi
 fi
+
+# Zap can fail to move a file to the Trash and still exit 0.
+stuck=()
+for path in ${zapped[@]+"${zapped[@]}"} ${gone[@]+"${gone[@]}"}; do
+  if [[ $path != "$prefix"/* ]] && [[ -e $path || -L $path ]]; then stuck+=("$path"); fi
+done
+
+stop_before_brew() {
+  local rerun="cd $here && $again"
+  ((DOT_FAILURES > hook_failures)) || return 0
+  if [[ $DOT_DRY_RUN == 1 ]]; then rerun+=' --dry-run'; fi
+  die "$(ui_count "$DOT_FAILURES" problem) above -- stopping before Homebrew and the repo" \
+    next "fix what is marked, then: $rerun"
+}
+stop_before_brew
+
+heading 'CLI'
+shim="$HOME/.local/bin/dot"
+if [[ -f $shim ]]; then
+  if grep -qF "DOT_ROOT=\"$DOT_ROOT\"" "$shim" 2>/dev/null; then
+    fs_discard "$shim"
+  else
+    warn 'left alone' "points at a different checkout: ${shim/#$HOME/\~}"
+  fi
+else
+  say dot 'not installed'
+fi
+
+heading 'Config'
+if [[ -f $DOT_CONFIG ]]; then
+  fs_discard "$DOT_CONFIG"
+  [[ $DOT_DRY_RUN == 1 ]] || rmdir "$(dirname "$DOT_CONFIG")" 2>/dev/null || true
+else
+  say config 'none found'
+fi
+
+heading 'Logs'
+if [[ -n $(find "$DOT_STATE/logs" -mindepth 1 -maxdepth 1 -type f -name '*.log' -print -quit 2>/dev/null) ]]; then
+  while IFS= read -r logfile; do
+    fs_discard "$logfile"
+  done < <(find "$DOT_STATE/logs" -mindepth 1 -maxdepth 1 -type f -name '*.log' | sort)
+  if [[ $DOT_DRY_RUN != 1 && -z $(find "$DOT_STATE/logs" -mindepth 1 -print -quit) ]]; then
+    rmdir "$DOT_STATE/logs"
+  fi
+else
+  say logs 'none found'
+fi
+
+# True when the state directory holds anything but an empty backups/ and the
+# transcripts the Logs step removes.
+state_foreign() {
+  local entry
+  while IFS= read -r entry; do
+    case $entry in
+      "$DOT_STATE/backups" | "$DOT_STATE/logs") continue ;;
+    esac
+    if [[ $(dirname "$entry") == "$DOT_STATE/logs" && $entry == *.log && -f $entry && ! -L $entry ]]; then
+      continue
+    fi
+    return 0
+  done < <(find "$DOT_STATE" -mindepth 1)
+  return 1
+}
+
+heading 'Backups'
+for pair in ${put_back[@]+"${put_back[@]}"}; do
+  copy=${pair%%$'\t'*} path=${pair#*$'\t'}
+  info 'put back' "${path/#$HOME/\~}"
+  [[ $DOT_DRY_RUN != 1 ]] || continue
+  # Another program can have made one since.
+  if [[ -e $path || -L $path ]]; then
+    warn 'left alone' "${path/#$HOME/\~} -- something is there again"
+  elif ! { mkdir -p "${path%/*}" && cp -pP "$copy" "$path"; }; then
+    fail 'not put back' "${path/#$HOME/\~} -- the copy failed"
+  fi
+done
+if [[ -n $(find -H "$DOT_STATE/backups" -mindepth 1 -print -quit 2>/dev/null) ]]; then
+  warn 'kept' "${DOT_STATE/#$HOME/\~}/backups"
+  dim 'Your own files, moved aside by an earlier apply. Nothing else has a copy.'
+  dim 'Delete them yourself once you have looked.'
+else
+  say backups 'none to keep'
+  if [[ -L $DOT_STATE || -L $DOT_STATE/backups || -L $DOT_STATE/logs ]]; then
+    warn 'left alone' "${DOT_STATE/#$HOME/\~} -- a link somewhere else, not this repo's doing"
+  elif [[ -d $DOT_STATE ]]; then
+    if state_foreign; then
+      warn 'left alone' "${DOT_STATE/#$HOME/\~} holds files this repo did not create"
+    else
+      info 'remove' "${DOT_STATE/#$HOME/\~}"
+      if [[ $DOT_DRY_RUN != 1 ]]; then
+        for dir in "$DOT_STATE/logs" "$DOT_STATE/backups" "$DOT_STATE"; do
+          if [[ -d $dir ]]; then
+            rmdir "$dir" 2>/dev/null || fail 'not removed' "${dir/#$HOME/\~} -- it is not empty"
+          fi
+        done
+      fi
+    fi
+  fi
+fi
+
+prune_above "$shim" "$DOT_CONFIG" "$DOT_STATE" ${links[@]+"${links[@]}"} ${gone[@]+"${gone[@]}"}
+
+heading 'Homebrew and the repo'
+stop_before_brew
 
 ignored_files() {
   git -C "$1" --no-optional-locks status --porcelain --ignored 2>/dev/null |
@@ -516,6 +733,9 @@ else
   warn_foreign Formula formula
 fi
 repo_losses
+if ((${#xcodes[@]})); then info remove 'every iOS, watchOS, tvOS and visionOS simulator'; fi
+for path in ${last[@]+"${last[@]}"}; do info remove "${path/#$HOME/\~}"; done
+if ((DOT_PURGE && have_brew)) && [[ $prefix == "$homebrew_dir" ]]; then info remove "$prefix"; fi
 info 'remove' "$DOT_ROOT"
 
 if [[ $DOT_DRY_RUN == 1 ]]; then
@@ -530,25 +750,33 @@ fi
 
 # LABEL PATH, for each thing on this disk that no step above takes.
 still_here() {
-  local xcode
+  local path
   if [[ -n $(find -H "$DOT_STATE/backups" -mindepth 1 -print -quit 2>/dev/null) ]]; then
     printf '%s\n' "your own files, moved aside by an apply: $DOT_STATE/backups"
   fi
   if ((DOT_PURGE == 0)); then
     printf '%s\n' "the apps' settings and data: in ~/Library, and folders such as ~/.claude"
   fi
-  if colima_data; then printf '%s\n' "the colima VM, with its images and volumes: $HOME/.colima"; fi
   if mise_runtimes; then printf '%s\n' "language runtimes: $mise_data"; fi
-  if [[ -f $HOME/.ssh/claude_github ]]; then
+  if ((claude_key)); then
+    printf '%s\n' "Claude's public key on GitHub, twice: delete it at https://github.com/settings/keys"
+  elif [[ -f $HOME/.ssh/claude_github ]]; then
     printf '%s\n' "Claude's SSH key, which GitHub still accepts: $HOME/.ssh/claude_github"
   fi
-  if [[ -f $HOME/.config/gh/hosts.yml ]]; then printf '%s\n' "the GitHub sign-in: $HOME/.config/gh"; fi
-  if [[ -d $HOME/.config/gcloud ]]; then printf '%s\n' "the Google Cloud sign-in: $HOME/.config/gcloud"; fi
-  for xcode in "${DOT_APPS_DIR:-/Applications}"/Xcode*.app; do
-    if [[ -d $xcode ]]; then printf '%s\n' "Xcode, and its simulators: $xcode"; fi
-  done
+  if ((DOT_PURGE)); then
+    for path in ${stuck[@]+"${stuck[@]}"}; do
+      printf '%s\n' "was kept, or an open app made it again: $path"
+    done
+  else
+    if colima_data; then printf '%s\n' "the colima VM, with its images and volumes: $HOME/.colima"; fi
+    if [[ -f $HOME/.config/gh/hosts.yml ]]; then printf '%s\n' "the GitHub sign-in: $HOME/.config/gh"; fi
+    if [[ -d $HOME/.config/gcloud ]]; then printf '%s\n' "the Google Cloud sign-in: $HOME/.config/gcloud"; fi
+    for path in "$apps_dir"/Xcode*.app; do
+      if [[ -d $path ]]; then printf '%s\n' "Xcode, and its simulators: $path"; fi
+    done
+    printf '%s\n' 'Xcode Command Line Tools, on purpose'
+  fi
   if ((defaults_changed)); then printf '%s\n' 'macOS settings, as dot apply set them'; fi
-  printf '%s\n' 'Xcode Command Line Tools, on purpose'
 }
 
 # The last steps remove Homebrew, which owns this bash, and the repo, which
@@ -556,27 +784,70 @@ still_here() {
 handoff=$(mktemp -t dotfiles-uninstall)
 {
   printf '#!/bin/bash\nset -u\n'
-  printf '%s=%q\n' root "$DOT_ROOT" here "$here" prefix "$prefix" uninstaller "$__DOT_UNINSTALLER" again "$again"
+  printf '%s=%q\n' root "$DOT_ROOT" here "$here" prefix "$prefix" uninstaller "$__DOT_UNINSTALLER" again "$again" \
+    purge "$DOT_PURGE" homebrew_dir "$homebrew_dir" developer_dir "$developer_dir" xcode "${xcodes[0]:-}" xcrun "${DOT_XCRUN_BIN:-/usr/bin/xcrun}"
+  printf 'last=('
+  if ((${#last[@]})); then printf ' %q' "${last[@]}"; fi
+  printf ' )\n'
   cat <<'EOF'
 trap 'rm -f "$uninstaller" "$0"' EXIT
 trap 'echo; echo "Interrupted; $root is still there. What Homebrew removed stays removed." >&2; exit 1' INT TERM
 cd "$HOME" || exit 1
 EOF
-  if ((have_brew)); then
+  if ((have_brew || ${#last[@]})); then
     cat <<'EOF'
-echo
-echo "==> Uninstalling Homebrew (it will ask for your password)"
-# Asked first: Homebrew's script needs it only after the packages are gone.
+# Asked again: the first answer runs out during a long removal, and Homebrew's
+# script needs it only after the packages are gone.
 if ! sudo -v; then
   echo "No administrator access, so Homebrew and $root were kept." >&2
   echo "  Try again: cd $here && $again" >&2
   exit 1
 fi
+EOF
+  fi
+  if ((have_brew)); then
+    cat <<'EOF'
+echo
+echo "==> Uninstalling Homebrew"
 # NONINTERACTIVE=1 implies --force: you already typed 'remove' once.
 if ! NONINTERACTIVE=1 /bin/bash "$uninstaller" --path="$prefix"; then
   echo "Homebrew's uninstaller failed, so $root was kept." >&2
   echo "  Read its output above, then remove the checkout yourself." >&2
   exit 1
+fi
+EOF
+  fi
+  if ((DOT_PURGE)); then
+    cat <<'EOF'
+if [ "$prefix" = "$homebrew_dir" ] && [ -e "$prefix" ]; then sudo rm -rf "$prefix"; fi
+simulators() {
+  DEVELOPER_DIR="$xcode/Contents/Developer" "$xcrun" simctl runtime "$@"
+}
+kept=''
+if [ -n "$xcode" ]; then
+  echo
+  echo "==> Removing the simulators"
+  simulators delete all
+  tries=0
+  # simctl answers before the images are gone, and only Xcode can delete them.
+  while true; do
+    if ! list=$(simulators list 2>&1); then kept=1; break; fi
+    printf '%s\n' "$list" | grep -qE ' [0-9A-F]{8}-[0-9A-F-]{27} ' || break
+    tries=$((tries + 1))
+    if [ "$tries" -ge 60 ]; then kept=1; break; fi
+    sleep 5
+  done
+fi
+if [ "${#last[@]}" -gt 0 ]; then
+  echo
+  echo "==> Removing Apple's developer tools"
+  for path in "${last[@]}"; do
+    if [ -n "$kept" ]; then
+      case $path in *.app | "$developer_dir/CoreSimulator" | "$HOME/Library/Developer") continue ;; esac
+    fi
+    sudo rm -rf "$path"
+  done
+  if [ -z "$kept" ]; then sudo xcode-select --reset; fi
 fi
 EOF
   fi
@@ -588,12 +859,23 @@ if ! rm -rf "$root"; then
   echo "Could not remove all of $root; delete what is left of it yourself." >&2
   exit 1
 fi
+if [ "$purge" = 1 ]; then rmdir -p "${root%/*}" 2>/dev/null; fi
 echo
 echo "==> Done. Still on this Mac:"
 if [ -n "$prefix" ] && [ -e "$prefix" ]; then
   echo "    what Homebrew's uninstaller left: $prefix"
 fi
 EOF
+  if ((DOT_PURGE)); then
+    cat <<'EOF'
+if [ -n "$kept" ]; then echo "    simulators that would not go, so Xcode was kept to delete them with"; fi
+if [ "${#last[@]}" -gt 0 ]; then
+  for path in "${last[@]}"; do
+    if [ -e "$path" ]; then echo "    could not be removed: $path"; fi
+  done
+fi
+EOF
+  fi
   while IFS= read -r line; do printf 'echo %q\n' "    $line"; done < <(still_here)
   printf '%s\n' 'echo "    Open a new terminal: this one still has the old PATH."'
 } >"$handoff"

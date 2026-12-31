@@ -974,6 +974,7 @@ pick_claude() {
   [ "$status" -eq 0 ]
   [ "$(<"$HOME/.ssh/claude_github")" = "$before" ]
   [[ $output == *"$(<"$HOME/.ssh/claude_github.pub")"* ]]
+  [[ $output == *'If GitHub does not have it yet'* ]]
 }
 
 @test "claude key: a key that cannot be made is a warning, and the config stands" {

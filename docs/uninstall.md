@@ -3,7 +3,7 @@
 ```sh
 bash uninstall.sh --dry-run    # print every intended change, make none
 bash uninstall.sh              # do it, and keep your apps' data
-bash uninstall.sh --purge      # take the data too
+bash uninstall.sh --purge      # leave the Mac as it was before install.sh
 ```
 
 The counterpart to `install.sh` rather than a sixth `dot` verb: `bin/dot` is
@@ -13,10 +13,9 @@ behind the command you type every day. The interactive run shows you the
 script under `--dry-run`, not a hand-written summary that could drift from it.
 
 A full reset — module `remove.sh` hooks, links, generated files, config, logs,
-applications, Homebrew, and finally the checkout. **Xcode Command Line Tools
-are left installed**, being macOS developer plumbing rather than something this
-repo chose for you. So are Xcode and its simulators. The run ends with a list of
-what is still on the Mac.
+applications, Homebrew, and finally the checkout. Without `--purge`, Xcode, its
+simulators and the Command Line Tools stay. The run ends with a list of what is
+still on the Mac.
 
 [Before you run it](#before-you-run-it) ·
 [What --purge adds](#what---purge-adds) ·
@@ -35,6 +34,11 @@ what is still on the Mac.
 - **Push what you want to keep.** The preview names uncommitted and ignored files, commits
   on no remote on any branch, stashes, and worktrees that share the checkout's
   git history.
+- **For `--purge`, give Terminal Full Disk Access,** under *System Settings >
+  Privacy & Security*, then quit it and open it again. Homebrew may not read what
+  some apps keep without it, and stops halfway through the first one. The run
+  refuses to start until it is on.
+- **Have an administrator password.** It is asked for before anything goes.
 - **Save your work and quit your open apps,** the Claude app included. Homebrew
   asks most apps to quit and waits ten seconds, but some casks, such as Bruno
   and ZenNotes, do not name an app to ask. Either way the app is removed, open or
@@ -53,6 +57,22 @@ installing again picks it up. `--purge` also takes:
 | Your apps' settings, sign-ins and local documents | `brew uninstall --zap` |
 | The colima VM, with every image and volume | `colima delete --data` |
 | Every `mise` language runtime, other projects' too | `mise uninstall --all` |
+| `~/.claude`, with its conversations and memory | deleted |
+| What colima, Docker, mise and the languages leave: settings, state and caches | deleted |
+| The GitHub sign-in | `gh auth logout`, then its folder |
+| The Google Cloud sign-in, and Claude's SSH key | deleted; take the key off GitHub yourself |
+| zsh history and the zoxide database under `~/.local` | deleted |
+| Xcode, every simulator and the Command Line Tools | deleted with `sudo`, whoever installed them |
+| What Homebrew's uninstaller leaves in `/opt/homebrew` | deleted with `sudo` |
+
+It also copies back the files an `apply` once moved aside, the oldest copy of
+each, where nothing has taken the place. macOS settings are all that stays as
+`dot apply` set it.
+
+Your own `~/.zsh_history`, `~/.ssh/known_hosts` and `~/go/src` are not touched. A
+folder that is a link to somewhere else is left alone, and so is `~/.colima` when
+it holds a VM of another profile. `git` is gone with the Command Line Tools until
+`install.sh` puts them back.
 
 `--dry-run --purge` lists each file and folder of the apps that is on this disk.
 Most go to the Trash, some are deleted outright. The VM and the runtimes go
@@ -82,7 +102,8 @@ deletes the prefix and nothing outside it — left to itself it would strand
 every GUI app on the machine, still installed with nothing left that can remove
 them. `brew services` leaks the same way, so services are stopped first.
 
-If a cask *fails* to uninstall, the run stops before Homebrew: destroying the
+Each cask gets a `brew uninstall` of its own, so one that fails does not stop the
+rest. If a cask *fails* to uninstall, the run stops before Homebrew: destroying the
 only tool that could remove an app you just failed to remove is exactly the
 leftover this step prevents.
 
@@ -91,10 +112,13 @@ checkout (which holds the running script), so they hand off to a throwaway
 script under `/bin/bash` — the one shell still there once Homebrew is gone.
 Homebrew's uninstaller is downloaded before the first step, so a network
 failure changes nothing, and the checkout goes only once it has succeeded.
-Your password is asked for before it starts, since it would otherwise need it
-only once the packages were gone.
+Your password is asked for before the first step, and again here if that has run
+out.
 
-A module hook that fails stops the run before the links are removed. The hooks
+The `dot` command, the config and the logs go after the apps, so a run that
+stopped there still has them: fix what it names and run it again.
+
+A module hook that fails stops the run before any data or link is removed. The hooks
 take those links as proof that the module ran, so the next run needs them.
 
 ## Three things it will not do
@@ -102,7 +126,7 @@ take those links as proof that the module ran, so the next run needs them.
 - **It never deletes your backup tree.** `~/.local/state/dotfiles/backups/`
   holds real files an earlier `apply` moved aside, and nothing else has a copy.
   It is reported as kept, and deleting it is yours to do.
-- **It never deletes a real file it did not put there.** Symlinks into the
+- **Without `--purge`, it never deletes a real file it did not put there.** Symlinks into the
   repo, the generated files it can prove it wrote — `config.local`,
   `config.claude` and `allowed_signers` by their header, `~/.claude/settings.json` and the Claude app's settings leaf by leaf —
   and the paths that are the repo's own by definition. The directories then go

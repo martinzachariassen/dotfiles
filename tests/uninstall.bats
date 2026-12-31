@@ -238,18 +238,23 @@ printf 'brew %s\n' "\$*" >>"$CALLS"
 case "\$1 \${2:-}" in
   'shellenv ') printf 'export PATH="%s:\$PATH"\n' "$STUBS" ;;
   'list --cask')
-    if [ -e "$DOT_TMP/casks-failed" ]; then exit \${STUB_RELIST_EXIT:-0}; fi
+    if [ -e "$DOT_TMP/casks-failed" ]; then cat "$DOT_TMP/casks-failed"; exit \${STUB_RELIST_EXIT:-0}; fi
     printf '%s\n' \${STUB_CASKS:-} ;;
   'list --formula') printf '%s\n' bash ncurses ;;
   'leaves --installed-on-request') printf '%s\n' \${STUB_LEAVES:-bash} ;;
   '--caskroom ') echo "$DOT_TMP/Caskroom" ;;
   '--prefix ') echo "$DOT_TMP/homebrew" ;;
   'info --json=v2') cat "$DOT_TMP/casks.json" 2>/dev/null ;;
-  'uninstall --cask') if [ -n "\${STUB_UNINSTALL_FAILS:-}" ]; then touch "$DOT_TMP/casks-failed"; exit 1; fi ;;
+  'uninstall --cask') if [ -n "\${STUB_UNINSTALL_FAILS:-}" ]; then touch "$DOT_TMP/casks-failed"; exit 1; fi
+    for last in "\$@"; do :; done
+    if [ "\$last" = "\${STUB_BAD_CASK:-}" ]; then echo "\$last" >"$DOT_TMP/casks-failed"; exit 1; fi ;;
 esac
 exit 0
 STUB
   printf '#!/bin/bash\nprintf "sudo %%s\\n" "$*" >>"%s"\nexit ${STUB_SUDO_EXIT:-0}\n' "$CALLS" >"$STUBS/sudo"
+  # Shadowed too, so a --purge under test can reach neither the keychain nor Xcode.
+  printf '#!/bin/bash\nprintf "gh %%s\\n" "$*" >>"%s"\nif [ "$2" = status ]; then echo "github.com me"; exit 0; fi\nexit ${STUB_GH_EXIT:-0}\n' "$CALLS" >"$STUBS/gh"
+  printf '#!/bin/bash\nprintf "xcrun %%s\\n" "$*" >>"%s"\nexit ${STUB_XCRUN_EXIT:-0}\n' "$CALLS" >"$STUBS/xcrun"
   local tool
   for tool in colima mise; do
     printf '#!/bin/bash\nprintf "%s %%s\\n" "$*" >>"%s"\nexit ${STUB_PURGE_EXIT:-0}\n' "$tool" "$CALLS" >"$STUBS/$tool"
@@ -274,7 +279,8 @@ real_uninstall() {
     python3 -c "import pty,sys; sys.exit(pty.spawn(sys.argv[1:]) >> 8)" "$@"' _ \
     env -i PATH="$STUBS:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
     DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" DOT_PS_BIN="$DOT_PS_BIN" \
-    DOT_JQ_BIN="$(command -v jq)" DOT_APPS_DIR="$DOT_TMP/apps" "$@" \
+    DOT_JQ_BIN="$(command -v jq)" DOT_APPS_DIR="$DOT_TMP/apps" DOT_DEVELOPER_DIR="$DOT_TMP/developer" \
+    DOT_HOMEBREW_DIR="$DOT_TMP/homebrew" DOT_XCRUN_BIN="$STUBS/xcrun" "$@" \
     "$BASH" "$CHECKOUT/uninstall.sh" ${UNINSTALL_OPTS:-}
   grep -q '^curl ' "$CALLS" || {
     echo 'the curl stub was never called: this run may have reached the network'
@@ -362,7 +368,8 @@ real_uninstall() {
 preview_uninstall() {
   run env -i PATH="$STUBS:/usr/bin:/bin:/usr/sbin" HOME="$HOME" DOT_STATE="$DOT_STATE" DOT_CONFIG="$DOT_CONFIG" TERM=dumb \
     DOT_CURL_BIN="$STUBS/curl" DOT_BREW_BIN="$STUBS/brew" DOT_PS_BIN="$DOT_PS_BIN" \
-    DOT_JQ_BIN="$(command -v jq)" DOT_COLUMNS=200 STUB_CASKS="${STUB_CASKS:-}" STUB_LEAVES="${STUB_LEAVES:-}" \
+    DOT_APPS_DIR="$DOT_TMP/apps" DOT_DEVELOPER_DIR="$DOT_TMP/developer" DOT_HOMEBREW_DIR="$DOT_TMP/homebrew" \
+    DOT_XCRUN_BIN="$STUBS/xcrun" DOT_JQ_BIN="$(command -v jq)" DOT_COLUMNS=200 STUB_CASKS="${STUB_CASKS:-}" STUB_LEAVES="${STUB_LEAVES:-}" \
     "$BASH" "$CHECKOUT/uninstall.sh" "$@" </dev/null
 }
 
@@ -607,11 +614,13 @@ with_data() {
   says data 'brew could not list it'
 }
 
-@test "uninstall: no administrator access keeps Homebrew and the checkout" {
+@test "uninstall: no administrator access changes nothing" {
   throwaway_checkout
+  ln -s "$CHECKOUT/lib" "$HOME/.marker"
   real_uninstall STUB_SUDO_EXIT=1
   [ "$status" -ne 0 ]
-  [[ $output == *"No administrator access"* ]]
+  [[ $output == *"No administrator access; nothing was changed."* ]]
+  [ -L "$HOME/.marker" ]
   [[ $output != *"Done."* ]]
   ! grep -q 'uninstaller ran' "$CALLS"
   [ -d "$CHECKOUT" ]
@@ -661,4 +670,145 @@ with_data() {
   [ "$status" -eq 0 ]
   [[ $output == *"$CHECKOUT"* ]]
   [[ $output != *"$DOT_TMP/other"* ]]
+}
+
+@test "uninstall: --purge without Full Disk Access does not start, and the preview says why" {
+  throwaway_checkout
+  local dir="$HOME/Library/Application Support/com.apple.sharedfilelist"
+  mkdir -p "$dir" "$DOT_TMP/Caskroom/firefox"
+  chmod 000 "$dir"
+
+  preview_uninstall --purge
+  [ "$status" -eq 1 ]
+  [[ $output == *"no Full Disk Access"*"nothing was changed"* ]]
+  preview_uninstall --purge --dry-run
+  [ "$status" -eq 0 ]
+  says 'disk access' 'this terminal may not read'
+  preview_uninstall --dry-run
+  ! says 'disk access' ''
+  chmod 700 "$dir"
+}
+
+@test "uninstall: one cask that fails is the only one blamed, and the next run finishes" {
+  throwaway_checkout
+  mkdir -p "$HOME/.local/bin"
+  printf 'export DOT_ROOT="%s"\n' "$(cd "$CHECKOUT" && pwd -P)" >"$HOME/.local/bin/dot"
+  : >"$DOT_CONFIG"
+
+  real_uninstall STUB_CASKS='firefox slack zed' STUB_BAD_CASK=slack
+  [ "$status" -ne 0 ]
+  grep -qx 'brew uninstall --cask --force zed' "$CALLS"
+  says casks 'could not remove slack'
+  [[ $output != *"could not remove firefox"* ]]
+  [[ $output == *"fix what is marked, then: cd "* ]]
+  [ -f "$HOME/.local/bin/dot" ]
+  [ -f "$DOT_CONFIG" ]
+  ! grep -q 'uninstaller ran' "$CALLS"
+
+  rm "$DOT_TMP/casks-failed"
+  real_uninstall STUB_CASKS=slack
+  [[ $output == *"Done."* ]]
+  [ ! -e "$HOME/.local/bin/dot" ]
+}
+
+@test "uninstall: a hook that fails under --purge stops before any data goes" {
+  failing_hook '[ "$DOT_DRY_RUN" != 1 ] && '
+  with_data
+  UNINSTALL_OPTS=--purge real_uninstall
+  [ "$status" -ne 0 ]
+  [[ $output == *"stopping before the links"* ]]
+  ! grep -qE '^(colima|mise) ' "$CALLS"
+}
+
+@test "uninstall: --purge takes what the tools left, and only that" {
+  throwaway_checkout
+  mkdir -p "$HOME/.claude/projects" "$HOME/.config/gh" "$HOME/.ssh" "$HOME/go/pkg/mod/x" "$HOME/go/src/mine" "$DOT_TMP/synced"
+  : >"$HOME/.config/gh/hosts.yml"
+  : >"$HOME/.ssh/claude_github"
+  : >"$HOME/.ssh/known_hosts"
+  : >"$HOME/.zsh_history"
+  : >"$DOT_TMP/synced/kept"
+  ln -s "$DOT_TMP/synced" "$HOME/.docker"
+  : >"$HOME/go/pkg/mod/x/file"
+  chmod 500 "$HOME/go/pkg/mod/x"
+
+  UNINSTALL_OPTS=--purge real_uninstall
+  [[ $output == *"Done."* ]]
+  [ ! -e "$HOME/.claude" ]
+  [ ! -e "$HOME/.config" ]
+  [ ! -e "$HOME/.ssh/claude_github" ]
+  [ ! -e "$HOME/go/pkg" ]
+  [ -d "$HOME/go/src/mine" ]
+  [ -f "$HOME/.ssh/known_hosts" ]
+  [ -f "$HOME/.zsh_history" ]
+  [ -L "$HOME/.docker" ]
+  [ -f "$DOT_TMP/synced/kept" ]
+  grep -qx 'gh auth logout --hostname github.com --user me' "$CALLS"
+  [[ $output == *"Claude's public key on GitHub"* ]]
+}
+
+@test "uninstall: without --purge none of it is touched" {
+  throwaway_checkout
+  mkdir -p "$HOME/.claude/projects" "$HOME/.config/gh" "$DOT_TMP/apps/Xcode.app" "$DOT_TMP/developer/CommandLineTools"
+  : >"$HOME/.config/gh/hosts.yml"
+  real_uninstall
+  [[ $output == *"Done."* ]]
+  [ -d "$HOME/.claude/projects" ]
+  [ -f "$HOME/.config/gh/hosts.yml" ]
+  ! grep -qE '^(gh|xcrun|sudo rm) ' "$CALLS"
+}
+
+@test "uninstall: a GitHub sign-in that cannot be ended keeps its folder and Homebrew" {
+  throwaway_checkout
+  mkdir -p "$HOME/.config/gh"
+  : >"$HOME/.config/gh/hosts.yml"
+  UNINSTALL_OPTS=--purge real_uninstall STUB_GH_EXIT=1
+  [ "$status" -ne 0 ]
+  says 'GitHub CLI' 'could not sign me out of github.com'
+  [ -f "$HOME/.config/gh/hosts.yml" ]
+  ! grep -q 'uninstaller ran' "$CALLS"
+}
+
+@test "uninstall: a VM of another colima profile keeps ~/.colima" {
+  throwaway_checkout
+  mkdir -p "$HOME/.colima/work"
+  : >"$HOME/.colima/work/colima.yaml"
+  UNINSTALL_OPTS=--purge real_uninstall
+  says 'left alone' '~/.colima -- it holds a VM'
+  [ -f "$HOME/.colima/work/colima.yaml" ]
+}
+
+@test "uninstall: --purge asks for Xcode, its simulators and the command line tools to go, last" {
+  throwaway_checkout
+  mkdir -p "$DOT_TMP/apps/Xcode.app" "$DOT_TMP/developer/CommandLineTools" "$HOME/Library/Developer"
+  UNINSTALL_OPTS=--purge real_uninstall
+  grep -qx 'xcrun simctl runtime delete all' "$CALLS"
+  grep -qx "sudo rm -rf $DOT_TMP/apps/Xcode.app" "$CALLS"
+  grep -qx "sudo rm -rf $DOT_TMP/developer/CommandLineTools" "$CALLS"
+  grep -qx "sudo rm -rf $HOME/Library/Developer" "$CALLS"
+  [ "$(grep -n '^uninstaller ran' "$CALLS" | cut -d: -f1)" -lt "$(grep -n '^xcrun ' "$CALLS" | head -1 | cut -d: -f1)" ]
+  # The sudo stub removes nothing, so the end has to say so.
+  [[ $output == *"could not be removed: $DOT_TMP/apps/Xcode.app"* ]]
+}
+
+@test "uninstall: --purge puts the oldest copy of a moved file back, and keeps the backups" {
+  throwaway_checkout
+  mkdir -p "$DOT_STATE/backups/20240101-000000-1" "$DOT_STATE/backups/20250101-000000-1"
+  printf 'first\n' >"$DOT_STATE/backups/20240101-000000-1/.zshenv"
+  printf 'later\n' >"$DOT_STATE/backups/20250101-000000-1/.zshenv"
+  printf 'old\n' >"$DOT_STATE/backups/20240101-000000-1/.mine"
+  printf 'mine\n' >"$HOME/.mine"
+  UNINSTALL_OPTS=--purge real_uninstall
+  [ "$(cat "$HOME/.zshenv")" = first ]
+  [ "$(cat "$HOME/.mine")" = mine ]
+  [ -f "$DOT_STATE/backups/20240101-000000-1/.zshenv" ]
+}
+
+@test "uninstall: Xcode stays when it cannot say whether the simulators are gone" {
+  throwaway_checkout
+  mkdir -p "$DOT_TMP/apps/Xcode.app" "$DOT_TMP/developer/CommandLineTools"
+  UNINSTALL_OPTS=--purge real_uninstall STUB_XCRUN_EXIT=1
+  [[ $output == *"Xcode was kept to delete them with"* ]]
+  ! grep -qx "sudo rm -rf $DOT_TMP/apps/Xcode.app" "$CALLS"
+  grep -qx "sudo rm -rf $DOT_TMP/developer/CommandLineTools" "$CALLS"
 }

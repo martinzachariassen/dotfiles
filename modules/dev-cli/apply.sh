@@ -84,7 +84,7 @@ mise_progress() {
   elif [[ $1 =~ $whole ]]; then
     dim runtime "${BASH_REMATCH[1]} ${BASH_REMATCH[2]} installed"
   else
-    [[ $1 == *'already installed'* || $1 == 'mise by @'* || $1 =~ ^\ +[0-9]+\ queued$ ]]
+    [[ $1 == *'already installed'* || $1 == 'mise by @'* || $1 =~ ^\ +[0-9]+\ queued$ || $1 =~ ^mise\ [a-z][^\ @]*@[^\ ]+\  ]]
   fi
 }
 

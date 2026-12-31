@@ -14,7 +14,7 @@ if [[ -f $npmrc && $(readlink "$HOME/.config/mise/config.toml" 2>/dev/null) == "
   found=0
   grep -qxF "$ours" "$file" 2>/dev/null || found=$?
   if ((found == 2)); then
-    warn 'left alone' "$short -- could not be read"
+    fail 'left alone' "$short -- could not be read"
   elif ((found == 0)); then
     info write "$short (this module's lines out)"
     if [[ $DOT_DRY_RUN != 1 ]]; then
@@ -24,7 +24,7 @@ if [[ -f $npmrc && $(readlink "$HOME/.config/mise/config.toml" 2>/dev/null) == "
         tmp=$(mktemp "$file.XXXXXX") && chmod "$(stat -f '%Lp' "$file")" "$tmp" &&
         printf '%s' "${rest%.}" >"$tmp" && mv "$tmp" "$file"; } 2>/dev/null; then
         if [[ -n $tmp ]]; then rm -f "$tmp"; fi
-        warn 'left alone' "$short -- could not be written"
+        fail 'left alone' "$short -- could not be written"
       fi
     fi
   fi
