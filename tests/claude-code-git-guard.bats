@@ -185,3 +185,23 @@ EOF'
   [ "$status" -eq 0 ]
   [[ $output == *'"deny"'* ]]
 }
+
+@test "git-guard: without jq a git command it would check is denied, and the rest pass" {
+  local bin="$DOT_TMP/nojq" cmd
+  mkdir -p "$bin"
+  ln -s /bin/cat "$bin/cat"
+  guard() {
+    run env PATH="$bin" "$BASH" "$SCRIPT" \
+      <<<"{\"cwd\":\"/x/git/push\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$1\"}}"
+    [ "$status" -eq 0 ]
+  }
+
+  for cmd in 'git push --force' 'git commit --no-verify' 'git reset --hard' 'git clean -fd'; do
+    guard "$cmd"
+    [ "$(jq -r .hookSpecificOutput.permissionDecision <<<"$output")" = deny ]
+  done
+  for cmd in 'brew install jq' 'git status' 'ls'; do
+    guard "$cmd"
+    [ -z "$output" ]
+  done
+}

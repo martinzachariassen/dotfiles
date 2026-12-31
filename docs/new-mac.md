@@ -103,7 +103,7 @@ until it is done; the full list of those checks is
 
 Before it ends, `dot apply` goes through most of them with you under *Finish
 setting up*: 1Password, `gh`, Claude's key on GitHub, `claude`, the
-Claude app, `gcloud`, the firewall, `colima` and Xcode. Answer yes or skip; a
+Claude app, `gcloud`, `az`, the firewall, `colima` and Xcode. Answer yes or skip; a
 skipped step comes back on the next `dot apply`. The list below is the same
 steps by hand, plus what the run cannot do for you. Do them in this order, since the later ones lean on the
 earlier ones.

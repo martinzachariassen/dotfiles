@@ -13,6 +13,12 @@ set -euo pipefail
 # An inherited one could name another checkout, and this script deletes it.
 unset DOT_ROOT
 
+# An app a run opened passes its hook's variables on to every terminal it starts:
+# output would come out as raw records, and a new run overwrite an old one's log.
+if [[ -n ${DOT_UI_RECORDS:-} ]]; then
+  unset DOT_UI_RECORDS DOT_UI_INDENT DOT_RUN_ID DOT_MODULE DOT_MODULE_DIR
+fi
+
 # shellcheck source=lib/dot.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/dot.sh"
 

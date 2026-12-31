@@ -6,8 +6,12 @@ mise_data=${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}
 npmrc="$HOME/.npmrc"
 short=${npmrc/#$HOME/\~}
 
-# uninstall.sh runs this on every Mac; the still-linked config is the proof this module ran, and wrote those lines.
-if [[ -f $npmrc && $(readlink "$HOME/.config/mise/config.toml" 2>/dev/null) == "${DOT_MODULE_DIR:-$(dirname "$0")}/home/.config/mise/config.toml" ]]; then
+# uninstall.sh runs this on every Mac; the still-linked config is the proof this module ran.
+if [[ $(readlink "$HOME/.config/mise/config.toml" 2>/dev/null) != "${DOT_MODULE_DIR:-$(dirname "$0")}/home/.config/mise/config.toml" ]]; then
+  exit 0
+fi
+
+if [[ -f $npmrc ]]; then
   file=$npmrc
   if [[ -L $npmrc ]]; then file=$(readlink -f "$npmrc"); fi
   ours=$(grep -v '^#' "${DOT_MODULE_DIR:-$(dirname "$0")}/data/npmrc" | grep .)

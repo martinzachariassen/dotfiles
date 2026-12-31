@@ -12,6 +12,12 @@ set -euo pipefail
 # The shim exports it, and it would win over the checkout this file is in.
 unset DOT_ROOT
 
+# An app a run opened passes its hook's variables on to every terminal it starts:
+# output would come out as raw records, and a new run overwrite an old one's log.
+if [[ -n ${DOT_UI_RECORDS:-} ]]; then
+  unset DOT_UI_RECORDS DOT_UI_INDENT DOT_RUN_ID DOT_MODULE DOT_MODULE_DIR
+fi
+
 # shellcheck source=../lib/dot.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/dot.sh"
 
@@ -256,7 +262,7 @@ cmd_apply() {
       die 'dasel is missing -- phase 1 did not complete' \
         next 'check the brew output above'
     warn config 'cannot be read until phase 1 installs dasel -- the plan stops here'
-    __run_end
+    __run_end apply
     return 0
   fi
 
@@ -300,7 +306,7 @@ cmd_apply() {
     DOT_UI_HIDE_CLEAN=''
   fi
 
-  __run_end
+  __run_end apply
   return 0
 }
 
@@ -366,7 +372,7 @@ __on_terminal() {
   (
     # colima outlives the run, and would hold its lock.
     if [[ -n $__DOT_LOCK ]]; then exec {__DOT_LOCK}<&-; fi
-    exec "$BASH" -c "$1" <&"$input" >&3 2>&4 3>&- 4>&-
+    exec env "${__DOT_PRIVATE[@]}" "$BASH" -c "$1" <&"$input" >&3 2>&4 3>&- 4>&-
   ) || status=$?
   trap __run_interrupted INT
   return "$status"
@@ -459,7 +465,7 @@ __apply_group() {
 }
 
 __run_end() {
-  local tally n parts
+  local verb=$1 tally n parts
   if [[ $DOT_DRY_RUN == 1 ]]; then
     heading 'Plan' 'dry run' warn
   else
@@ -485,7 +491,7 @@ __run_end() {
   __transcript_end
   if [[ $DOT_DRY_RUN == 1 ]]; then
     if [[ -n $tally ]]; then
-      dim "Dry run: nothing was changed. To make these changes: $(dot_cmd) apply"
+      dim "Dry run: nothing was changed. To make these changes: $(dot_cmd) $verb"
     else
       dim 'Dry run: nothing was changed.'
     fi
@@ -583,7 +589,7 @@ cmd_add() {
   heading 'Applying' '1 module'
   __apply_group "$name" "$(module_desc "$name")" module_apply "$name"
 
-  __run_end
+  __run_end "add $name"
   return 0
 }
 
@@ -619,7 +625,7 @@ cmd_remove() {
     fi
   fi
 
-  __run_end
+  __run_end "remove $name"
   dim 'Packages stay installed. Removing those is `brew uninstall`, yours to run.'
   return 0
 }

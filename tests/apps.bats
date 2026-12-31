@@ -181,6 +181,17 @@ first_row() { rows | head -1; }
   [ "$(wc -l <"$DOT_TMP/open-pids")" -eq "$(rows | wc -l)" ]
 }
 
+@test "an app apply opens inherits none of the run's own variables" {
+  local app
+  IFS=$'\t' read -r app _ < <(first_row)
+  installed "$app"
+  printf '#!/bin/sh\nenv >"%s"\n' "$DOT_TMP/open-env" >"$OPEN"
+
+  DOT_UI_RECORDS=1 DOT_MODULE=apps apply
+  [ -s "$DOT_TMP/open-env" ]
+  ! grep -E '^DOT_(ROOT|RUN_ID|DRY_RUN|MODULE|MODULE_DIR|UI_RECORDS|UI_INDENT)=' "$DOT_TMP/open-env"
+}
+
 @test "apply writes nothing to \$HOME itself" {
   local app before after
   IFS=$'\t' read -r app _ < <(first_row)
