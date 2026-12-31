@@ -112,8 +112,7 @@ Read and write Kotlin here: completion, go to definition and running tests work.
 Kotlin find each other's classes in a Gradle project. These do not work:
 
 - **Debugging.** JetBrains took it out of the free extension, and no setting brings it
-  back. Open the project in IntelliJ IDEA, from [`apps`](../apps/README.md), with
-  `idea .` in its folder.
+  back. Run a test, or log, instead.
 - **Java files that use Kotlin classes, with Maven.** They show errors that are not
   there: Red Hat's Java extension reads Kotlin only through Gradle.
 - **Spring Boot** help is for Java and `application.yml`, not for `.kt` files.
