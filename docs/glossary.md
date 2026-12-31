@@ -1,8 +1,11 @@
 # Glossary
 
-The words this repo uses with one exact meaning. Each entry is a line or two
-and links to the page that explains it in full. The code behind most of them
-is mapped in [reading the code](architecture.md#reading-the-code).
+The words this repo uses with one exact meaning.
+
+**New here? Eight are enough:** [module](#module), [profile](#profile),
+[setting](#setting), [dry run](#dry-run), [drift](#drift), [orphan](#orphan),
+[unmanaged](#unmanaged) and [backup tree](#backup-tree). The rest are for reading or
+changing [the code](architecture.md#reading-the-code).
 
 [Backup tree](#backup-tree) · [Claim](#claim) · [Drift](#drift) ·
 [Driver](#driver) · [Dry run](#dry-run) · [Frame](#frame) · [Group](#group) ·
@@ -48,10 +51,8 @@ words. It ends on `Plan` instead of `Done`. See
 
 ## Frame
 
-The live progress line of a slow step, such as a package install, a `git fetch`
-or the checks: a whole line tagged
-with an escape sequence that draws nothing, redrawn in place and kept out of
-the [transcript](#transcript). See
+The live progress line of a slow step, such as a package install. It is redrawn in
+place and kept out of the [transcript](#transcript). See
 [what a run prints](architecture.md#what-a-run-prints-and-returns).
 
 ## Group
@@ -69,8 +70,8 @@ executed in their own bash process, never sourced. See
 
 ## Module
 
-A directory under `modules/` holding a `module.toml`. The directory listing is
-the registry; there is no other list. See [modules](modules.md).
+One part of the setup that you turn on or off: a directory under `modules/` with a
+`module.toml`, and the packages, files and hooks that belong together. See [modules](modules.md).
 
 ## Orphan
 
@@ -162,11 +163,10 @@ Inputs a run reads from the environment, and the state it hands to hooks.
 | `DOT_RUN_ID` | the run's time and process id, `20261205-142301-4821`; names its transcript and backup folder, and is exported so hooks share it |
 | `DOT_MODULE`, `DOT_MODULE_DIR` | the module a hook is running for, and its directory |
 | `DOT_VERBOSE` | set by `dot doctor --verbose` |
-| `DOT_ASCII`, `DOT_COLUMNS`, `DOT_PROGRESS` | output knobs, listed by `dot --help` |
+| `DOT_ASCII`, `DOT_COLUMNS`, `DOT_PROGRESS`, `DOT_COLOR` | how the output looks; see [output](configuration.md#output) |
 | `DOT_BREW_REFUSED` | set by `run_checks` when the Xcode licence stops brew, so no module asks it |
 | `DOT_PURGE` | set to `1` by `uninstall.sh --purge`, so a `remove.sh` does not say something stays that is about to go |
 | `DOT_INTERACTIVE` | `1` offers the last steps of an apply without a terminal, for the tests |
-| `DOT_COLOR` | `1` or `0` forces colour on or off, over `NO_COLOR` and the terminal check |
 | `DOT_UI_RECORDS` | set by the driver around a group: printers emit [records](#record) |
 | `DOT_UI_INDENT` | the current indent, exported so a hook's lines nest under its group |
 | `DOT_FAILURES`, `DOT_WARNINGS` | the [tallies](#tally) |

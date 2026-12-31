@@ -1,11 +1,12 @@
 # Troubleshooting
 
-Something is red or yellow. This page is keyed by the line `dot` prints:
-search it for a few words of the message. Each entry says what the line
-means and how to fix it, and links to the page that explains the why.
+Something is red or yellow, or a run stopped. Search this page for a few words
+of the line `dot` printed. Each entry says what it means and what to do. New
+here? Start with [First run](#first-run).
 
-Lines are shown as `dot` prints them, without their indent. A part in
-`<angle brackets>` changes from run to run. The glyph says how bad it is:
+A part in `<angle brackets>` changes from run to run. `<checkout>` is the folder
+the repo is in: `~/Developer/personal/dotfiles`, unless you set `DOTFILES_DIR`
+when you installed.
 
 | | |
 |---|---|
@@ -13,16 +14,19 @@ Lines are shown as `dot` prints them, without their indent. A part in
 | `▲` | worth a look; the run still passes |
 | `→` | a change, or information; never a problem |
 
-A module with a problem expands under its own line in `dot doctor`, and the
-`Result` section repeats each finding as `<module>  <label>: <message>`,
-leaving out the label when it is the module's own name. `dot doctor --verbose`
-shows every check, including the ones that passed.
+`dot doctor` shows a module's problems under its own line, and again in `Result`
+as `<module>  <label>: <message>`. `dot doctor --verbose` shows every check, also
+those that passed.
 
-**General**
+**Start here**
+[First run](#first-run) ·
 [Exit status](#exit-status) ·
 [A crash](#a-crash) ·
 [Transcripts](#transcripts) ·
-[Refusals before anything runs](#refusals-before-anything-runs) ·
+[Finish setting up](#finish-setting-up)
+
+**A command that refuses**
+[Before anything runs](#refusals-before-anything-runs) ·
 [--pull refuses](#dot-apply---pull-refuses) ·
 [The config does not parse](#the-config-does-not-parse) ·
 [The enabled list](#the-enabled-list-is-not-in-a-shape-this-can-edit) ·
@@ -47,18 +51,32 @@ shows every check, including the ones that passed.
 [ssh](#ssh) ·
 [zsh](#zsh)
 
-`cmux`, `dotfiles-dev` and `work-apps` have no hooks, so only
-[packages](#packages) and [links](#links) apply to them. The `remove.sh`
-lines below also appear in `bash uninstall.sh`, which runs every module's
-`remove.sh`; the script's own lines are under [uninstall.sh](#uninstallsh).
-
-**Before and after `dot`**
+**The scripts**
 [install.sh](#installsh) ·
 [uninstall.sh](#uninstallsh)
 
-`<checkout>` below is your checkout, which `dot` prints with `~` for your
-home: `~/Developer/personal/dotfiles` unless `DOTFILES_DIR` named another
-path when you installed.
+`cmux`, `dotfiles-dev` and `work-apps` can only have trouble with
+[packages](#packages) and [links](#links). Lines marked "From `dot remove`" also
+appear in `bash uninstall.sh`, which runs every module's `remove.sh`.
+
+## First run
+
+| What you see | What to do |
+|---|---|
+| The installer stopped | Fix what its last lines say, then run it again; it skips what is done. Each message is under [install.sh](#installsh). |
+| `command not found: dot` | Open a new terminal. Until then, or without the `zsh` module, use `~/.local/bin/dot`. See [PATH](#core). |
+| `The Xcode licence is not accepted` | Run `sudo xcodebuild -license accept`, then the same command again. [More](#refusals-before-anything-runs) |
+| `Cancelled -- no config was written.` | You left the wizard, and nothing was written. `dot config --init` starts it again. |
+| `There is no config yet` | A dry run cannot ask questions. Run `dot config --init` first. |
+| A question about a GitHub username | Leave it blank to go on without an identity. [More](#git) |
+| `backup ~/<path>  (real file in the way)` | Your own file was moved, not deleted. [Get it back](how-to.md#get-back-a-file-that-apply-moved-to-backups). |
+| macOS asks to open an app, or which app opens a file type | Answer the dialog. The run does not depend on it. |
+| A `✗` for a package | Read brew's error above it, then run `dot apply` again. [More](#packages) |
+
+**Yellow lines in the first `dot doctor` are normal.** Most are things only you can
+do: sign in to `gh`, turn on 1Password's SSH agent, start `colima`. In a terminal,
+`dot apply` [offers them one by one](#finish-setting-up). A red line usually names
+its own fix, and that is most often `dot apply`. A run is safe to repeat.
 
 ## Exit status
 
@@ -68,12 +86,9 @@ path when you installed.
 | `1` | something failed: a `✗` line, or a refusal |
 | `3` | a hook run on its own that only warned; `dot` itself never exits 3 |
 
-Warnings never change `dot`'s status, so `dot doctor && ...` survives a yellow
-line. A crash in `dot` itself can exit with the status of the command that
-crashed instead, the number at the end of its line. A crash with status `3`
-(`jq` exits 3 on a program it cannot compile) exits `1`, so it is never taken
-for a hook that only warned. The tallies behind this
-are explained in [what a run prints and returns](architecture.md#what-a-run-prints-and-returns).
+So `dot doctor && ...` goes on past a yellow line. A crash in `dot` itself can exit
+with the status of the command that crashed. See
+[what a run prints and returns](architecture.md#what-a-run-prints-and-returns).
 
 ## A crash
 
@@ -81,12 +96,9 @@ are explained in [what a run prints and returns](architecture.md#what-a-run-prin
 ✗ modules/macos-defaults/apply.sh:35: defaults write com.apple.dock autohide -bool true (exit 1)
 ```
 
-One line: the file, the line, the command and its status. It is the same
-inside a module hook, which runs as its own process, and the module's group
-then adds `<module>: apply.sh failed` (see
-[a hook that stopped](#a-hook-that-stopped)). When one line is not enough,
-trace the hook by itself from your checkout. A doctor hook is read-only;
-`DOT_DRY_RUN=1` keeps an `apply.sh` or `remove.sh` from writing:
+The file, the line, the command and its status. From a module's hook,
+`<module>: apply.sh failed` follows. To see more, trace that hook alone; neither
+command below changes anything:
 
 ```sh
 cd <checkout>
@@ -94,35 +106,26 @@ DOT_ROOT=$PWD bash -x modules/<module>/doctor.sh
 DOT_ROOT=$PWD DOT_DRY_RUN=1 bash -x modules/<module>/apply.sh
 ```
 
-`DOT_ROOT` has to be set, because every hook sources the library through it;
-without it the hook stops at `DOT_ROOT: parameter null or not set`. More in
+Without `DOT_ROOT`, a hook stops at `DOT_ROOT: parameter null or not set`. More in
 [when something breaks](development.md#when-something-breaks).
 
 ## Transcripts
-
-Every `dot apply`, `dot add` and `dot remove` that is not a dry run writes a
-transcript and names it at the start and the end of the run. A refusal from
-`add` or `remove` about the config or the module name still writes one, but
-stops before the line that names it:
 
 ```
   log          ~/.local/state/dotfiles/logs/<run>-<verb>.log
 ```
 
-A run stopped with Ctrl-C ends on this line, exit status 1:
+`dot apply`, `dot add` and `dot remove` write everything they print to this file,
+without colour. The newest twenty are kept. `<run>` is the time and the process id,
+like `20261205-142301-4821`. A dry run, `dot doctor` and `dot config` write none.
 
 ```
 ✗ interrupted -- nothing is rolled back; run the same command again to carry on
 ```
 
-It stops the brew it started as well. What was installed stays, a half-finished
-download is picked up where it stopped, and the wizard's answers are in the
-config once it has written one. See
+You pressed Ctrl-C. Brew was stopped too, what was installed stays, and a
+half-finished download goes on from where it was. See
 [why a failed run is not rolled back](design.md#why-is-a-failed-run-not-rolled-back).
-
-`<run>` is the time of the run and its process id, like `20261205-142301-4821`. It is the run's whole
-output without colour or the live progress line, so it reads in an editor.
-The newest twenty are kept. `dot doctor` and `dot config` write none.
 
 ## Finish setting up
 
@@ -131,19 +134,16 @@ The newest twenty are kept. `dot doctor` and `dot config` write none.
   <step>       stopped (exit <n>) -- it comes back on the next run
 ```
 
-Neither is a failure of the run. The command's own output is above the second
-line, on the screen only and not in the log. Run `dot apply` again to be
-offered the step once more, or the command it shows by hand. GitHub can take a
-minute to list a key just added, so the check right after may still miss it.
+Neither is a failure of the run. The command's own output is above the second line,
+on the screen only. Run `dot apply` to be offered the step again, or run the command
+yourself. GitHub can take a minute to list a key you just added.
 
-The steps are offered only with a terminal; without one they are printed under
-*Left for you*, as `dot doctor` does.
+Without a terminal, the steps are printed under *Left for you*, as in `dot doctor`.
 
 ## Refusals before anything runs
 
-These stop the run before it links a file or runs a hook. Core packages may
-already be installed, and `dot add` may already have listed the module, so
-after fixing the cause, re-running the same command is safe.
+These stop the run before it links a file or runs a hook. Fix the cause and run the
+same command again.
 
 ```
 ✗ Another dot run is still working on this Mac -- nothing was changed
@@ -151,14 +151,11 @@ after fixing the cause, re-running the same command is safe.
     find it      lsof -w ~ | awk '$4 ~ /^1[0-9]r/'
 ```
 
-Two runs at once would fight over Homebrew's download locks. A run gives
-the lock back when it ends, so there is no file to delete. One that was killed,
-or stopped in the middle of a `brew`, cannot: then the lock goes away with the
-last process it started, a `brew` or a daemon such as `op daemon`. `find it`
-lists the candidates, a few unrelated ones among them. Look for `bash`, `brew`,
-`ruby` or `op`, and `kill` it by its PID if no run is going.
-`lock could not be taken` means the lock could not be tried, and the run goes
-on without one.
+Let the other run finish. If none is going, one that was killed left a process
+behind, and that holds the lock. `find it` lists the candidates: look for `bash`,
+`brew`, `ruby` or `op`, and `kill` it by its PID. There is no lock file to delete.
+`lock could not be taken` means the lock could not be tried; the run goes on
+without one.
 
 ```
 ✗ There is no config yet
@@ -166,13 +163,10 @@ on without one.
     next         dot config --init
 ```
 
-A command after `next` is printed with the full path to `bin/dot` while this
-shell cannot find `dot`, as before the first new terminal.
-
-There is no `config.toml`. `dot config --init` runs the wizard and writes it.
-`dot apply` runs the wizard by itself, except in two cases: a dry run prints
-the line above, and a run with no terminal prints
-`There is no config yet, and no terminal to ask`, as does `dot config --init`.
+`dot config --init` asks what you want and writes the file. `dot apply` does it by
+itself, but not in a dry run. Without a terminal, the line is
+`There is no config yet, and no terminal to ask`. The command after `next` has its
+full path while this shell cannot find `dot`.
 
 ```
 ✗ The config already exists
@@ -181,7 +175,7 @@ the line above, and a run with no terminal prints
     start over   move it aside, then: dot config --init
 ```
 
-`dot config --init` writes the file once and never over an existing one.
+`dot config --init` never writes over a config. `dot config` edits the one you have.
 
 ```
 ✗ The config could not be written there
@@ -192,10 +186,9 @@ the line above, and a run with no terminal prints
 ✗ config       ~/.config/dotfiles/config.toml could not be written -- nothing was saved
 ```
 
-The first stops the wizard before it asks anything, with one `problem`. Move
-what is in the way, or make the directory yours again. The last is the write
-itself failing after the questions, such as on a full disk. There is no
-half-written file to clean up; make room and run the command again.
+The first comes before any question, with one `problem`: move what is in the way, or
+make the directory yours. The last is the write itself failing, as on a full disk.
+Nothing half-written is left.
 
 ```
 ✗ profiles.toml did not parse
@@ -203,27 +196,21 @@ half-written file to clean up; make room and run the command again.
     edit         <checkout>/profiles.toml
 ```
 
-The wizard reads its profiles from the checkout before it asks anything.
-Fix the line named, or `git -C <checkout> checkout profiles.toml` for the
-shipped one.
+Fix the line named, or get the shipped file back with
+`git -C <checkout> checkout profiles.toml`.
 
 ```
 ✗ config       ~/.config/dotfiles/config.toml already exists -- move it aside first to regenerate
 ```
 
-The same refusal, from the function that writes the file rather than from the
-verb. `dot config --init` stops before it gets there, so seeing this one means
-a config appeared while the picker was open. Nothing was written over it.
+A config appeared while the wizard was open. It was not written over.
 
 ```
 Cancelled -- no config was written.
   next         dot config --init
 ```
 
-You answered no, or pressed Esc or Ctrl-C in a picker. Nothing was written, and
-the exit status is `1`, so a script does not take it for an install. The
-command to start again is printed with its full path while `dot` is not on
-`PATH`.
+You answered no, or pressed Esc or Ctrl-C in the wizard. The exit status is `1`.
 
 ```
 ✗ fzf is missing, and the wizard needs it
@@ -232,44 +219,41 @@ command to start again is printed with its full path while `dot` is not on
     next         brew install dasel
 ```
 
-The wizard is an `fzf` picker and reads the profiles with `dasel`. Both come
-from `core/Brewfile`, so a core package did not install.
+A core package did not install. Run the command after `next`.
 
 ```
 ✗ fzf failed, so nothing was asked -- its reason is above
 ```
 
-`fzf` started and stopped with an error, which it prints itself. Nothing was
-written. Run it by hand, `printf 'a\nb\n' | fzf`, to see it alone.
+Nothing was written. Try `fzf` alone: `printf 'a\nb\n' | fzf`.
 
 ```
 ✗ Homebrew is not installed
     next         bash <checkout>/install.sh
 ```
 
-`dot` found no `brew` on `PATH` or at `/opt/homebrew/bin/brew`. Run the
-installer from the [quick start](../README.md#quick-start); it installs
-Homebrew and updates a clean checkout that is already there.
+Run that command. It installs Homebrew, and updates a checkout with no uncommitted
+changes.
 
 ```
 ✗ Core packages did not install
     next         fix the brew errors above, then re-run
 ```
 
-`brew bundle` failed on `core/Brewfile`, and nothing past it can run without
-those packages. Brew's own output is printed above this line.
+`brew bundle` failed on `core/Brewfile`, which everything else needs.
 
 ```
 ✗ The Xcode licence is not accepted, and Homebrew refuses to run without it
     next         sudo xcodebuild -license accept
     and then     run the same command again
+✗ licence      the Xcode licence is not accepted, and brew refuses to run -- run: sudo xcodebuild -license accept
+▲ licence      the Xcode licence is not accepted, so brew cannot answer -- run: sudo xcodebuild -license accept
 ```
 
-A new Xcode, or a new version of it, has a licence nobody accepted, and
-Homebrew stops at every command until somebody does. With a terminal
-`dot apply` asks, and this line means the answer was no. A dry run warns and
-goes on. `dot doctor` says it once, under `core`, and shows each module's
-packages as `not checked -- the Xcode licence, above`.
+Homebrew stops at every command until a new Xcode's licence is accepted. In a
+terminal `dot apply` asks, so the first line means you said no. A dry run warns and
+goes on. In `dot doctor` each module's packages then say
+`not checked -- the Xcode licence, above`.
 
 ```
 ✗ config lists <n> modules that do not exist: <names>
@@ -277,8 +261,7 @@ packages as `not checked -- the Xcode licence, above`.
     edit         ~/.config/dotfiles/config.toml
 ```
 
-A name in `enabled` has no directory under `modules/`: a typo, or a module
-the repo renamed or dropped since. Correct or delete the line.
+A typo in `enabled`, or a module the repo renamed or dropped. Correct or delete it.
 
 ```
 ✗ <n> hooks will not parse -- nothing was changed
@@ -286,10 +269,8 @@ the repo renamed or dropped since. Correct or delete the line.
     reproduce    bash -n <checkout>/modules/<module>/apply.sh
 ```
 
-In `dot apply`, `dot add` and `dot remove`, every hook that could run is
-parsed before anything is written. One in your checkout has a syntax error;
-the `reproduce` command shows where, and `git -C <checkout> diff` shows what
-changed it.
+A hook in your checkout has a syntax error. `reproduce` shows where, and
+`git -C <checkout> diff` shows what changed.
 
 ```
 ✗ doctor: unknown option '--bogus'
@@ -304,61 +285,53 @@ changed it.
     see          dot --help
 ```
 
-Every option is matched exactly, and anything unknown stops the run, so
-`dot apply --dry` never applies, and `dot help aply` is an error rather than
-the general usage. `add` and `remove` say the same for a
-missing name (`add: which module?`), two names
-(`add: one module at a time -- got '<a>' and '<b>'`) or a name with no module
-(`add: there is no module '<name>'`, followed by the ones there are, and by
-`did you mean` when the name is part of one, as `k8s` is of `cloud-k8s`). A path
-such as `git/` or `./git` is not a module name and is refused the same way.
-`add` and `remove` also refuse while `enabled` lists a module that does not
-exist, as `dot apply` does.
+Options are matched exactly, so `dot apply --dry` never applies. `add` and `remove`
+say the same kind of thing about a module name:
+
+- `add: which module?` when the name is missing;
+- `add: one module at a time -- got '<a>' and '<b>'`;
+- `add: there is no module '<name>'`, with the ones there are, and `did you mean` for
+  part of a name. A path such as `git/` is not a name.
 
 ```
 dot needs bash 5 or newer; this is <version>. Run: brew install bash
 ```
 
-`bin/dot` re-runs itself under `/opt/homebrew/bin/bash` and prints this only
-when that is missing too. A hook run by hand under the system bash prints
-`dotfiles needs bash 5 or newer` for the same reason. Why bash 5:
-[development.md](development.md#bash-5).
+Run that command. A hook run by hand under macOS's own bash says
+`dotfiles needs bash 5 or newer`. Why: [bash 5](development.md#bash-5).
 
 ```
 dotfiles: the repo path contains a character that cannot be quoted safely:
 ```
 
-The checkout's path holds `"`, a backtick, `$`, `\`, a tab or a newline, which some
-scripts bake into generated files. Move the checkout to a plain path.
+The path holds `"`, a backtick, `$`, `\`, a tab or a newline. Move the checkout to a
+plain path.
 
 ## dot apply --pull refuses
 
-`--pull` refuses before it pulls, and applies nothing when it refuses.
+When `--pull` refuses, nothing was applied.
 
 ```
 ✗ pull: the repo has uncommitted changes -- not pulling over them
     see          git -C <checkout> status
 ```
 
-Commit or stash what `git status` shows, then run `dot apply --pull` again.
-Only changes to tracked files count: an untracked file survives a
-fast-forward, and `--pull` leaves it alone.
+Commit or stash them, then run it again. Only files git tracks count.
 
 ```
 ✗ pull: git could not fast-forward -- nothing was applied
     inspect      git -C <checkout> log --oneline --graph -20
 ```
 
-The checkout has commits the remote does not, or the two have diverged. The
-pull is only ever a fast-forward, so the merge or rebase is yours to do by
-hand; `dot doctor` shows it as [`diverged from`](#core) too.
+The checkout has commits the remote does not have. Merge or rebase by hand.
+`dot doctor` shows this as [`diverged from`](#core).
 
 ```
 ✗ pull: the repo is not a git checkout
     repo         <checkout>
 ```
 
-The checkout has no `.git`. Clone it again, or install from the
+There is no `.git`. Clone the repo again, or install from the
 [quick start](../README.md#quick-start).
 
 ```
@@ -366,8 +339,7 @@ The checkout has no `.git`. Clone it again, or install from the
     repo         <checkout>
 ```
 
-The checkout is there, but `git status` failed in it. The line git printed says
-why; `dubious ownership` means another user owns the directory.
+`dubious ownership` in git's own line means another user owns the folder.
 
 ```
 ✗ The log cannot be written, so nothing was applied
@@ -377,11 +349,10 @@ why; `dubious ownership` means another user owns the directory.
     TMPDIR       <directory>
 ```
 
-A run that writes needs both, so it stops before the first change.
+Not only from `--pull`: any run that writes needs both, so it stops before the first
+change.
 
 ## The config does not parse
-
-`dot apply`, `add` and `remove` stop on any of these:
 
 ```
 ✗ The config did not parse
@@ -389,27 +360,22 @@ A run that writes needs both, so it stops before the first change.
     edit         ~/.config/dotfiles/config.toml
 ```
 
-`dot doctor` reports the same problems in the `core` group, and `dot config`
-reports them as warnings (`▲ config  ...`) once the editor closes, so a typo is
-found before the next `apply`:
+`dot apply`, `add` and `remove` stop here. `dot doctor` lists the same problems under
+`core`, and `dot config` warns about them when the editor closes.
 
 ```
 ✗ config       is not valid TOML -- see:  taplo check --no-auto-config <path to config.toml>
 ✗ config       is not valid TOML -- line <n>, column <m>: <what dasel expected>
 ```
 
-Run the `taplo check` command it names; it points at the line.
-`--no-auto-config` keeps a `.taplo.toml` in the directory you run it from out
-of the answer. The second
-form is dasel's own error, shown where `taplo` could not run.
+Run the command it names; it points at the line. The second form is shown where
+`taplo` could not run.
 
 ```
 ▲ editor       exited with status <n> -- the config is checked as it is on disk
 ```
 
-The editor quit with an error, such as `:cq` in vim. Whatever it saved before
-that stays, so `dot config` still checks the file. Run `dot config` again to
-change it.
+The editor quit with an error, such as `:cq` in vim. What it saved stays.
 
 ```
 ▲ config       cannot be read until phase 1 installs dasel -- the plan stops here
@@ -420,21 +386,16 @@ change it.
     next         dot apply
 ```
 
-Every read of the config goes through `dasel`, which `core/Brewfile`
-installs. On a new Mac a dry run reaches the config before anything is
-installed, so the plan ends after phase 1 with the first line; run
-`dot apply`, then the dry run again. `dot doctor` says the second line instead
-of reporting problems it could not look for. A real `apply`, or `add` and
-`remove`, refuse: phase 1 should have installed it, so look at the brew output.
+`dasel` reads the config and comes from `core/Brewfile`. On a new Mac a dry run ends
+at the first line: run `dot apply`, then the dry run again. For the others, `dasel`
+should already be there, so read the brew output, or run `dot apply`.
 
 ```
 ✗ config       declares [<table>] but the parser cannot see it -- syntax error above that line
 ✗ config       has a [modules] table with no readable `enabled` list
 ```
 
-An older `dasel` stops at a broken line, and everything below it would be
-lost without a word. These two checks run even where `taplo` cannot. Fix the
-line above the table named.
+A line above that table is broken. Fix it, or everything below would be lost.
 
 ```
 ✗ config       has no `schema` key -- it predates this checkout; move it aside, then: dot config --init
@@ -442,20 +403,15 @@ line above the table named.
 ✗ config       is schema <n> but this checkout speaks schema 1 -- pull the repo, or regenerate the config
 ```
 
-The file was written for another version of the repo, or, when it is empty, a
-write that failed. When the number is
-newer than the checkout's, `dot apply --pull` is the fix. Otherwise move the
-file aside (`dot config --init` refuses to write over it), run
-`dot config --init`, and copy your `[settings.<module>]` tables across.
+If the number is newer than the checkout's, run `dot apply --pull`. Otherwise move the
+file aside, run `dot config --init`, and copy your `[settings.<module>]` tables over.
 
 ```
 ▲ config       taplo could not check it -- only the fallback heuristics ran
 ```
 
-`taplo` crashed instead of answering, so only dasel's own error and the two
-checks above ran. Run
-`taplo check --no-auto-config ~/.config/dotfiles/config.toml` by hand to see its error. Why two
-parsers:
+`taplo` crashed. Run `taplo check --no-auto-config ~/.config/dotfiles/config.toml` to
+see its error. Why there are two parsers:
 [when it does not parse](configuration.md#when-it-does-not-parse).
 
 ```
@@ -472,14 +428,9 @@ See [`config lists <n> modules that do not exist`](#refusals-before-anything-run
     next         edit it by hand, then run: dot apply
 ```
 
-`dot add` and `dot remove` edit one line of the `enabled` array and refuse
-any shape other than the one the wizard writes: `enabled = [` alone on its
-line, one entry per line indented by two spaces with a trailing comma, and
-`]` alone. Blank lines and comments in between are fine.
-
-`dot remove` of a module the list does not name, and `dot add` of one it
-already names, are the exceptions: neither writes to the list, so both go
-ahead whatever the shape.
+`dot add` and `dot remove` change one line of the list, and only in this shape: one
+name per line, two spaces in front, a comma after, and the brackets as shown. Blank
+lines and comments are fine.
 
 ```toml
 enabled = [
@@ -488,10 +439,8 @@ enabled = [
 ]
 ```
 
-Put it back in that shape and `add` and `remove` work again. Or edit the list
-by hand and run `dot apply`; a module taken out that way skips its
-`remove.sh`, and `dot doctor` then reports what it left as
-[orphans](#orphans). Why the shape is the proof:
+Put it back in that shape, or edit it by hand and run `dot apply`. A module you take
+out by hand skips its `remove.sh`, and shows up as an [orphan](#orphans). See
 [your files stay yours](architecture.md#your-files-stay-yours).
 
 ## add and remove
@@ -501,63 +450,53 @@ by hand and run `dot apply`; a module taken out that way skips its
     config       ~/.config/dotfiles/config.toml
 ```
 
-The edited copy failed `taplo check`, did not list (or still listed) the
-module when read back, or could not be moved over the old file. The config is unchanged and nothing was applied. Check that
-`~/.config/dotfiles` is writable, or add the line by hand and run
-`dot apply`.
+Nothing was applied. Check that `~/.config/dotfiles` is writable, or add the line by
+hand and run `dot apply`.
 
 ```
 ✗ config       left '<module>' listed -- fix what failed above, then re-run
 ✗ config       could not be written -- '<module>' is still listed
 ```
 
-From `dot remove`. Writing the config is the last step, so anything that
-failed before it leaves the module listed, and running `dot remove <module>`
-again after fixing it is the way to finish.
-[Enabling and disabling](configuration.md#enabling-and-disabling) has the
-order.
+From `dot remove`. The config is written last, so any failure leaves the module
+listed. Fix it and run `dot remove <module>` again. See
+[enabling and disabling](configuration.md#enabling-and-disabling).
 
 ## Packages
 
-From `dot doctor`, for any module with a Brewfile:
+From `dot doctor`:
 
 ```
 ✗ packages     Cask <name> is not installed -- run: dot apply
 ```
 
-A package the module's Brewfile names is not installed. `dot apply` installs
-it; a package you no longer want comes out of the Brewfile instead.
+`dot apply` installs it. If you do not want it, take it out of the Brewfile.
 
 ```
 ✗ packages     Cask <name> is on brew's list, but its app is gone -- run: dot apply
 ✗ packages     cask <name> has no app, and could not be reinstalled -- try: brew reinstall --cask <name>
 ```
 
-The app was dragged to the Trash, or an uninstall was cut short. `dot apply`
-installs it again, at its newest version. The second line is from that attempt;
-brew's own words are above it. An app you moved is found in `/Applications` and
-`~/Applications` only.
+The app was put in the Trash, or an uninstall was cut short. `dot apply` installs it
+again, at its newest version. The second line means that failed; brew's reason is
+above it. Only `/Applications` and `~/Applications` are searched.
 
 ```
 ✗ packages     Formula <name> needs to be linked -- run: dot apply
 ✗ packages     Formula <name> needs to be unlinked -- run: dot apply
 ```
 
-The formula is installed, but its link into the Homebrew prefix is not what
-the Brewfile asks for, usually after a `brew unlink` or `brew link` by hand.
-`dot apply` sets it right; a dry run shows it as `link` or `unlink`.
+Someone ran `brew link` or `brew unlink`. `dot apply` puts it right.
 
 ```
 ▲ packages     could not be checked -- brew bundle check did not answer
 ✗ packages     Homebrew is not installed -- cannot check <module>
 ```
 
-`brew bundle check` failed without naming a package, so nothing is known
-about this module's packages. To see what brew said, run
-`brew bundle check --file modules/<module>/Brewfile --verbose` in the
-checkout. The second line is a machine with no Homebrew at all, which
-`dot apply` reports as `cannot install for <module>`; see
-[`Homebrew is not installed`](#refusals-before-anything-runs).
+Brew gave no answer, so nothing is known. To see why, run
+`brew bundle check --file modules/<module>/Brewfile --verbose` in the checkout. The
+second line means there is no Homebrew; `dot apply` says `cannot install for <module>`.
+See [`Homebrew is not installed`](#refusals-before-anything-runs).
 
 From `dot apply`:
 
@@ -567,10 +506,17 @@ From `dot apply`:
 ✗ packages     brew bundle failed for <module>
   still missing Cask <name>
   still unlinked Formula <name>
+  still linked Formula <name>
+  app gone     Cask <name>
   a cask whose app is already in /Applications: move the app out, then run: dot apply
+  brew could not say what is missing -- see its output above
+  another brew holds the download -- let it finish, then run the same command again
+  the network failed -- run the same command again once it is back
 ```
 
-Brew's own error is printed above these lines.
+Brew's own error is above these lines. An app already in `/Applications` in another
+version stops its cask: move the app out and run `dot apply`. For `still unlinked` or
+`still linked`, `brew link <name>` shows why.
 
 ```
   network      no connection -- waiting about 10 minutes for it to come back
@@ -579,43 +525,26 @@ Brew's own error is printed above these lines.
   network      no connection -- gave up waiting
 ```
 
-A download the network cut off is tried again, three times at most, and only
-the last try counts as a failure. A transfer that stands still for 30 seconds
-is cut off by `core/data/curlrc`, which brew reads unless you have set
-`HOMEBREW_CURLRC` yourself. `the network failed` below the failure means the
-tries ran out: run the same command again once you are online. `another brew
-holds the download` means a second `brew` is running, and is not tried again.
-
-`brew bundle` takes over an app
-already in `/Applications` when it is the same version; one that differs fails.
-Move it out, and `dot apply` installs the cask. `still unlinked` (or `still linked`) is a formula
-whose link brew could not set; `brew link <name>` shows why. When brew cannot
-say what is missing, the hint is `brew could not say what is missing -- see its
-output above`.
+A download is tried three times, and one that stands still for 30 seconds is cut off.
+When it gives up, run the same command again once you are online. The limits are in
+`core/data/curlrc`, which brew uses unless you set `HOMEBREW_CURLRC`.
 
 ```
   skipped      <module>/apply.sh -- its packages are not installed
 ```
 
-A module's `apply.sh` runs only once its Brewfile is satisfied, so this
-follows the failure above and is fixed with it.
+It follows a package failure above, and is fixed with it.
 
 ```
   unmanaged      could not be listed -- brew did not answer
 ```
 
-`brew` failed or is missing, so nothing is known about hand-installed packages.
-`brew leaves` shows why.
-
-`→ unmanaged` at the end of `dot doctor` is never a problem; see
+`brew leaves` shows why. A list after `→ unmanaged` is never a problem: see
 [keep a package you installed by hand](how-to.md#keep-a-package-you-installed-by-hand).
-Packages are never upgraded by `dot apply`; see
-[upgrade packages](how-to.md#upgrade-packages).
 
 ## Links
 
-From `dot doctor`, one line per file under the module's `home/` that is not
-linked as it should be, then one summary line:
+From `dot doctor`, one line per file, then a summary:
 
 ```
 ▲ not linked   ~/<path>
@@ -629,19 +558,18 @@ linked as it should be, then one summary line:
 
 | Line | Means | `dot apply` |
 |---|---|---|
-| `not linked` | nothing at the path | links it |
-| `wrong target` | a link pointing somewhere other than this checkout | relinks it |
-| `broken link` | a link whose target is gone | relinks it |
+| `not linked` | nothing is there | links it |
+| `wrong target` | a link to somewhere else | relinks it |
+| `broken link` | a link to something that is gone | relinks it |
 | `real file`, `real directory` | something of yours is in the way | moves it to the backups, then links |
-| `inside the repo` | a parent directory is a link into this checkout, as Stow makes | refuses; see below |
+| `inside the repo` | a folder above it is a link into this checkout | refuses; see below |
 
-`dot apply` prints `backup ~/<path>  (real file in the way)` for the last
-kind, and [get back a file](how-to.md#get-back-a-file-that-apply-moved-to-backups)
-is how to recover what was in it. In `core` the summary line is
-`core files are not linked -- run: dot apply`. How the states are told
-apart: [the link engine](architecture.md#the-link-engine).
+For a moved file, `dot apply` prints `backup ~/<path>  (real file in the way)`; see
+[get back a file](how-to.md#get-back-a-file-that-apply-moved-to-backups). In `core` the
+summary is `core files are not linked -- run: dot apply`. More in
+[the link engine](architecture.md#the-link-engine).
 
-From `dot apply`, when a link could not be made:
+From `dot apply`:
 
 ```
 ✗ inside the repo ~/<path> -- a parent directory links into the checkout
@@ -649,25 +577,21 @@ From `dot apply`, when a link could not be made:
 ✗ not linked   ~/<path> -- the write failed
 ```
 
-`inside the repo`: replace the directory link with a real directory
-(`rm ~/.config/<dir>; mkdir ~/.config/<dir>`), then `dot apply` links each
-file. The module's `apply.sh` is skipped until then, so it cannot write into
-the checkout either. `not moved`: an earlier copy from the same run is in the
-backups; move one of the two aside by hand, then re-run. `not linked`: the
-error printed above it says why, most often a permission; nothing was counted
-as changed.
+- `inside the repo`: make the folder a real one
+  (`rm ~/.config/<dir>; mkdir ~/.config/<dir>`), then run `dot apply`. The module's `apply.sh` is skipped until
+  then.
+- `not moved`: move one of the two copies aside, then run it again.
+- `not linked`: the error above says why, most often a permission.
 
-From `dot remove` and `uninstall.sh`:
+From `dot remove`:
 
 ```
 ✗ not unlinked ~/<path> -- the removal failed
 ✗ not removed  ~/<path> -- the removal failed
 ```
 
-The link or generated file is still there, and `dot remove` keeps the module
-listed. Fix what the error above it names, then re-run. A link at a module's
-path that points anywhere but that module's file is not this repo's, and
-`dot remove` leaves it alone without a word.
+It is still there, and the module stays listed. Fix the error above it, then run it
+again.
 
 ## Orphans
 
@@ -678,12 +602,9 @@ path that points anywhere but that module's file is not this repo's, and
   Add --dry-run to see what it would do first.
 ```
 
-The module was taken out of `enabled` by hand, so its links and its
-`remove.sh` never ran. `dot remove <module>` finishes the job, links and hook
-together, even for a module no longer in the list. A module with no
-`remove.sh` says `dot remove <module> -- unlinks them; <module> leaves nothing
-else behind.` instead. The last line comes once, after every orphan. Each
-module counts as one warning in the verdict; the exit status stays `0`.
+You took the module out of `enabled` by hand. `dot remove <module>` finishes the job.
+For a module without a `remove.sh` the line is
+`dot remove <module> -- unlinks them; <module> leaves nothing else behind.`
 
 ```
 ▲ orphans        unclaimed -- no module ships these any more:
@@ -691,10 +612,8 @@ module counts as one warning in the verdict; the exit status stays `0`.
       rm them; there is nothing else to undo.
 ```
 
-Links into the checkout for a file the repo no longer ships, usually after a
-rename. `rm` them; they are links, so nothing is lost. Why this is found by
-looking rather than from a record:
-[derive, never record](architecture.md#derive-never-record).
+Links to files the repo no longer has, usually after a rename. `rm` them; nothing is
+lost. See [derive, never record](architecture.md#derive-never-record).
 
 ```
   orphans        could not be checked -- the config does not parse
@@ -704,9 +623,7 @@ looking rather than from a record:
   orphans        could not be checked -- dasel is not installed
 ```
 
-Which links are claimed is read from `enabled`, so with a config that does not
-parse, or no `dasel` to read it, the scan is not run; otherwise every link would look unclaimed. Fix the
-config first ([the config does not parse](#the-config-does-not-parse)).
+Fix [the config](#the-config-does-not-parse) first, or run `dot apply` to get `dasel`.
 
 ## A hook that stopped
 
@@ -716,20 +633,16 @@ config first ([the config does not parse](#the-config-does-not-parse)).
 ✗ <module>: remove.sh failed
 ```
 
-Inside a group, this means the hook exited non-zero without printing a `✗`
-line of its own. `bash uninstall.sh` runs `remove.sh` outside a group, so
-there it follows the hook's own `✗` line too. The line above it says why: a [crash](#a-crash), or a refusal from the
-hook. For `core` the lines are `core apply.sh failed` and
-`core checks failed`. How a hook's findings reach the driver:
-[records](architecture.md#records).
+The hook stopped without a `✗` of its own. The line above says why, often a
+[crash](#a-crash). In `uninstall.sh` it can also follow the hook's own `✗`. For `core`
+the lines are `core apply.sh failed` and `core checks failed`.
 
 ```
 ✗ <module>: checks stopped (exit <n>)
 ```
 
-The driver's own checks for that group, not a hook, ended early. Whatever
-they printed before stopping is shown above the line; the rest of the run
-goes on. This is a bug in the repo, so the output is worth an issue.
+The checks for that group ended early; the rest of the run went on. This is a bug in
+the repo, so the output is worth an issue.
 
 ## core
 
@@ -738,8 +651,7 @@ goes on. This is a bug in the repo, so the output is worth an issue.
 ✗ xcode        developer directory is broken: <path> -- run: xcode-select --install
 ```
 
-The second is what a macOS upgrade leaves behind: `xcode-select -p` still
-names a directory that is gone. Run the command shown.
+A macOS upgrade often leaves the second. Run the command shown.
 
 ```
 ✗ homebrew     not found
@@ -753,30 +665,24 @@ See [`Homebrew is not installed`](#refusals-before-anything-runs).
 ✗ dot          points at a different checkout: ~/.local/bin/dot
 ```
 
-`~/.local/bin/dot` is a generated script that points at one checkout. Run
-`bin/dot apply` from the checkout you want to use, and it writes the shim
-again for that one. A file there that it did not generate, such as your own
-`dot` script, is moved to the backups first (`backup ~/.local/bin/dot  (real
-file in the way)`); see
-[get back a file](how-to.md#get-back-a-file-that-apply-moved-to-backups). Why it is generated and not linked: the rules for
-[`core/`](../CLAUDE.md#core).
+`~/.local/bin/dot` points at one checkout. Run `bin/dot apply` in the one you want to
+use. A `dot` script of your own is moved to the backups first:
+[get it back](how-to.md#get-back-a-file-that-apply-moved-to-backups).
 
 ```
 ▲ PATH         missing ~/.local/bin -- enable the zsh module, or add it
 ```
 
-The shell has no `~/.local/bin` on `PATH`, so `dot` is not found by name. The
-`zsh` module adds it. It is a warning, since a config without that module is a
-choice, and the full path to `bin/dot` always works. When `~/.zshenv` is already linked the line is the
-quiet `arrives with your next shell (~/.local/bin)` instead; open a new
-terminal.
+Your shell cannot find `dot` by name. Enable the `zsh` module, or add `~/.local/bin` to
+`PATH` yourself. `arrives with your next shell (~/.local/bin)` is not a problem: open a
+new terminal.
 
 ```
 ✗ config       missing -- run: dot config --init
 ```
 
-See [`There is no config yet`](#refusals-before-anything-runs). The other
-`config` lines are under [the config does not parse](#the-config-does-not-parse).
+See [`There is no config yet`](#refusals-before-anything-runs), and
+[the config does not parse](#the-config-does-not-parse) for the other `config` lines.
 
 ```
 ▲ git          <n> commits behind <upstream>, as of the last fetch -- run: dot apply --pull
@@ -784,42 +690,35 @@ See [`There is no config yet`](#refusals-before-anything-runs). The other
 ▲ git          could not compare with <upstream> -- run: git -C <checkout> status
 ```
 
-The checkout against its upstream, as of the last fetch (`dot doctor --fetch`
-fetches first). Behind is fixed by `dot apply --pull`. Diverged needs a merge
-or rebase by hand before `--pull` will work; see
-[--pull refuses](#dot-apply---pull-refuses). Uncommitted changes and
-commits not yet pushed are shown dim, not as warnings.
+Compared with the last fetch; `dot doctor --fetch` fetches first. If it diverged, merge
+or rebase by hand before you [pull](#dot-apply---pull-refuses).
 
 ```
 ▲ backups      could not read ~/.local/state/dotfiles/backups -- check: ls -ld ~/.local/state/dotfiles/backups
 ```
 
-The folder exists but cannot be listed, so doctor cannot count what is in it.
-Usually it belongs to another user after a run under `sudo`:
+Usually a run under `sudo` made it another user's. Fix it with
 `sudo chown -R "$USER" ~/.local/state/dotfiles`.
 
 ```
 ▲ git          could not read the working tree -- run: git -C <checkout> status
 ```
 
-`git status` failed, so doctor cannot say whether the checkout is clean. Run
-the command it names to see git's own reason: usually a checkout owned by
-another user (`safe.directory`) or a damaged `.git/index`.
+Run the command to see git's reason: usually a checkout another user owns
+(`safe.directory`), or a damaged `.git/index`.
 
 ```
   repo         <checkout> -- not a git checkout, so dot apply --pull cannot update it
 ```
 
-The checkout has no `.git`, for example a downloaded archive. Nothing is
-wrong with it, but the git checks above do not run and `--pull` has nothing
-to pull from. Clone the repo instead to get both.
+Nothing is wrong, but a downloaded archive cannot be updated. Clone the repo to get
+`--pull`.
 
 ```
 ▲ fetch        could not reach the remote -- comparing against the last fetch
 ```
 
-From `dot doctor --fetch`, offline or with no access to the remote. The
-checks above still run, against the last fetch.
+You are offline, or have no access to the remote. The checks used the last fetch.
 
 ## apps
 
@@ -828,10 +727,8 @@ checks above still run, against the last fetch.
   open -a Raycast, then turn on its own "launch at login"
 ```
 
-The same for Stats, with `no resource monitor in the menu bar`. A menu bar
-app does nothing until it has been opened once. `dot apply` opens it; if it
-did not, open it by hand, and turn on its own launch at login. A row is
-silent when its app is not installed; how to decline one is in
+The same for Stats, with `no resource monitor in the menu bar`. Open it once, and turn
+on its launch at login. To do without the app, see
 [the one check](../modules/apps/README.md#the-one-check).
 
 From `dot apply`:
@@ -840,16 +737,13 @@ From `dot apply`:
 ▲ Raycast      did not open -- is anyone logged in at the screen? Run: open -a Raycast
 ```
 
-`open` could not start the app, most often because the run has no screen
-session, as over SSH. Run `dot apply` again from the Mac itself, or the
-command shown.
+Usually a run over SSH. Run `dot apply` at the Mac itself, or the command shown.
 
 ```
   Raycast      macOS has not opened it yet -- answer its dialog, if there is one
 ```
 
-Not a problem: the run went on without it. Click **Open** in the dialog macOS
-shows for an app downloaded from the internet, and the app starts.
+Not a problem. Click **Open** in the dialog macOS shows.
 
 The Claude app's settings, from `dot apply`:
 
@@ -858,9 +752,8 @@ The Claude app's settings, from `dot apply`:
 ▲ Claude       could not tell whether it is running, so its settings were not written (<keys>)
 ```
 
-The app rewrites its file from memory, so an edit made while it runs is lost.
-Quit it, not just its window, and apply again. The second line means `pgrep`
-failed.
+Quit the app, not just its window, and apply again; it would write its old settings
+back. The second line means `pgrep` failed.
 
 ```
 ✗ Claude       its settings wait for jq, which is not installed -- run: dot apply
@@ -869,8 +762,7 @@ failed.
 ✗ Claude       ~/Library/.../claude_desktop_config.json could not be written -- it was left as it was
 ```
 
-The file was not touched. The app cannot read a broken one either, so fix the
-JSON or move it aside.
+The file was left as it was. Fix the JSON, or move the file aside.
 
 From `dot doctor`:
 
@@ -880,7 +772,7 @@ From `dot doctor`:
 ✗ Claude       app settings differ from data/claude-desktop.json (<keys>) -- quit Claude, then: dot apply
 ```
 
-A setting changed in the app shows here too. To keep it, change
+To keep a change you made in the app, put it in
 `modules/apps/data/claude-desktop.json`.
 
 ```
@@ -888,12 +780,11 @@ A setting changed in the app shows here too. To keep it, change
 ▲ Claude       could not tell whether Remote Control is on -- its state file was not understood
 ```
 
-The first is yours to do in the app; `dot apply` opens it and names the switches,
-but turns none of them on. Follow the steps it prints, or [a new Mac](new-mac.md),
-or turn Remote Control off in the app to silence the line. The second means an update changed
-`remote-control-state.json`, and `modules/apps/doctor.sh` has to follow.
+Turn Remote Control on, or off, in the app; both silence the first line. The steps are
+in [a new Mac](new-mac.md). The second means a new version of the app changed its file,
+and the check has to be updated.
 
-From `dot remove apps` and `uninstall.sh`:
+From `dot remove apps`:
 
 ```
 ✗ Claude       is running, and would write its settings back (<keys>) -- quit it, then re-run
@@ -902,7 +793,7 @@ From `dot remove apps` and `uninstall.sh`:
 ▲ left alone   ~/Library/.../claude_desktop_config.json is not a JSON object this repo can edit
 ```
 
-Nothing was taken out of the file, and after a `✗` the module stays enabled.
+Nothing was taken out of the file. After a `✗` the module stays enabled.
 
 ## claude-code
 
@@ -912,7 +803,7 @@ From `dot doctor`:
 ✗ jq           not installed -- statusline.sh and this module depend on it (run: dot apply)
 ```
 
-`jq` comes from this module's Brewfile; `dot apply` installs it.
+`dot apply` installs it.
 
 ```
 ✗ settings     ~/.claude/settings.json does not exist -- run: dot apply
@@ -921,16 +812,10 @@ From `dot doctor`:
 ✗ settings     a SessionStart hook runs <command>, which this repo no longer ships
 ```
 
-The last one is the old `keep-awake` hook. `dot apply` takes out the entry it
-wrote; one you edited is yours to delete from `~/.claude/settings.json`.
-
-The module merges the keys in `modules/claude-code/data/settings.json` into
-your `settings.json`. `dot apply` writes a differing key back, over whatever
-changed it. To keep a change, make it in `data/settings.json` in the repo
-instead. For `.permissions.ask` and `.permissions.deny` it means one of the
-module's rules is missing, or the value is not a list; rules you added are
-kept and never count as a difference. A hook of your own under `PreToolUse`
-belongs in a project's settings, since the module owns that whole list; see
+`dot apply` writes the module's value back. To keep yours, change
+`modules/claude-code/data/settings.json`. Rules you add to `.permissions.ask` or
+`.permissions.deny` never count as a difference. The last line is an old hook:
+`dot apply` takes it out, unless you edited it, and then you delete it yourself. A hook of your own belongs in a project's settings; see
 [gotchas](../modules/claude-code/README.md#gotchas).
 
 ```
@@ -939,10 +824,8 @@ belongs in a project's settings, since the module owns that whole list; see
   a machine that authenticates another way sets auth_check = false
 ```
 
-Claude Code has no credentials yet. `claude auth login` fixes it. A machine
-that uses an API key, a token, Bedrock or Vertex is already green; one that
-authenticates some other way sets `auth_check = false` under
-`[settings.claude-code]`. See
+Run the command. An API key, a token, Bedrock or Vertex already counts as signed in; for
+another way, set `auth_check = false` under `[settings.claude-code]`. See
 [the one thing no key can settle](../modules/claude-code/README.md#the-one-thing-no-key-can-settle).
 
 ```
@@ -956,26 +839,28 @@ authenticates some other way sets `auth_check = false` under
   make one: ssh-keygen -t ed25519 -N '' -C claude-code -f ~/.ssh/claude_github
 ▲ git          GitHub does not have ~/.ssh/claude_github.pub as: Authentication Key, Signing Key
 ▲ git          ~/.ssh/claude_github.pub holds no key -- run: ssh-keygen -y -f ~/.ssh/claude_github > ~/.ssh/claude_github.pub
+  git          not checked on GitHub -- no usable answer
+  git          not checked on GitHub -- needs the .pub file, and a noreply address in [user]
 ```
 
-With `git_key = true`, Claude Code commits and pushes with
-`~/.ssh/claude_github`. Without the key it goes on using 1Password. `dot apply`
-prints the missing-key warning too, and never makes a key.
-The last line names what GitHub lacks: without the Authentication Key pushes
-fail, without the Signing Key commits are not marked Verified. Add the same key
-once per type at <https://github.com/settings/ssh/new>.
-An empty or cut-short `.pub` cannot be looked up on GitHub; the command
-derives it again from the private key.
-Take a passphrase off with `ssh-keygen -p -f ~/.ssh/claude_github`; `dot apply`
-prints the same warning. See
+These are about the key Claude Code uses with `git_key = true`. With no key, or one it
+cannot use, Claude Code goes on with your own git setup.
+
+- **Passphrase:** take it off with `ssh-keygen -p -f ~/.ssh/claude_github`.
+- **GitHub does not have it:** add the same key once per type at
+  <https://github.com/settings/ssh/new>. Without the Authentication Key pushes fail;
+  without the Signing Key commits are not marked Verified.
+- **`not checked on GitHub`:** GitHub did not answer, or `[user] email` is not a noreply
+  address. Not a problem by itself.
+
+`dot apply` prints the first and the missing-key line too, and never makes a key. See
 [a git key of its own](../modules/claude-code/README.md#a-git-key-of-its-own).
 
 ```
 ✗ plugins      not in Claude Code: <ids> -- run: dot apply
 ```
 
-A plugin in `modules/claude-code/data/claude-plugins` is not installed at
-user scope. `dot apply` installs it.
+`dot apply` installs it.
 
 From `dot apply`:
 
@@ -984,28 +869,24 @@ From `dot apply`:
 ✗ plugin       <id> waits for the claude CLI -- the claude-code cask did not install. Run: dot apply
 ```
 
-The output of `claude` is printed above the line. The install also downloads
-the official marketplace when it is missing, so it needs the network. See
+The output of `claude` is above the line. It needs the network. See
 [plugins](../modules/claude-code/README.md#plugins).
 
 ```
 ✗ git          ~/.config/git/config.claude could not be written
 ```
 
-The error from `cp` is above the line. Check who owns `~/.config/git`.
+Check who owns `~/.config/git`.
 
 ```
 ✗ settings     ~/.claude/settings.json is <type>, not a JSON object -- fix it or move it aside, then: dot apply
 ✗ settings     jq could not rewrite ~/.claude/settings.json -- it was left as it was
 ```
 
-`<type>` is what `jq` read instead of an object, or `unparseable text`.
-Apply merges only into an object, and never rewrites a file it cannot read; a
-dry run says the same. A `settings.json` that is a symlink stays one, and the
-file it points at is edited.
-Fix the JSON, or move the file aside and let `dot apply` write a new one.
+`<type>` is what the file holds instead, or `unparseable text`. Fix the JSON, or move
+the file aside and run `dot apply`. It was not changed.
 
-From `dot remove` and `uninstall.sh`:
+From `dot remove`:
 
 ```
 ▲ left alone   ~/.claude/settings.json -- jq is not installed
@@ -1015,11 +896,9 @@ From `dot remove` and `uninstall.sh`:
 ▲ left alone   Claude Code plugins: <ids>
 ```
 
-All of these appear only while `statusline.sh` is still linked from the
-module; a Mac that never enabled it hears nothing, and its file is not
-touched. The module's keys were not taken out of the file, and nothing else in
-it was touched. Install `jq` or fix the JSON, then run the removal again, or
-delete the keys by hand. See
+The module's keys are still in the file, and the rest is untouched. Install `jq` or fix
+the JSON and run it again, or delete the keys by hand. Each plugin is followed by the
+command that removes it. See
 [merging into a file you own](../modules/claude-code/README.md#merging-into-a-file-you-own).
 
 ```
@@ -1037,22 +916,18 @@ From `dot apply`:
 ✗ gke          gcloud could not install gke-gcloud-auth-plugin -- its output is above. Try: gcloud components install gke-gcloud-auth-plugin
 ```
 
-The first means the `gcloud-cli` cask did not install; the package lines above
-it in the same run say why. The second hides gcloud's own output, so run the
-command shown to read it: usually no network, or a proxy gcloud does not know.
+For the first, see the package lines above it. For the second, run the command shown to
+read gcloud's own error: usually no network, or a proxy.
 
-From `dot doctor`, in the order it prints them:
+From `dot doctor`:
 
 ```
 ▲ shell        nothing sources ~/.config/zsh/conf.d -- k, kx, kn, aks-creds and gke-creds do not exist in your shell
   enable the zsh module (dot add zsh), or source conf.d/*.zsh from your own .zshrc
 ```
 
-`kube.zsh` is linked, but no `.zshrc` loads it. With the `zsh` module this
-means `~/.config/zsh/.zshrc` is not the repo's; `dot apply` relinks it.
-Without the module, add the loop from
-[other modules' shell lines](../modules/zsh/README.md#other-modules-shell-lines)
-to your own.
+With the `zsh` module, `dot apply` relinks your `.zshrc`. Without it, add the loop from
+[other modules' shell lines](../modules/zsh/README.md#other-modules-shell-lines).
 
 ```
 ▲ az           never signed in on this machine -- run: az login
@@ -1060,11 +935,9 @@ to your own.
 ▲ az           could not read ~/.azure/azureProfile.json -- check: ls -l ~/.azure
 ```
 
-The first is also what a machine shows after `az logout`; `dot apply` offers the
-sign-in under *Finish setting up*. A Mac that never
-uses AKS sets `az_check = false` under `[settings.cloud-k8s]`. The second means the
-file belongs to another user or lost its read bit, usually from an `az` run
-under `sudo`: `sudo chown -R "$USER" ~/.azure`.
+Run `az login`. A Mac that never uses AKS sets `az_check = false` under
+`[settings.cloud-k8s]`. The second line usually follows an `az` run under `sudo`:
+`sudo chown -R "$USER" ~/.azure`.
 
 ```
 ✗ kubelogin    /opt/homebrew/bin/kubelogin is not Azure's kubelogin -- AKS sign-ins fail
@@ -1072,10 +945,9 @@ under `sudo`: `sudo chown -R "$USER" ~/.azure`.
 ▲ kubelogin    could not read /opt/homebrew/bin/kubelogin -- cannot tell whether it is Azure's
 ```
 
-The first is int128's OIDC plugin, which `brew install kubelogin` installs; see
+`brew install kubelogin` gives another tool with the same name. Run the fix shown. For
+the second, check the permissions with `ls -l`. See
 [why the tap](../modules/cloud-k8s/README.md#why-the-tap-for-kubelogin).
-`brew uninstall kubelogin` removes it, and `dot apply` installs Azure's from the
-tap. The second is a permissions problem; `ls -l` the path it names.
 
 ```
 ✗ gke          gke-gcloud-auth-plugin is not installed -- kubectl cannot reach GKE. Run: dot apply
@@ -1084,10 +956,8 @@ tap. The second is a permissions problem; `ls -l` the path it names.
   gke          auth plugin reaches PATH with your next shell
 ```
 
-`dot apply` installs the plugin. Off `PATH` means `kube.zsh` is not loaded
-either, so fix the `shell` line first. The dim line is not a problem: the
-window `dot doctor` ran in started before `kube.zsh` was linked, and `exec zsh`
-picks it up.
+`dot apply` installs it. If it is not on `PATH`, fix the `shell` line first. The dim
+line is not a problem: run `exec zsh`.
 
 ```
 ✗ kubeconfig   an AKS cluster uses the azure auth-provider, which kubectl 1.26 removed -- run: kubelogin convert-kubeconfig -l azurecli
@@ -1097,12 +967,10 @@ picks it up.
   no cluster in your kubeconfig yet -- aks-creds <resource-group> <cluster>, or gke-creds <project> <location> <cluster>
 ```
 
-The two failures are kubeconfigs written by an old `az` or `gcloud`; kubectl
-refuses them with `no Auth Provider found`. The warning is a cluster fetched
-with plain `az aks get-credentials` instead of `aks-creds`. The command on each
-line fixes it, rewriting the kubeconfig in place. In a window where you
-used `kx`, that is a private copy, so put `KUBECONFIG=~/.kube/config` before the command. The last line is
-information, not a problem; see
+The failures come from an old `az` or `gcloud`; kubectl says `no Auth Provider found`.
+The first warning is a cluster fetched without `aks-creds`. Run the command on the line.
+In a window where you used `kx`, put `KUBECONFIG=~/.kube/config` before it, or only that
+window's copy is fixed. The last line is information; see
 [setting it up](../modules/cloud-k8s/README.md#setting-it-up).
 
 ## containers
@@ -1115,28 +983,23 @@ From `dot doctor`:
 ▲ colima       not running (start it with: colima start)
 ```
 
-Nothing starts the VM at login, on purpose, so `colima start` is the fix
-whenever you need Docker. To start it at login on one machine,
-`brew services start colima`; see
-[not automatic](../modules/containers/README.md#not-automatic).
+Run `colima start` when you need Docker. Nothing starts it at login, on purpose; to
+change that, see [not automatic](../modules/containers/README.md#not-automatic).
 
 ```
 ▲ colima       sshConfig is on -- `colima start` edits ~/.ssh/config, which is a link into this repo
   turn it off: colima stop && colima start --ssh-config=false
 ```
 
-With it on, each start writes into `~/.ssh/config`, which is the repo's file.
-Run the command shown, and check `git status` in the checkout for a line
-colima already added. See
+Run the command shown, then check `git status` in the checkout for a line colima already
+added. See
 [the one thing that is configured here](../modules/containers/README.md#the-one-thing-that-is-configured-here).
 
 ```
 ▲ DOCKER_HOST  not set -- Testcontainers cannot find Docker (enable the zsh module)
 ```
 
-`DOCKER_HOST` is exported by the `zsh` module's `~/.zshenv`, once a VM
-exists, and this line shows only while that file is not linked into this repo. Enable the
-`zsh` module, then open a new terminal. See
+Enable the `zsh` module, which sets it, and open a new terminal. See
 [the socket JVM tooling needs](../modules/containers/README.md#the-socket-jvm-tooling-needs).
 
 ```
@@ -1144,9 +1007,8 @@ exists, and this line shows only while that file is not linked into this repo. E
 ▲ DOCKER_HOST  TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE is <value>, not /var/run/docker.sock
 ```
 
-`~/.zshenv` sets both, so a different value comes from something read later:
-`~/.config/zsh/.zshrc`, a tool's shell hook, or the terminal you started from.
-Find it with `grep -rn DOCKER_HOST ~/.config/zsh`.
+Something read after `~/.zshenv` sets another value. Find it with
+`grep -rn DOCKER_HOST ~/.config/zsh`.
 
 From `dot apply`:
 
@@ -1155,11 +1017,9 @@ From `dot apply`:
 ✗ Homebrew is not on PATH; cannot find the docker plugins
 ```
 
-The `docker-compose` and `docker-buildx` plugins are linked from Homebrew's
-prefix, and both come from this module's Brewfile. See [packages](#packages)
-for why brew did not install them, then `dot apply`.
+The plugin comes from this module's Brewfile; see [packages](#packages).
 
-From `dot remove` and `uninstall.sh`:
+From `dot remove`:
 
 ```
 ▲ left alone   ~/.docker/cli-plugins/<plugin> -- no Homebrew left to prove it is ours
@@ -1169,9 +1029,8 @@ From `dot remove` and `uninstall.sh`:
   or, once colima is gone: rm -rf ~/.colima
 ```
 
-The VM holds your images and volumes, so only `uninstall.sh --purge` deletes it
-for you. With no Homebrew left, nothing can prove a
-plugin link is the module's, so it stays; `rm` it if it is. See
+The VM holds your images and volumes, so only `uninstall.sh --purge` deletes it for you.
+The plugin link may be another app's; `rm` it if it is not. See
 [removing it](../modules/containers/README.md#removing-it).
 
 ## dev-cli
@@ -1184,11 +1043,9 @@ From `dot doctor`:
 ▲ runtimes     could not be checked -- mise.lock names no runtime
 ```
 
-`dot apply` installs mise, then the runtimes locked in `mise.lock`. After a
-pull that bumped the lock, the first line names the new versions until then.
-The warning means `mise.lock` in the repo is empty or not in the shape
-`mise lock` writes; run `mise lock --global` in
-`modules/dev-cli/home/.config/mise` to write it again. See
+`dot apply` installs them. The second line is normal after a pull with new versions. The
+warning means `mise.lock` is empty or damaged: run `mise lock --global` in
+`modules/dev-cli/home/.config/mise`. See
 [versions are locked](../modules/dev-cli/README.md#versions-are-locked).
 
 ```
@@ -1197,9 +1054,8 @@ The warning means `mise.lock` in the repo is empty or not in the shape
   no credentials in ~/.config/gh/hosts.yml
 ```
 
-The same for `gcloud`, with `gcloud auth login --update-adc`, which also
-replaces the application default credentials you may have. Run the command shown. A
-row is silent when its tool is not installed; see
+Run the command shown. For `gcloud` it is `gcloud auth login --update-adc`, which also
+replaces application default credentials you have. See
 [the sign-ins](../modules/dev-cli/README.md#the-sign-ins-a-fresh-machine-still-owes-you).
 
 ```
@@ -1207,11 +1063,8 @@ row is silent when its tool is not installed; see
 ▲ npmrc        could not read ~/.npmrc -- check: ls -l ~/.npmrc
 ```
 
-`dot apply` adds the line. A value you set yourself is kept, and named in dim
-text instead of failing; see
+`dot apply` adds the line. A value of your own is kept, and only named. See
 [new releases wait a week](../modules/dev-cli/README.md#new-releases-wait-a-week).
-The second means the file's permissions keep you out of it, so doctor cannot
-tell whether the line is there.
 
 From `dot apply`:
 
@@ -1225,24 +1078,21 @@ See [packages](#packages) for why brew did not install it.
 ✗ npmrc        could not write ~/.npmrc -- it was left as it was
 ```
 
-The file or its directory is not writable; check `ls -l ~/.npmrc`. Nothing
-was changed.
+Nothing was changed. Check `ls -l ~/.npmrc`.
 
 ```
 ✗ npmrc        ~/.npmrc is not a file -- it was left as it was
 ```
 
-Something else, usually a directory, sits at `~/.npmrc`. npm cannot read it
-either. Move it aside, then run `dot apply`.
+Something else, usually a directory, is there. Move it aside, then run `dot apply`.
 
-From `dot remove` and `uninstall.sh`:
+From `dot remove`:
 
 ```
 ▲ left alone   ~/.local/share/mise -- language runtimes
 ```
 
-Other projects use the same runtimes, so nothing is deleted. `mise implode`
-removes them all, and so does `uninstall.sh --purge`. See
+Other projects may use them, so they stay. `mise implode` removes them all. See
 [removing it](../modules/dev-cli/README.md#removing-it).
 
 ```
@@ -1250,8 +1100,8 @@ removes them all, and so does `uninstall.sh --purge`. See
 ✗ left alone   ~/.npmrc -- could not be written
 ```
 
-The module's `min-release-age` line is still in it. Fix the permissions
-(`ls -l ~/.npmrc`), or delete that line by hand, then run the removal again.
+The module's `min-release-age` line is still there. Fix the permissions
+(`ls -l ~/.npmrc`) and run it again, or delete the line by hand.
 
 ## git
 
@@ -1262,11 +1112,9 @@ No usable answer from GitHub.
 Type your name and email instead? [y/N]
 ```
 
-The lookup timed out, was refused (GitHub's API refuses when its rate limit is
-spent), or got an answer that was not a user record. Yes asks for the name and
-email and writes them with no signing key. No asks for the username again, and
-a blank answer there writes the config without an identity; fill in `[user]`
-with `dot config` later, then `dot apply`.
+GitHub did not answer, or refused after too many lookups, which lasts up to an hour. Yes
+asks for your name and email. No asks for the username again; leave that blank to go on
+without an identity, and fill in `[user]` later with `dot config`.
 
 ```
 ▲ wizard       GitHub did not list your signing keys -- commits will not be signed
@@ -1274,17 +1122,14 @@ with `dot config` later, then `dot apply`.
   to sign later: dot config, set signingkey under [settings.git], then dot apply
 ```
 
-Your name and email are kept. The first is a failed request for the key list
-alone. The second is an account that holds only ECDSA or hardware (`sk-`)
-keys, which git cannot sign with here. See
-[identity](configuration.md#identity).
+Your name and email are kept. Git cannot sign here with ECDSA or hardware (`sk-`) keys.
+See [identity](configuration.md#identity).
 
 ```
 ▲ wizard       the key for Claude Code could not be made -- dot doctor prints the command
 ```
 
-The error from `ssh-keygen` is above the line. The config was saved, and Claude
-Code uses 1Password until there is a key.
+The error from `ssh-keygen` is above the line. The config was saved.
 
 ```
 No GitHub user named 'ada'. Try again.
@@ -1292,10 +1137,8 @@ No GitHub user named 'ada'. Try again.
 GitHub username (blank = no identity):
 ```
 
-GitHub has no such account. Type it again, or leave it blank for no
-identity. An answer GitHub could never accept, with a space or a `/`, gets
-`'<answer>' is not a GitHub username. Try again.` and is never sent. A leading
-`@` is dropped.
+Type it again, or leave it blank for no identity. An answer that cannot be a username
+gets `'<answer>' is not a GitHub username. Try again.`
 
 From `dot apply`:
 
@@ -1303,18 +1146,23 @@ From `dot apply`:
 ▲ git          user.name or user.email is empty in config.toml -- skipping config.local
 ```
 
-Fill in `name` and `email` under `[user]` in `config.toml`, then `dot apply`.
-`dot doctor` says `no identity in config.toml, so no config.local was written`
-for the same cause.
+Fill in `name` and `email` under `[user]` with `dot config`, then `dot apply`.
+`dot doctor` says `no identity in config.toml, so no config.local was written`.
+
+```
+→ keep         ~/.config/git/config.local -- not generated by this repo
+  config.toml's identity and signing are not applied; move it aside and run: dot apply
+```
+
+The file is your own, so it is left alone, and `config.toml` has no effect on git. Move
+it aside and run `dot apply` to use the config instead.
 
 ```
 ▲ git          commit signing off -- 1Password is not installed yet; re-run `dot apply`
 ```
 
-The module's Brewfile installs 1Password before this hook runs, so this means
-`/Applications/1Password.app/Contents/MacOS/op-ssh-sign` is still missing:
-1Password was moved, renamed or only half installed. Repair or reinstall it,
-then `dot apply`. Until then `dot doctor` says
+1Password was moved, renamed or half installed. Reinstall it, then `dot apply`. Until
+then `dot doctor` says
 `signingkey is set but signing is off -- 1Password was not installed when this was written`.
 See [commit signing](../modules/git/README.md#commit-signing-all-three-keys-or-none).
 
@@ -1323,20 +1171,16 @@ See [commit signing](../modules/git/README.md#commit-signing-all-three-keys-or-n
   use an ssh-ed25519 or ssh-rsa key as signingkey in config.toml
 ```
 
-Git reads `signingkey` as a key only when it starts with `ssh-`, and takes an
-`ecdsa-` or `sk-` key for the path of a file. Signing with one would fail every
-commit, so it stays off. `dot doctor` prints the same line.
+Use another key type; with this one every commit would fail. `dot doctor` says the same.
 
 ```
 ▲ git          signature verification off -- signingkey is not a literal public key
   put the key itself in config.toml, not a path to it
 ```
 
-`signingkey` under `[settings.git]` holds a path. Signing works, but nothing
-can verify a commit. Put the public key itself there (`ssh-ed25519 AAAA...`)
-and `dot apply`. See
-[verifying is a second setting](../modules/git/README.md#verifying-is-a-second-setting).
-`dot doctor` prints the same line.
+Signing works, but nothing can check a commit. Put the public key itself
+(`ssh-ed25519 AAAA...`) in `signingkey` and run `dot apply`. `dot doctor` says the same.
+See [verifying is a second setting](../modules/git/README.md#verifying-is-a-second-setting).
 
 From `dot doctor`:
 
@@ -1345,8 +1189,7 @@ From `dot doctor`:
 ✗ git          ~/.config/git/config.local does not parse -- delete it and run: dot apply
 ```
 
-`config.local` is generated from `config.toml` by every `dot apply`, so
-deleting it loses nothing.
+`dot apply` writes the file from `config.toml`, so deleting it loses nothing.
 
 ```
 ▲ git          signing is on but nothing verifies it -- run: dot apply
@@ -1354,16 +1197,15 @@ deleting it loses nothing.
 ▲ git          ~/.config/git/allowed_signers does not hold the key in config.toml -- run: dot apply
 ```
 
-`git log --show-signature` answers `No signature` for your own commits.
-`dot apply` writes `allowed_signers` again from `config.toml`.
+`git log --show-signature` says `No signature` for your own commits. `dot apply` writes
+the file again.
 
 ```
 ▲ git          ~/.config/git/allowed_signers does not name your key, and this repo did not write it
   add the key in config.toml to it, or move it aside and run: dot apply
 ```
 
-The file has no header saying this repo wrote it, so it is never touched.
-Add your key to it, or move it aside and let `dot apply` write its own.
+The file is your own, so it is never touched. Do what the second line says.
 
 ## ios
 
@@ -1374,21 +1216,18 @@ From `dot doctor`:
   install it (Apple ID, 10+ GB): xcodes install --latest --select --experimental-unxip
 ```
 
-The selected developer directory is the Command Line Tools, nothing, or an
-Xcode that is gone. Run the command shown, then `dot apply` for the
-simulators. `dot apply` says
-`not selected -- simulator runtimes wait for it` for the same cause. See
+Run the command shown, then `dot apply`, which offers it too and fetches the simulators.
+If an Xcode is installed but not selected, the hint is
+`select it: sudo xcode-select -s <path>`. Accept its licence first, with the command
+`dot apply` prints, or brew stops working. `dot apply` says
+`not selected -- simulator runtimes wait for it`. See
 [first time on a machine](../modules/ios/README.md#first-time-on-a-machine).
-When an Xcode is in `/Applications` but not selected, the hint is
-`select it: sudo xcode-select -s <path>` instead. Accept its licence first, with
-the command `dot apply` prints, or brew stops working once it is selected.
 
 ```
 ✗ components   Xcode has not installed its own components, which the simulators need. Run: dot apply
 ```
 
-An Xcode from the App Store that was never opened. `dot apply` runs
-`sudo xcodebuild -runFirstLaunch` for it.
+An Xcode that was never opened. `dot apply` finishes its setup.
 
 ```
 ✗ runtimes     no <platform> simulator -- SweetPad lists no destination. Run: dot apply
@@ -1396,20 +1235,16 @@ An Xcode from the App Store that was never opened. `dot apply` runs
 ✗ plugins      not in Claude Code: <ids> -- run: dot apply
 ```
 
-`dot apply` downloads the missing simulator, several GB, and installs the
-missing extension or plugin.
+`dot apply` installs what is missing. A simulator is several GB.
 
 ```
 ▲ runtimes     no <platform> <version> simulator, which this Xcode builds for, only another one. Run: dot apply
 ▲ runtimes     cannot tell which <platforms> simulator this Xcode needs -- no versioned SDK under <path>
 ```
 
-The first is what an Xcode upgrade leaves behind: each version builds against
-its own simulator, and the old one may not be offered as a destination. A
-runtime made for one iPhone model does not count either. See
-[upgrading Xcode](../modules/ios/README.md#upgrading-xcode). The second means the
-selected Xcode does not look as expected, so nothing was compared; `dot apply`
-says it too.
+The first is normal after an Xcode upgrade: each version needs its own simulator. See
+[upgrading Xcode](../modules/ios/README.md#upgrading-xcode). The second means this Xcode
+does not look as expected, so nothing was compared.
 
 From `dot apply`:
 
@@ -1421,12 +1256,10 @@ From `dot apply`:
 ✗ plugin       <id> did not install -- try: claude plugin install <id>
 ```
 
-The output of the command that failed is printed above the line; the `try:`
-command runs it again by hand. A plugin install also downloads the official
-marketplace when it is missing, so it needs the network. See
+The failed command's output is above the line; `try:` runs it again. See
 [not automatic](../modules/ios/README.md#not-automatic).
 
-From `dot remove` and `uninstall.sh`:
+From `dot remove`:
 
 ```
 ▲ left alone   VS Code extensions: <ids>
@@ -1435,9 +1268,8 @@ From `dot remove` and `uninstall.sh`:
 ▲ left alone   /Applications/<Xcode>.app -- over 10 GB
 ```
 
-Nothing is deleted, because each may serve something else. Each line is
-followed by the command that removes it. See
-[removing it](../modules/ios/README.md#removing-it).
+Other things may use these, so they stay. Each line is followed by the command that
+removes it. See [removing it](../modules/ios/README.md#removing-it).
 
 ## macos-defaults
 
@@ -1448,42 +1280,29 @@ From `dot doctor`:
   put them back with: dot apply
 ```
 
-A macOS update or a System Settings pane changed a key the module writes.
-`dot apply` writes it back. To keep the new value, change the row in
-`data/defaults.tsv`, or `dock_autohide`, `dock_tilesize` or `screenshot_dir` with
-`dot config` for the Dock and the screenshot folder. See
+A macOS update or System Settings changed it. `dot apply` writes it back. To keep the
+new value, change its row in `data/defaults.tsv` or `data/locale.tsv`, or, for the Dock
+and the screenshot folder, the setting in `dot config`. See
 [add a macOS default](how-to.md#add-a-macos-default-or-a-file-handler).
 
 ```
 ▲ defaults     dock_tilesize is not a positive number, so the Dock size was not checked -- fix it with: dot config
 ```
 
-`dock_tilesize` under `[settings.macos-defaults]` must be a whole number above 0.
-
 ```
-✗ defaults     <domain> <key> could not be written
+✗ defaults     dock_tilesize '<value>' is not a positive number -- left as it was
 ```
 
-From `dot apply`: macOS refused that one key, and its own error is above the
-line. The other keys are written. Run `dot apply` again; if it is refused every
-time, take the row out of `data/defaults.tsv`.
+`dock_tilesize` must be a whole number above 0. The second line is from `dot apply`; the
+rest of that run goes on. See [per-module settings](configuration.md#per-module-settings).
 
 ```
 ▲ handlers     <.ext> opens in <bundle id>, not <App>
 ▲ handlers     <n> file types cannot be checked -- duti is not installed. Run: dot apply
 ```
 
-Another app took the file type. `dot apply` sets it back, and installs
-`duti` if it is missing. See
+Another app took the file type. `dot apply` sets it back, and installs `duti`. See
 [file handlers](../modules/macos-defaults/README.md#file-handlers).
-
-```
-  handler      macOS asks about <n> file types -- answer each dialog with the new app
-```
-
-From `dot apply`: macOS shows one dialog per type and changes nothing until it
-is answered. Click *Use "Code"* in each. If they are gone, `dot apply` asks
-again.
 
 ```
 ▲ filevault    off -- the disk is readable by anyone holding the machine
@@ -1492,8 +1311,7 @@ again.
   turn it on: sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
 ```
 
-Both need root or a confirmation, so the module reports them and cannot set
-them. Follow the line under each. See
+Only you can turn these on: follow the line under each. See
 [what it reports and cannot write](../modules/macos-defaults/README.md#what-it-reports-and-cannot-write).
 
 ```
@@ -1501,19 +1319,17 @@ them. Follow the line under each. See
   System Settings > General > Software Update > the (i) beside Automatic Updates
 ```
 
-`<checks for updates>` is one of `checks for updates`, `downloads them`,
-`installs security responses`, `installs XProtect and system data` or
-`updates App Store apps`. Turn it back on where the line says.
+`<checks for updates>` can also be `downloads them`, `installs security responses`,
+`installs XProtect and system data` or `updates App Store apps`. Turn it on where the
+line says.
 
 ```
 ▲ updates      macOS updates are not installed automatically, and macos_auto_update asks for that
   turn it on: sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool true
 ```
 
-By default every macOS version is installed as it comes, major ones included,
-and this Mac has that switch off. Run the command shown, or tick "Install
-macOS updates" under the (i) beside Automatic Updates. To hold versions back
-instead, set `macos_auto_update = false` under `[settings.macos-defaults]`.
+Run the command, or tick "Install macOS updates" in the same place. To hold new versions
+back instead, set `macos_auto_update = false` under `[settings.macos-defaults]`.
 
 ```
 ▲ updates      macOS installs new versions on its own -- including major ones
@@ -1521,8 +1337,8 @@ instead, set `macos_auto_update = false` under `[settings.macos-defaults]`.
   the five switches above stay on; only the version bump becomes yours
 ```
 
-Only with `macos_auto_update = false`. A new Mac ships like this: run the
-command shown, or drop the setting to take versions as they come. See
+You have `macos_auto_update = false`, but macOS still installs them. Run the command, or
+drop the setting. See
 [software update, split six ways](../modules/macos-defaults/README.md#software-update-split-six-ways).
 
 ```
@@ -1532,12 +1348,8 @@ command shown, or drop the setting to take versions as they come. See
   open <bundle id> and accept its offer to become the default
 ```
 
-The first is another browser holding https links, by default against
-`com.apple.Safari`: a browser you opened asked to become the default and was
-told yes. Pick Safari again where the line says. The second only appears when
-`browser` under `[settings.macos-defaults]` names a browser other than Safari.
-Nothing can change the default browser without your click; `browser = ""`
-turns the check off. See
+Another browser became the default, or the one you named in `browser` has not. Choose it
+where the line says. `browser = ""` turns the check off. See
 [the default browser](../modules/macos-defaults/README.md#the-default-browser).
 
 ```
@@ -1550,39 +1362,41 @@ turns the check off. See
 ▲ browser      could not be read -- the LaunchServices dump did not parse
 ```
 
-The question could not be asked, which is not the same as a healthy answer.
-Run the tool named by hand to see why.
+The check got no answer, so the state is unknown. Run the tool named by hand to see why.
 
 From `dot apply`:
 
 ```
-✗ defaults     dock_tilesize '<value>' is not a positive number -- left as it was
+✗ defaults     <domain> <key> could not be written
 ```
 
-`dock_tilesize` under `[settings.macos-defaults]` must be a whole number above
-0. The rest of the run goes on. See
-[per-module settings](configuration.md#per-module-settings).
+macOS refused that key; its error is above. The others are written. If it happens every
+time, take the row out of `data/defaults.tsv`.
+
+```
+  handler      macOS asks about <n> file types -- answer each dialog with the new app
+```
+
+Nothing changes until you answer. Click *Use "Code"* in each. If the dialogs are gone,
+`dot apply` asks again.
 
 ```
 ✗ handler      <.ext> did not move to <App> -- is duti installed? Run: dot apply
 ```
 
-`duti` is in this module's Brewfile; check it installed (see
-[packages](#packages)), then `dot apply`.
+Check that `duti` installed; see [packages](#packages).
 
-From `dot remove` and `uninstall.sh`:
+From `dot remove`:
 
 ```
 ▲ macOS preferences were changed and cannot be put back
   Values from before this repo ran were never recorded. Domains written to:
 ```
 
-Expected: this module cannot be undone, and the line lists the domains it
-wrote to. Set what you want back in System Settings or with `defaults write`.
-If it stops instead with
+Expected: this module cannot be undone. Set what you want back in System Settings. If it
+says
 `cannot read modules/macos-defaults/data/defaults.tsv, which names the domains this warning is about`,
-the table is missing or empty in the checkout;
-`git -C <checkout> status` shows whether it changed. See
+see `git -C <checkout> status`. More in
 [removing it](../modules/macos-defaults/README.md#removing-it).
 
 ## ssh
@@ -1599,10 +1413,9 @@ the table is missing or empty in the checkout;
   dot apply installs it
 ```
 
-`git push` then fails with `Permission denied (publickey)`, which reads as a
-key problem. Follow the line under the warning. The key has to be in the
-**Development** vault. See [ssh](../modules/ssh/README.md) and
-[the manual steps](new-mac.md#the-manual-steps).
+Follow the line under the warning. Until then `git push` can fail with
+`Permission denied (publickey)`. The key must be in the **Development** vault. See
+[ssh](../modules/ssh/README.md) and [the manual steps](new-mac.md#the-manual-steps).
 
 ## zsh
 
@@ -1613,15 +1426,14 @@ key problem. Follow the line under the warning. The key has to be in the
 ▲ zsh          login shell cannot be checked -- /usr/bin/dscl is not there
 ```
 
-The account's login shell, read from the directory record rather than
-`$SHELL`. Run the `chsh` command shown, then open a new terminal.
+Run the `chsh` command, then open a new terminal. The last two mean the check got no
+answer.
 
 ```
 ▲ zsh          ZDOTDIR is <value>, expected ~/.config/zsh
 ```
 
-Something other than the module's `~/.zshenv` sets `ZDOTDIR`. Find it and
-remove it.
+Something other than the module's `~/.zshenv` sets `ZDOTDIR`. Find it and remove it.
 
 ```
 ▲ zsh          dead config at ~/.zshrc -- zsh reads ~/.config/zsh, so it has no effect
@@ -1629,7 +1441,7 @@ remove it.
   move the lines you want into ~/.config/zsh/local.zsh, then delete the file
 ```
 
-With `ZDOTDIR` set, zsh never reads these files. Move what you want to keep into `local.zsh`, as the line says; see
+zsh no longer reads these files. Move your lines to `local.zsh`; see
 [keep a machine-local override](how-to.md#keep-a-machine-local-override).
 
 ```
@@ -1637,13 +1449,13 @@ With `ZDOTDIR` set, zsh never reads these files. Move what you want to keep into
   fix: dot apply
 ```
 
-`op` reads its folder only at mode `700`, and `dot apply` sets it. See
+`op` needs the folder at mode `700`, and `dot apply` sets it. See
 [prerequisites](../modules/zsh/README.md#prerequisites).
 
 ## install.sh
 
-`install.sh` runs before the checkout exists, so it prints plain lines with no
-glyph. Each one stops the script and exits 1, except the warning.
+Each of these stops the installer with exit 1, except the two marked. Fix it and run the
+installer again; what is done is skipped.
 
 ```
 This is macOS only.
@@ -1651,8 +1463,7 @@ Do not run this as root.
 This is Apple Silicon only; this Mac reports <arch>.
 ```
 
-The repo targets one kind of machine: an Apple Silicon Mac, as your own user.
-Run it again without `sudo`.
+It needs an Apple Silicon Mac and your own user, so no `sudo`.
 
 ```
 This terminal runs under Rosetta, so this Mac looks like an Intel one.
@@ -1660,8 +1471,7 @@ This terminal runs under Rosetta, so this Mac looks like an Intel one.
   Then re-run this script.
 ```
 
-The Mac is fine, the terminal app is not. The setting is in Finder, under Get
-Info on the app.
+The setting is in Finder, under Get Info on the terminal app.
 
 ```
 Warning: macOS <version> is older than 15.
@@ -1670,7 +1480,7 @@ Warning: macOS <version> is older than 15.
   Ctrl-C now to stop; continuing in 10 seconds.
 ```
 
-Not a refusal. Press Ctrl-C and update macOS first, or let it carry on.
+Not a stop: it goes on after 10 seconds. Better to update macOS first.
 
 ```
 install.sh takes no arguments, and got: <words>
@@ -1678,9 +1488,8 @@ install.sh takes no arguments, and got: <words>
   a clone, bin/dot apply --dry-run shows what dot apply would do.
 ```
 
-`install.sh` has no options, not even `--dry-run`, so it stops before it
-touches anything rather than install for real. `bin/dot apply --dry-run` in a
-clone is the preview.
+The installer has no options, not even `--dry-run`. For a preview, run
+`bin/dot apply --dry-run` in a clone.
 
 ```
 Could not download the Homebrew installer.
@@ -1693,10 +1502,7 @@ Homebrew's installer finished, but /opt/homebrew/bin/brew is not there.
   Read its output above, then re-run this script.
 ```
 
-Step 2 could not install Homebrew. The first is `curl` failing before it asked
-for your password. The second is `sudo` refusing: a wrong password, or an
-account that is not an administrator. The last two are Homebrew's own installer
-failing, or exiting without the `brew` that every later step needs.
+The second is a wrong password, or an account that is not an administrator.
 
 ```
 /opt/homebrew/bin/brew is there, but does not run.
@@ -1708,8 +1514,8 @@ bash 5 is installed, but /opt/homebrew/bin/bash is not there.
   Then re-run this script.
 ```
 
-Homebrew is installed but broken, or belongs to another user on this Mac.
-`brew doctor` names most causes.
+Homebrew is damaged, or belongs to another user on this Mac. `brew doctor` names most
+causes.
 
 ```
 Could not start the Command Line Tools installer:
@@ -1722,9 +1528,8 @@ Timed out waiting for Command Line Tools.
   this first: sudo xcode-select --reset
 ```
 
-The tools are missing, or `xcode-select` points at a folder a macOS upgrade
-removed. In the second case the dialog was still open after 30 minutes, or the
-tools were installed somewhere `xcode-select` does not look.
+The first means the tools are missing, or a macOS upgrade removed them. The second comes
+after 30 minutes of waiting.
 
 ```
 The Command Line Tools are installed, but git does not run:
@@ -1733,14 +1538,14 @@ The Command Line Tools are installed, but git does not run:
   Then re-run this script.
 ```
 
-Usually Xcode's licence, which has to be accepted again after an update.
+Usually Xcode's licence, which must be accepted again after an update.
 
 ```
 Could not clone <repo>.
   Read the output above, then re-run this script.
 ```
 
-The network, or a `DOTFILES_REPO` that does not exist.
+No network, or `DOTFILES_REPO` names a repo that does not exist.
 
 ```
 <checkout> has uncommitted changes, so it cannot be updated.
@@ -1749,8 +1554,7 @@ The network, or a `DOTFILES_REPO` that does not exist.
     <checkout>/bin/dot apply
 ```
 
-Commit or stash them. Only changes to tracked files count, as for
-[--pull](#dot-apply---pull-refuses).
+Commit or stash them. Only files git tracks count.
 
 ```
 git could not update <checkout>; its reason is above.
@@ -1762,17 +1566,16 @@ git could not update <checkout>; its reason is above.
     <checkout>/bin/dot apply
 ```
 
-`git pull --ff-only` failed. One of the two middle parts is printed when it is
-the cause; with neither, read git's own error above, often the network.
-`install.sh` prints the full path here, not `~`.
+One of the two middle parts is printed when it is the cause. With neither, read git's
+error above, often the network.
 
 ```
 git cannot read <checkout>; its reason is above.
   Fix that, then re-run this script.
 ```
 
-The checkout is damaged, or belongs to another user. If nothing in it is
-yours to keep, move it aside and run the installer again.
+The checkout is damaged, or belongs to another user. If nothing in it is yours to keep,
+move it aside.
 
 ```
 <checkout> is a git repo, but not a complete checkout of this one.
@@ -1781,9 +1584,8 @@ yours to keep, move it aside and run the installer again.
     Note: this checkout follows <remote>, and is used as it is.
 ```
 
-The first is some other repo at the path, or a clone that never finished. The
-note is not a refusal: `origin` is not the repo `install.sh` would have
-cloned, which is right for a fork.
+Another repo is at the path, or a clone that never finished. The `Note` is not a stop:
+it is right for a fork.
 
 ```
 The repo cannot live at a path with " ` $ \ tab or newline in it:
@@ -1791,14 +1593,11 @@ The repo cannot live at a path with " ` $ \ tab or newline in it:
   Set DOTFILES_DIR to another path, then re-run this script.
 ```
 
-The path is written into generated scripts, where these cannot be quoted.
-
 ```
 <checkout> exists and is not a git checkout. Move it aside first.
 ```
 
-Something else is at the path. Move it, or set `DOTFILES_DIR` to another path
-and run the installer again.
+Move what is there, or choose another path with `DOTFILES_DIR`.
 
 ```
 No terminal available, so the setup wizard cannot ask anything.
@@ -1806,13 +1605,12 @@ Run this instead, from a terminal:
   <checkout>/bin/dot apply
 ```
 
-Everything up to the wizard is done. Run the line it prints from a terminal
-window.
+All but the last step is done. Run the line it prints in a terminal window.
 
 ## uninstall.sh
 
-The why of each step is in [uninstall.md](uninstall.md). These are the lines
-the script prints itself; the module lines are under each module above.
+These are the script's own lines. A module's lines are under that module. The why is in
+[uninstall.md](uninstall.md).
 
 ```
 ✗ unknown option '<word>'
@@ -1839,7 +1637,7 @@ Run it as your own user, with those options or none.
     try          brew --prefix
 ```
 
-A dry run says the same as a warning and goes on:
+Nothing was changed; do what `next` says. A dry run gives these as warnings and goes on:
 
 ```
 ▲ terminal     this runs in <cask>, which would be removed -- do the real run from Terminal
@@ -1849,13 +1647,10 @@ A dry run says the same as a warning and goes on:
 ▲ checkout     the links on this Mac still say <old path> -- run bin/dot apply before the real run
 ```
 
-The old path is a checkout you moved, or a link to this one. `dot apply` makes
-the links name this path, and only then can they be recognised and removed.
-
-See [before you run it](uninstall.md#before-you-run-it). "Could not tell" is
-what `tmux` gives; the real run goes on, so check the window yourself.
-`Another dot run is still working` is the same lock
-`dot apply` takes.
+"Could not tell" is what `tmux` gives. The real run does not stop there, so check the
+window yourself. The old path is a checkout you moved, or a link to this one.
+`Another dot run is still working` is [the same lock](#refusals-before-anything-runs) as
+for `dot apply`. See [before you run it](uninstall.md#before-you-run-it).
 
 ```
 ✗ Refusing to run unattended
@@ -1864,9 +1659,8 @@ what `tmux` gives; the real run goes on, so check the window yourself.
 ✗ Nothing was changed.
 ```
 
-A real run needs a terminal, runs the dry run first, and goes on only when
-you type `remove`. The second line means the dry run itself failed; its
-output is above. The third means you typed something other than `remove`.
+A real run needs a terminal, shows the dry run first, and goes on only when you type
+`remove`. If the preview failed, its output is above.
 
 ```
 ▲ left alone   points at a different checkout: ~/.local/bin/dot
@@ -1875,10 +1669,9 @@ output is above. The third means you typed something other than `remove`.
 ▲ left alone   ~/.local/state/dotfiles -- a link somewhere else, not this repo's doing
 ```
 
-The shim belongs to another checkout, so this one leaves it. The backups are
-your own files and are never deleted; see
+Your backups are never deleted, and what this checkout did not make is left. Look at
+them, then delete them yourself. See
 [three things it will not do](uninstall.md#three-things-it-will-not-do).
-Delete them, or the other files in the state folder, once you have looked.
 
 ```
 ▲ left alone   <mise folder> -- mise is not installed to delete it with
@@ -1887,19 +1680,16 @@ Delete them, or the other files in the state folder, once you have looked.
 ✗ <n> problems above -- the real run will not start until that is fixed
 ```
 
-The first two are from `--purge`, and `mise` gives the same two, the first only for
-a folder it was told to keep somewhere else. Without the tool, delete the folder
-yourself. The third follows any failure up to that
-point, a module's included. The last is the dry run's: it lists everything all
-the same. Fix what the lines above name and run the same command again.
+The first two are from `--purge`; `mise` can fail the same way as `colima`. Without the
+tool, delete the folder yourself. The third follows any failure so far, a module's
+included. The last is from a dry run. Fix the lines above and run it again.
 
 ```
 ▲ data         brew could not list it -- expect settings, sign-ins and documents the apps keep to go
 ▲ data         <cask> -- could not be listed
 ```
 
-`--purge` could not ask Homebrew what it would take. It still takes it, so stop
-here unless you have a copy of what matters.
+`--purge` still removes this data. Stop here unless you have a copy of what matters.
 
 ```
 ✗ homebrew     looks installed but could not be loaded -- refusing to guess what it owns
@@ -1911,13 +1701,10 @@ here unless you have a copy of what matters.
     next         fix what is marked, then: cd <checkout> && bash uninstall.sh
 ```
 
-Any failure stops the run before Homebrew and the checkout are removed, so
-nothing is stranded; see
+The run stopped, and `dot` and the config are still there. Fix what is named, for example
+with `brew uninstall --cask <cask>`, and run it again. If macOS refused, allow the
+terminal under *Privacy & Security > App Management*. See
 [casks go first](uninstall.md#casks-go-first-while-homebrew-still-works).
-Fix what the lines above it name, for example with
-`brew uninstall --cask <cask>`, then run `bash uninstall.sh` again. If macOS
-refused, allow the terminal under *Privacy & Security > App Management*. The
-other casks are gone, and `dot` and the config are still there.
 
 ```
 ✗ GitHub CLI   could not say who is signed in -- try: gh auth logout
@@ -1931,10 +1718,13 @@ other casks are gone, and `dot` and the config are still there.
 ▲ left alone   ~/<path> -- something is there again
 ```
 
-From `--purge`. A token GitHub may still accept is taken back under *Settings >
-Applications* there. One left in the keychain is the item `gh:github.com` in
-Keychain Access. Delete another profile with `colima delete --data <profile>`.
-The copies `not put back` are still in the backups.
+From `--purge`.
+
+- **A token GitHub may still accept:** take it back on GitHub, under *Settings >
+  Applications*.
+- **A token in the keychain:** delete `gh:github.com` in Keychain Access.
+- **Another colima profile:** `colima delete --data <profile>`.
+- **`not put back`:** the copy is still in the backups.
 
 ```
 ▲ <n> formulas are named by no Brewfile here -- they go too
@@ -1942,12 +1732,13 @@ The copies `not put back` are still in the backups.
 ▲ packages     could not check for ones you installed yourself -- they go too
 ```
 
-Everything Homebrew installed goes, including what you installed by hand. Note what you want to keep before the real run.
+Everything Homebrew installed goes. Note what you want to keep first.
 
 ```
 ▲ uncommitted  <n> files changed in the checkout -- they go with it
 ▲ uncommitted  <n> files changed in <folder> -- they go with it
 ▲ ignored      by git, so on no remote -- they go with it
+▲ ignored      by git in <folder>, so on no remote -- they go with it
 ▲ unpushed     <n> commits on no remote, on any branch -- they go with it
 ▲ stashed      <n> changes set aside with git stash -- they go with it
 ▲ worktrees    <n> other folders using this checkout's git history -- git stops working there
@@ -1959,24 +1750,21 @@ Everything Homebrew installed goes, including what you installed by hand. Note w
 ▲ unsaved work could not be checked -- git would not read the checkout
 ```
 
-The checkout goes last, with `rm -rf`, and these are the parts of it that
-exist nowhere else. Commit and push them, or copy them out, before you type
-`remove`. `could not be checked` means git gave no answer, so nothing is known.
+The checkout is deleted last, and this work exists nowhere else. Commit and push it, or
+copy it out, before you type `remove`. `could not be checked` means git gave no answer.
 
 ```
 ✗ Could not download Homebrew's uninstaller; nothing was changed.
     next         check the network, then: bash uninstall.sh
 ```
 
-The real run fetches Homebrew's uninstaller before it removes anything, so a
-network failure stops it with the machine as it was.
+Check the network. Nothing had been removed.
 
 ```
 ✗ not removed  ~/.local/state/dotfiles/<dir> -- it is not empty
 ```
 
-Something appeared in the state folder between the check and the removal.
-Look at what is there; the run stops before Homebrew and the repo.
+Something new appeared in the folder. Look at what is there, then run it again.
 
 ```
 No administrator access, so Homebrew and <checkout> were kept.
@@ -1988,40 +1776,34 @@ No administrator access, so those stay. Going on with the rest.
 ==> Finished, but not everything could be removed: see the list above.
 ```
 
-From the last step, after the apps are gone. The first means `sudo` said no this
-time: run the command again with an administrator's password. The last three are
-from `--purge`: Homebrew's uninstaller ends the administrator access, so it is
-asked for again. What stays without it is listed at the end; delete each with
-`sudo rm -rf <path>`.
+From the last step, after the apps are gone. For the first, run the command again with an
+administrator's password. The last three are from `--purge`: what stays is listed at the
+end, and `sudo rm -rf <path>` deletes each.
 
 ```
 _mise_hook:1: no such file or directory: /opt/homebrew/bin/mise
 zsh: no such file or directory: /opt/homebrew/bin/starship
 ```
 
-After `==> Done`, the uninstall is complete. The window was open from before and
-still has the old prompt: close it and open a new one. A shell started with a
-newer `.zshrc` prints `The dotfiles are gone from this Mac: this is a plain zsh
-now.` instead, and needs nothing.
+After `==> Done` nothing is wrong: the window still has the old prompt, so close it. A
+newer shell says `The dotfiles are gone from this Mac: this is a plain zsh now.` and needs
+nothing.
 
-`--purge` can end its list with `could not be removed: <path>`, `was kept, or an
-open app made it again: <path>`, or `simulators that would not go, so Xcode was
-kept to delete them with`. Quit the app and delete the path yourself; for the
-simulators, `xcrun simctl runtime delete all`, then Xcode.
+`--purge` can end its list with `could not be removed: <path>`, or
+`was kept, or an open app made it again: <path>`. Quit the app and delete the path. For
+`simulators that would not go, so Xcode was kept to delete them with`, run
+`xcrun simctl runtime delete all`, then delete Xcode.
 
 ```
 Homebrew's uninstaller failed, so <checkout> was kept.
   Read its output above, then remove the checkout yourself.
 ```
 
-From the last step, after everything else is gone. Homebrew may be half
-removed; its own output says how far it got. The checkout is kept so the
-script is still there to read.
+Homebrew may be half removed; its output says how far it got.
 
 ```
 uninstall.sh needs bash 5 or newer; this is <version>.
   If an earlier run already removed Homebrew, only this folder is left to delete.
 ```
 
-Like `dot`, it re-runs itself under `/opt/homebrew/bin/bash`, and prints this
-only when that is missing too.
+If that folder is all that is left, delete it. Otherwise run `brew install bash`.
