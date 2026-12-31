@@ -13,6 +13,7 @@ installed_plugins() { jq -r '.plugins // {} | to_entries[] | select(any(.value[]
 
 # uninstall.sh runs this on every Mac, and Xcode is on many that never enabled ios; the still-linked file is the proof it ran.
 [[ $(readlink "$HOME/.swift-format" 2>/dev/null) == "${DOT_MODULE_DIR:-$(dirname "$0")}/home/.swift-format" ]] || exit 0
+if [[ ${DOT_PURGE:-0} == 1 ]]; then exit 0; fi
 
 have=$(installed_extensions) || have=''
 kept=()

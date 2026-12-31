@@ -59,7 +59,8 @@ Listing never signs, so it raises no 1Password dialog.
 | `1Password agent is live (N key(s))` | the socket answers and offers keys |
 | `1Password SSH agent is not running` | the setting above is not ticked |
 | `1Password agent holds no keys` | 1Password is locked, or the key is outside the vault `agent.toml` names |
-| `1Password agent did not answer` | the socket is there and `ssh-add` could not reach it |
+| `1Password agent did not answer` | the socket is there and `ssh-add` could not reach it; 1Password is closed, or stuck |
+| `1Password is not installed` | the app is not on this Mac; `dot apply` installs it |
 
 ## Removing it
 

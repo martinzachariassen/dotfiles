@@ -7,6 +7,8 @@ setup() {
   SSH_CONFIG="$DOT_ROOT/modules/ssh/home/.ssh/config"
   DOCTOR="$DOT_ROOT/modules/ssh/doctor.sh"
 
+  export DOT_APPS_DIR="$DOT_TMP/apps"
+  mkdir -p "$DOT_APPS_DIR/1Password.app"
   SSH_ADD="$DOT_TMP/ssh-add"
   with_agent 0 '256 SHA256:aaaa SSH Key (ED25519)'
 }
@@ -100,6 +102,15 @@ live_socket() {
   [ "$status" -eq "$DOT_STATUS_WARN" ]
   [[ $output == *"did not answer"* ]]
   [[ $output != *"no keys"* ]]
+}
+
+@test "doctor: with no 1Password on the Mac, nobody is told to open it" {
+  export DOT_UI_RECORDS=1
+  rmdir "$DOT_APPS_DIR/1Password.app"
+  doctor
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  [[ $output == *"1Password is not installed"* ]]
+  [ -z "$(todos)" ]
 }
 
 @test "doctor: listing keys never asks the agent to sign" {

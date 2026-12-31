@@ -507,6 +507,15 @@ EOF
   [ "$before" = "$after" ]
 }
 
+@test "remove: under --purge nothing is called left alone, since uninstall.sh takes it" {
+  linked_swift_format
+  with_extensions sweetpad.sweetpad
+  with_runtime iOS
+  DOT_PURGE=1 hook remove
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
 @test "remove: names a runtime from an older Xcode too" {
   linked_swift_format
   with_sdks 27.3

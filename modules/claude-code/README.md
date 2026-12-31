@@ -360,7 +360,8 @@ The plugins are left installed, and named with the `claude plugin uninstall`
 command that removes each. That line appears only while `statusline.sh` is
 still linked from this module, because `uninstall.sh` runs this hook on every
 Mac, and a Mac that never enabled the module may have installed the same
-plugin itself.
+plugin itself. [`uninstall.sh --purge`](../../docs/uninstall.md#what---purge-adds)
+takes the key and all of `~/.claude`, plugins and conversations included.
 
 ## Gotchas
 

@@ -416,6 +416,14 @@ EOF'
   [[ $output != *"already installed"* ]]
 }
 
+@test "apply: what a tool says of its own version is dropped, and a warning is not" {
+  with_mise 'printf "mise node@26.10.0 v26.10.0\nmise WARN  HTTP GET https://x@y failed\n"; exit 0'
+  apply
+  [ "$status" -eq 0 ]
+  [[ $output != *"v26.10.0"* ]]
+  [[ $output == *"HTTP GET"* ]]
+}
+
 @test "apply: a machine with no ~/.npmrc gets the release-age line, readable by its owner only" {
   with_mise 'exit 0'
 
@@ -600,13 +608,14 @@ link_mise_config() {
   [ "$(cat "$HOME/npmrc-real"; printf .)" = $'save-exact=true\n\n.' ]
 }
 
-@test "remove: an unreadable ~/.npmrc is left alone, with a warning" {
+@test "remove: an unreadable ~/.npmrc is left alone, and fails so the link that proves the module ran stays" {
   link_mise_config
   npmrc_set
   chmod 000 "$HOME/.npmrc"
 
   remove
   chmod 600 "$HOME/.npmrc"
+  [ "$status" -eq 1 ]
   says 'left alone' '~/.npmrc -- could not be read'
   [ "$(cat "$HOME/.npmrc")" = "min-release-age=7" ]
 }

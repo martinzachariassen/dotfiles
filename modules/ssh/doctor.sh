@@ -6,6 +6,13 @@ sock="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
 
 ssh_add=${DOT_SSH_ADD:-ssh-add}
 
+app=1Password.app
+if [[ ! -d ${DOT_APPS_DIR:-/Applications}/$app && ! -d $HOME/Applications/$app ]]; then
+  warn ssh '1Password is not installed -- keys and signing will fail'
+  dim 'dot apply installs it'
+  exit 0
+fi
+
 if [[ ! -S $sock ]]; then
   warn ssh '1Password SSH agent is not running -- keys and signing will fail'
   dim 'enable it: 1Password > Settings > Developer > Use the SSH agent'
@@ -25,6 +32,7 @@ case $status in
     ;;
   *)
     warn ssh "1Password agent did not answer -- $ssh_add could not reach the socket"
-    dim 'quit and reopen 1Password'
+    dim 'open 1Password, or quit it and open it again'
+    todo 20 wait 1Password 'open it, or quit it and open it again' 'open -a 1Password'
     ;;
 esac

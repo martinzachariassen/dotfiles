@@ -41,7 +41,9 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 ## Invariants
 
 - **Nothing deletes a real file.** Only symlinks and files the repo provably
-  generated are removed. The backup tree is never removed.
+  generated are removed. The backup tree is never removed. The one exception is
+  `uninstall.sh --purge`: a fixed list of paths, each named in the preview, and
+  never one reached through a link.
 - **A file the user owns is edited key by key, and given back the same way.**
   This covers `~/.claude/settings.json`, `~/.npmrc`, the Claude app's
   `claude_desktop_config.json`, and the `enabled` array in `config.toml`. Take back
@@ -86,8 +88,13 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   counts, not categories.
 - **`uninstall.sh` keeps the user's data unless told `--purge`.** It refuses to
   start in an app it would remove or from a checkout this Mac was not set up
-  from, and a failed hook stops it before the links. A dry run lists the rest,
-  then fails, so the real run never starts.
+  from, and a failed hook stops it before the data and the links. A dry run
+  lists the rest, then fails, so the real run never starts.
+- **`uninstall.sh --purge` leaves the Mac as it was before `install.sh`,** macOS
+  settings aside. A tool that starts leaving files in `$HOME` gets a row in
+  `leftovers`. What may fail goes before the shim and the config, so a stopped
+  run still has `dot`. One `brew uninstall` per cask: brew exits on the first
+  it may not finish.
 
 ## Rules by area
 

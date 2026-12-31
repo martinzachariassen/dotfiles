@@ -18,15 +18,21 @@ xcode_licence_missing() {
 }
 
 # 0 satisfied, 1 missing, 2 could not check -- never read 2 as installed.
-# Prints `Kind name`, plus `linked` or `unlinked` when only the link is wrong.
+# Prints `Kind name`, plus `linked` or `unlinked` when only the link is wrong,
+# and `gone` for a cask brew has on its list with no app on this Mac.
 brew_missing() {
-  local file=$1 out status=0
+  local file=$1 out gone status=0
   [[ -f $file ]] || return 0
   command -v brew >/dev/null 2>&1 || return 2
 
   out=$(HOMEBREW_NO_AUTO_UPDATE=1 brew bundle check --file "$file" --no-upgrade --verbose 2>&1) ||
     status=1
-  ((status)) || return 0
+  gone=$(__brew_gone "$file")
+  if ((status == 0)); then
+    [[ -n $gone ]] || return 0
+    printf '%s\n' "$gone"
+    return 1
+  fi
 
   # Not the leading arrow: a multibyte glyph matches nothing under a C locale.
   out=$(sed -n -E \
@@ -34,6 +40,51 @@ brew_missing() {
     -e 's/^.*Formula ([^ ]+) needs to be (linked|unlinked)\.$/Formula \1 \2/p' <<<"$out")
   [[ -n $out ]] || return 2
   printf '%s\n' "$out"
+  if [[ -n $gone ]]; then printf '%s\n' "$gone"; fi
+  return 1
+}
+
+# brew bundle asks only whether a cask is on brew's list. An uninstall cut short,
+# or an app dragged to the Trash, leaves it there. The receipt names the app; a
+# cask that installs none names none.
+__brew_gone() {
+  local file=$1 caskroom name app link found
+  local -a names
+  mapfile -t names < <(sed -n -E 's/^[[:space:]]*cask[[:space:]]+"([^"]+)".*/\1/p' "$file")
+  ((${#names[@]})) || return 0
+  caskroom=$(brew --caskroom 2>/dev/null) || return 0
+  for name in "${names[@]}"; do
+    while IFS= read -r app; do
+      [[ $app == *.app ]] || continue
+      found=0
+      for link in "$caskroom/${name##*/}"/*/"$app"; do
+        if [[ -L $link && -e $link ]]; then found=1; fi
+      done
+      if ((found)) || [[ -d ${DOT_APPS_DIR:-/Applications}/$app || -d $HOME/Applications/$app ]]; then continue; fi
+      printf 'Cask %s gone\n' "$name"
+      break
+    done < <("$__BREW_JQ" -r '.uninstall_artifacts[]?.app? // empty
+      | (map(objects | .target // empty) + map(strings))[0] // empty | split("/") | last' \
+      "$caskroom/${name##*/}/.metadata/INSTALL_RECEIPT.json" 2>/dev/null)
+  done
+}
+
+# Puts back the app of each cask that lost it.
+__brew_restore() {
+  local file=$1 gone name left
+  gone=$(__brew_gone "$file")
+  [[ -n $gone ]] || return 0
+  while read -r _ name _; do
+    info reinstall "cask $name -- its app is gone"
+    ui_busy installing "$name"
+    HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_CURLRC=${HOMEBREW_CURLRC:-$DOT_ROOT/core/data/curlrc} \
+      brew reinstall --cask "$name" </dev/null 2>&1 | ui_quote || true
+  done <<<"$gone"
+  left=$(__brew_gone "$file")
+  [[ -n $left ]] || return 0
+  while read -r _ name _; do
+    fail packages "cask $name has no app, and could not be reinstalled -- try: brew reinstall --cask $name"
+  done <<<"$left"
   return 1
 }
 
@@ -56,7 +107,9 @@ brew_bundle() {
     case $status in
       0) ok packages "$(ui_count "$named" package)" ;;
       1) while read -r kind name link; do
-        if [[ -n $link ]]; then
+        if [[ $link == gone ]]; then
+          info reinstall "${kind,,} $name -- its app is gone"
+        elif [[ -n $link ]]; then
           info "${link%ed}" "${kind,,} $name"
         else
           info install "${kind,,} $name"
@@ -71,7 +124,10 @@ brew_bundle() {
   local -a broke
   while true; do
     offline=0 locked=0 broke=()
-    __brew_follow "$file" "$named" && return 0
+    if __brew_follow "$file" "$named"; then
+      __brew_restore "$file"
+      return
+    fi
     if ((locked || ! offline || try == __BREW_TRIES)) || ! __brew_wait_online; then break; fi
     try=$((try + 1))
     say network "a download failed -- trying again ($try of $__BREW_TRIES)"
@@ -92,6 +148,7 @@ brew_bundle() {
         case $link in
           linked) dim 'still unlinked' "$kind $name" ;;
           unlinked) dim 'still linked' "$kind $name" ;;
+          gone) dim 'app gone' "$kind $name" ;;
           *) dim 'still missing' "$kind $name" ;;
         esac
       done <<<"$missing"
@@ -434,7 +491,9 @@ brew_check() {
   case $status in
     0) ok packages 'all installed' ;;
     1) while read -r kind name link; do
-      if [[ -n $link ]]; then
+      if [[ $link == gone ]]; then
+        fail packages "$kind $name is on brew's list, but its app is gone -- run: dot apply"
+      elif [[ -n $link ]]; then
         fail packages "$kind $name needs to be $link -- run: dot apply"
       else
         fail packages "$kind $name is not installed -- run: dot apply"
