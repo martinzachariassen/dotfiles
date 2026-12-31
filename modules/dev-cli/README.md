@@ -8,7 +8,8 @@ Development CLI tools, plus the language runtimes they assume.
 ## What it manages
 
 Two package managers, and the split is deliberate: **Homebrew owns CLIs, mise
-owns runtimes.** A `brew`-installed runtime moves when Homebrew decides it
+owns runtimes** and the few tools a project pins with them: `golangci-lint`,
+`just` and `terraform`. A `brew`-installed runtime moves when Homebrew decides it
 does; a mise-installed one moves when you edit a file.
 
 ```mermaid
@@ -157,7 +158,7 @@ tool, and a CLI another module owns belongs in *that* module's `doctor.sh`.
 
 ## Removing it
 
-It deletes nothing. There is nothing safe to delete, and that is the point.
+It deletes no toolchain. None is safe to delete, and that is the point.
 `apply.sh` downloads into a directory full of other projects' toolchains, so
 `remove.sh` reports what is left rather than guessing which of it was ours:
 
@@ -173,8 +174,9 @@ written; the rest of the file stays.
 
 Same trade as `macos-defaults`: no state file, so the warning *is* the
 deliverable. It stays silent when the directory does not exist, because
-`uninstall.sh` runs every module's `remove.sh` and a machine that never
-enabled this one must hear nothing.
+`uninstall.sh` runs every module's `remove.sh` and a machine without
+mise must hear nothing. One with a mise of its own hears it too, since nothing
+records who made the directory.
 
 ## Gotchas
 

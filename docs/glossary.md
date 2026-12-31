@@ -48,7 +48,8 @@ words. It ends on `Plan` instead of `Done`. See
 
 ## Frame
 
-The live progress line while `brew` installs a package: a whole line tagged
+The live progress line of a slow step, such as a package install, a `git fetch`
+or the checks: a whole line tagged
 with an escape sequence that draws nothing, redrawn in place and kept out of
 the [transcript](#transcript). See
 [what a run prints](architecture.md#what-a-run-prints-and-returns).

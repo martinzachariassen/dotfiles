@@ -31,8 +31,8 @@ because a config file one level too high looks installed and is inert. Names
 are lowercase and match the directory. Modules run alphabetically and cannot
 depend on each other.
 
-Hooks are **executed, never sourced**, so `bash modules/git/doctor.sh` is
-exactly what the driver does. Adding a module is creating the directory and
+Hooks are **executed, never sourced**. To run one by hand, from the checkout,
+give it the root the driver would: `DOT_ROOT=$PWD bash modules/git/doctor.sh`. Adding a module is creating the directory and
 writing the one line of `module.toml`.
 
 ## Two shapes
@@ -52,8 +52,8 @@ that links a file or runs a hook is a label contradicting the listing next to
 it. A module can cross the line by growing, and the honest move is then to
 relabel it.
 
-`apps` is the narrowest crossing there is: it still links nothing and installs
-nothing but casks. It grew a read-only hook because a menu bar app that was
+`apps` is the narrowest crossing there is: it still links nothing, and installs
+casks plus the `jq` its hooks need. It grew a read-only hook because a menu bar app that was
 never opened is invisible to every other check in the repo, then an `apply.sh`
 that opens such an app once, and last a merge of a few keys into the Claude
 app's own settings file.

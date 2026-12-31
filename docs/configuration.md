@@ -73,14 +73,13 @@ nothing here can tell which of them you also wanted for something else.
 
 Editing `enabled` by hand instead is still supported, and still leaves things
 behind, because nothing then runs the module's `remove.sh`. That is what `dot
-doctor`'s orphan report is for; it prints the command to finish the job:
+doctor`'s orphan report is for; it names the command that finishes the job, which
+works on a module that is already off:
 
 ```sh
-DOT_ROOT=$PWD DOT_DRY_RUN=1 bash modules/containers/remove.sh   # preview
-DOT_ROOT=$PWD bash modules/containers/remove.sh                 # do it
+dot remove containers --dry-run   # preview
+dot remove containers             # unlink its files and run its remove.sh
 ```
-
-`DOT_ROOT` has to be set: every hook sources the library through it.
 
 One thing no route can undo:
 **[`macos-defaults`](../modules/macos-defaults/README.md) cannot be put back.**

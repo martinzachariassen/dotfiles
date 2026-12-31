@@ -68,9 +68,9 @@ Key repeat is written twice. On macOS 27 the System Settings sliders and the
 keyboard itself read `KeyRepeatInterval` and `KeyRepeatDelay` in
 `com.apple.Accessibility`, in seconds, and ignore `KeyRepeat` and
 `InitialKeyRepeat` in `NSGlobalDomain`, in 1/60 s ticks. Both rows say the same
-thing: the fastest the sliders go, 2 and 15 ticks. A float is written to the 7
-significant digits `defaults read` prints, or it never compares equal, and a
-test holds every float row to that.
+thing: the fastest the sliders go, 2 and 15 ticks. A float is written to 7
+significant digits, which a test holds every float row to, and compared with a
+small tolerance, since macOS rewrites a float it has read.
 
 That line is `dim`, not `warn`. It is true of every run that writes such a key,
 and as a warning it would exit `DOT_STATUS_WARN` on each of them.

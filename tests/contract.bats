@@ -623,7 +623,7 @@ op_env_bad_lines() {
 
   [ ${#missing[@]} -eq 0 ] || {
     printf 'the README does not mention: %s\n' "${missing[*]}"
-    printf 'add it to the tool-module or package-set table under "## Modules"\n'
+    printf 'add it to the table under "## Modules"\n'
     return 1
   }
 }

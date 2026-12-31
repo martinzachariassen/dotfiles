@@ -151,7 +151,7 @@ Next to the skills, linked the same way:
 |---|---|
 | `CLAUDE.md` | the global instructions every session reads: language, code style, verification, git; a project's own `CLAUDE.md` overrides it |
 | `agents/check-runner.md` | runs a project's checks in its own context on a small model and returns only the failures; `ci-fix`, `review-fix` and `release` hand their check step to it |
-| `hooks/git-guard.sh` | a `PreToolUse` hook that denies force-push, `--no-verify` (and `core.hooksPath` pointed away), a push to `main` or `master` (including `--mirror` and `--all`), `reset --hard` and `clean -f` |
+| `hooks/git-guard.sh` | a `PreToolUse` hook that denies force-push (but not `--force-with-lease`), `--no-verify` on a push or commit, `git -c core.hooksPath=...`, a push to `main` or `master` (including `--mirror` and `--all`), `reset --hard` and `clean -f` |
 | `statusline.sh` | the status line; see below |
 | `themes/catppuccin-latte.json` | the theme `data/settings.json` selects |
 
@@ -162,7 +162,8 @@ Next to the skills, linked the same way:
 hook entry apply takes out.
 
 The skills only *say* they never force-push; the guard is what makes it true
-for every session, skill or not. It splits the command the way the shell
+for every session, skill or not. It needs `jq`, which this module installs:
+without it the guard lets everything through. It splits the command the way the shell
 does: quotes are removed rather than skipped, so `"git" push "--force"` is
 still a force-push, while a commit message that names `--force` is one word
 and not a flag. A here-document is data unless a shell reads it (`bash <<EOF`),
@@ -261,8 +262,8 @@ the optional ones.
   `BISECT`). Without the SHA, the conflict count vanished mid-rebase, which is
   exactly when it matters.
 - **Quota** is measured against the window's pace: `▲6` means six points more
-  used than the elapsed share of the window, and `▼45` means well under. Within
-  five points of pace there is no mark.
+  used than the elapsed share of the window, and `▼45` means well under. There is
+  no mark from nine points under pace to four over.
 - **Prompt cache** shows the time left on a warm cache (`29m`), or `cold`.
   A countdown goes stale between renders, so `data/settings.json` sets
   `statusLine.refreshInterval` to 60 seconds.

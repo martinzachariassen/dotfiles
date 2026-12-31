@@ -77,8 +77,8 @@ Three things about that file:
 - **It only reaches instances that do not exist yet.** Once
   `~/.colima/<profile>/colima.yaml` is written, the template is never read
   again. On a machine that already started colima, fix the profile instead:
-  `colima stop && colima start --ssh-config=false`. `dot doctor` warns when a
-  profile on disk still has it on — `fs_check_tree` sees a correct link, not its
+  `colima stop && colima start --ssh-config=false`. `dot doctor` warns when the
+  `default` profile on disk still has it on — `fs_check_tree` sees a correct link, not its
   contents, so only that check can catch it.
 - **The other keys in it are colima's defaults, restated, and have to stay.**
   The template replaces the command's flag defaults rather than merging over

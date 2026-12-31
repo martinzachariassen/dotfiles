@@ -34,9 +34,15 @@ license is MIT and most config files stand on their own.
   you enable it.
 - **`uninstall.sh` removes all of Homebrew**, including packages you had before
   you found this repo. To leave without that, see [Back out](#back-out).
-- **`ssh` expects 1Password.** It points every host at 1Password's SSH agent.
-  Without 1Password, leave the module off: untick it in the wizard if the
-  profile you start from includes it.
+- **`ssh` and `git` expect 1Password.** `ssh` points every host at 1Password's
+  SSH agent, and `git` installs the app to sign commits. Without 1Password,
+  leave both off: untick them in the wizard if the profile you start from
+  includes them.
+- **The installer has no dry run.** It ends in a real `dot apply`, and the last
+  Yes in the wizard installs and links what you picked. A preview needs a config
+  to preview, so `dot apply --dry-run` stops until the wizard has written one.
+  That is why the steps below start from the profile `none`.
+- **Installing Homebrew needs an administrator account.**
 
 ## Fork and install
 
@@ -52,24 +58,34 @@ curl -fsSL https://raw.githubusercontent.com/<you>/dotfiles/main/install.sh | ba
 `DOTFILES_DIR` as well to put the checkout somewhere other than
 `~/Developer/personal/dotfiles`.
 
-The wizard asks for your GitHub username and reads your name, noreply email and
+The wizard, the setup that runs at the end, asks for your GitHub username; leave
+it blank to skip this. It reads your name, noreply email and
 signing key from your public profile. Nothing in the repo holds
 [an identity](configuration.md#identity), so there is none of mine to remove.
 
 ## Try one module at a time
 
 Pick the profile **`none`** in the wizard. You get the
-[core packages](../core/Brewfile) and the `dot` command, and no config file of
+[core packages](../core/Brewfile) (bash, dasel, fzf, git and taplo) and the
+`dot` command, and no config file of
 yours is touched. Then preview a module, and add it when you like what you see:
 
 ```sh
-~/.local/bin/dot add git --dry-run
-~/.local/bin/dot add git
+~/.local/bin/dot add zsh --dry-run
+~/.local/bin/dot add zsh
 ```
 
-The full path is only needed until `~/.local/bin` is on your `PATH`, which the
-`zsh` module takes care of. `dot remove git` takes the links away again. It
-leaves the packages installed, and does not put a backed-up file back for you.
+`zsh` is a good first one: it needs no account, and it puts `~/.local/bin` on
+your `PATH`, so a new terminal finds `dot` without the full path. If you have a
+`~/.zshenv` of your own, it is moved to the backups. Your `~/.zshrc` stays where
+it is but is no longer read, since zsh now looks in `~/.config/zsh`; copy the
+lines you want to keep into `~/.config/zsh/local.zsh`. `dot remove zsh` takes the
+links away again, and zsh reads your `~/.zshrc` as before. It leaves the packages
+installed, and does not put a backed-up file back for you:
+[how to](how-to.md#get-back-a-file-that-apply-moved-to-backups).
+
+If you answer No, or the installer stops, nothing of yours has been linked. Run the
+same command again to pick up where it was.
 
 ## Replace what is mine
 
@@ -89,11 +105,11 @@ the module they belong to:
 Then:
 
 1. Delete the directories under `modules/` you will never use, their names in
-   [`profiles.toml`](../profiles.toml), and their rows in the `README.md` tables.
+   [`profiles.toml`](../profiles.toml), and their rows in the `README.md` table.
    Some tests are about one module, so expect to delete those with it.
 2. Set `REPO_URL` in [`install.sh`](../install.sh) to your fork, so the
    `DOTFILES_REPO` line above is no longer needed.
-3. Change the badge, the install command and the banner in `README.md`.
+3. Change the install command, the fork link and the banner in `README.md`.
 4. Add your own: [a package](how-to.md#add-a-package-to-an-existing-module),
    [a config file](how-to.md#add-a-config-file-to-an-existing-module) or
    [a module](how-to.md#add-a-new-module).
@@ -105,7 +121,8 @@ and `~/.ssh/config.local` are
 ## Keep up with this repo
 
 Your fork is yours, and nothing here reaches it by itself. To take changes from
-here, merge them like any other upstream:
+here, merge them in the checkout like any other upstream. Expect conflicts in
+what you changed or deleted:
 
 ```sh
 git remote add upstream https://github.com/martinzachariassen/dotfiles.git
@@ -120,11 +137,12 @@ means.
 
 ## Back out
 
-To undo one module, run `dot remove <module>`. To undo all of them and keep
-Homebrew, remove each one, then delete `~/.local/bin/dot`,
+To undo one module, run `dot remove <module>`; only `macos-defaults` cannot be
+put back. To undo all of them and keep Homebrew and the packages, remove each
+one, then delete `~/.local/bin/dot`,
 `~/.config/dotfiles/` and the checkout. Your old files are still in
 `~/.local/state/dotfiles/backups/`.
 
 `uninstall.sh` is the full reset: links, apps, Homebrew and the checkout. Run
-`bash uninstall.sh --dry-run` and read
+`bash uninstall.sh --dry-run` in the checkout and read
 [Uninstalling](uninstall.md#homebrew-goes-in-its-entirety) first.

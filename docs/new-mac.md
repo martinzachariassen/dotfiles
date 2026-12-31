@@ -66,15 +66,20 @@ does not manage.
 
 ## Install
 
-Follow the [quick start](../README.md#quick-start): one `curl | bash`, the
-wizard (unless a config is already in place), then the first `dot apply` runs
-on its own. The wizard asks for your GitHub username and takes the signing key
-from the keys registered there as *signing* keys. If it lists several, pick the
-one in 1Password, never one made for Claude Code: commits are signed through
-1Password, and fail with a key it does not hold. Answer yes when it asks
-whether the key is in 1Password; see [identity](configuration.md#identity).
-Then open a new terminal window, so the shell picks up `~/.local/bin` and the
-`dot` shim.
+```sh
+curl -fsSL https://raw.githubusercontent.com/martinzachariassen/dotfiles/main/install.sh | bash
+```
+
+That is this repo's own address; from a fork, use [the fork's
+command](adopting.md#fork-and-install). It installs the Command Line Tools,
+Homebrew and bash 5, clones the repo and starts the wizard (unless a config is
+already in place), then the first `dot apply` runs on its own. The wizard asks
+for your GitHub username and takes the signing key from the keys registered
+there as *signing* keys. If it lists several, pick the one in 1Password, never
+one made for Claude Code: commits are signed through 1Password, and fail with a
+key it does not hold. Answer yes when it asks whether the key is in 1Password;
+see [identity](configuration.md#identity). Then open a new terminal window, so
+the shell picks up `~/.local/bin` and the `dot` shim.
 
 With the `work-apps` module, stay near the keyboard: Office, Teams and Company
 Portal are installer packages, and macOS can ask for your password while they
@@ -120,7 +125,7 @@ With a config you put back, copy `~/.config/zsh/local.zsh` and
    again. See
    [commit signing](../modules/git/README.md#commit-signing-all-three-keys-or-none).
    The installer cloned this repo over HTTPS, which does not use that key. To
-   push from it:
+   push from it, with your own address if this is a fork:
 
    ```sh
    git -C ~/Developer/personal/dotfiles remote set-url origin git@github.com:martinzachariassen/dotfiles.git
@@ -197,11 +202,11 @@ has the Command Line Tools and Homebrew, so steps 1 and 2 only ever take their
 ([what make check does not run](development.md#what-make-check-does-not-run)).
 A new Mac is the one chance to test them, so watch for this:
 
-- **Step 1** prints `Installing Xcode Command Line Tools (click Install in
-  the dialog)`, a dialog opens, and dots appear until it finishes. Once you
-  click Install the dots should stop by themselves and the run go on to
-  step 2. It gives up after 30 minutes with `Timed out waiting for Command
-  Line Tools.`
+- **Step 1** prints `Installing Xcode Command Line Tools (click Install in the
+  dialog)`, a dialog opens, and a progress line runs until it finishes (dots,
+  where no line can be drawn). Once you click Install it should stop by itself
+  and the run go on to step 2. It gives up after 30 minutes with `Timed out
+  waiting for Command Line Tools.`
 - **Step 2** prints `Installing Homebrew (it will ask for your password)`,
   asks for the password once, installs without further questions, and
   prints `Homebrew at /opt/homebrew`.
