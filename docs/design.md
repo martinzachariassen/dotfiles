@@ -33,7 +33,8 @@ is the reasoning behind them.
 
 **Checks**
 [Why does doctor never write?](#why-does-doctor-never-write) ·
-[Why off switches?](#why-does-every-check-this-repo-cannot-fix-have-an-off-switch)
+[Why off switches?](#why-does-every-check-this-repo-cannot-fix-have-an-off-switch) ·
+[Why does apply offer the last steps?](#why-does-dot-apply-offer-the-last-steps)
 
 **Working on it**
 [Why is CLAUDE.md the rulebook?](#why-is-claudemd-the-rulebook) ·
@@ -303,6 +304,17 @@ declining one is dropping its row and its Brewfile line, then
 
 The flip side is that a check that *could not run* is never green. It is a
 third answer, a warning, because "I could not tell" is not "fine".
+
+## Why does dot apply offer the last steps?
+
+*(2026-12-31)* A new Mac ended on ten warnings, each with a command to copy,
+in an order only the docs knew. The checks already know what is missing, so
+they declare the cure as well, and `dot apply` runs it after a yes. Nothing is
+remembered about a skipped step: the check finds it again. A dry run does not
+offer them, because it does not run the checks either. Launch at login for
+Raycast and Stats stays a warning, for the reason
+[below](#considered-and-rejected). More in
+[architecture.md](architecture.md#installed-is-not-set-up).
 
 ## Why is CLAUDE.md the rulebook?
 

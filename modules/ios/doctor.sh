@@ -59,6 +59,10 @@ else
   fail Xcode "no working Xcode is selected (xcode-select -p: ${developer:-nothing}) -- nothing can build an app"
   dim 'install it (Apple ID, 10+ GB): xcodes install --latest --select --experimental-unxip'
   dim runtimes 'checked once Xcode is selected'
+  if command -v xcodes >/dev/null 2>&1 && ! compgen -G "${DOT_APPS_DIR:-/Applications}/Xcode*.app" >/dev/null; then
+    todo 90 apply Xcode '10+ GB and your Apple ID; accepts the licence, turns on developer mode' \
+      'xcodes install --latest --select --experimental-unxip'
+  fi
 fi
 
 have=$(installed_extensions) || have=''

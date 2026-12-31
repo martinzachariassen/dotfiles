@@ -7,6 +7,12 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `dot apply` ends by offering the steps only you can take, one at a time:
+  1Password, `gh`, Claude's key on GitHub, `claude`, `gcloud`, the firewall,
+  `colima` and Xcode. `dot doctor` lists them as *Left for you*.
+
 ### Changed
 
 - No GitHub workflow runs on a pull request or a merge. `make check-pr` on the
@@ -15,6 +21,7 @@ All notable changes to this repo. The format follows
 
 ### Fixed
 
+- `macos-defaults`: a float macOS rewrote in its last digits is no longer drift.
 - A lost network no longer hangs `dot apply`. A stalled download is cut off,
   the run waits for the connection and tries again.
 - Ctrl-C says the run was interrupted, and stops the brew it started. A second

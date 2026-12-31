@@ -516,3 +516,25 @@ registered_key() {
   doctor
   says git 'not checked on GitHub -- needs the .pub file, and a noreply address'
 }
+
+@test "git key: the step adds only the kinds GitHub lacks, and needs gh" {
+  export DOT_UI_RECORDS=1
+  registered_key
+  github_lists keys
+  printf '#!/bin/sh\n' >"$BIN/gh"
+  chmod +x "$BIN/gh"
+  doctor
+  [[ $(todos | grep 'Claude key') == *'gh auth refresh'*'--type signing'* ]]
+  [[ $(todos | grep 'Claude key') != *'--type authentication'* ]]
+
+  github_lists keys ssh_signing_keys
+  doctor
+  [[ $(todos) != *'Claude key'* ]]
+}
+
+@test "auth: a missing sign-in is a step" {
+  export DOT_UI_RECORDS=1
+  with_keychain 44
+  doctor
+  [[ $(todos) == *'run|Claude|'*'|claude auth login' ]]
+}

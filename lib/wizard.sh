@@ -251,8 +251,16 @@ wizard_github_key() {
   grep -qF -- "$body" <<<"$list" || return 1
 }
 
-# Asks until the answer is one, so a slip of the finger throws nothing away.
 __wizard_yes() {
+  local status=0
+  ask_yes "$@" || status=$?
+  if ((status == 2)); then __wizard_cancel; fi
+  return "$status"
+}
+
+# Asks until the answer is one, so a slip of the finger throws nothing away.
+# 0 yes, 1 no, 2 end of input.
+ask_yes() {
   local reply default=${2:-y} hint='[Y/n]'
   if [[ $default == n ]]; then hint='[y/N]'; fi
   while :; do
@@ -264,7 +272,7 @@ __wizard_yes() {
     fi
     # A bare read trips errexit on Ctrl-D, and falling through would read
     # end-of-input as yes.
-    read -r reply || __wizard_cancel
+    read -r reply || return 2
     reply=${reply//[[:space:]]/}
     reply=${reply:-$default}
     case ${reply,,} in

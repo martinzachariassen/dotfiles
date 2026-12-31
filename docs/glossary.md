@@ -162,6 +162,7 @@ Inputs a run reads from the environment, and the state it hands to hooks.
 | `DOT_MODULE`, `DOT_MODULE_DIR` | the module a hook is running for, and its directory |
 | `DOT_VERBOSE` | set by `dot doctor --verbose` |
 | `DOT_ASCII`, `DOT_COLUMNS`, `DOT_PROGRESS`, `DOT_UI_HEARTBEAT` | output knobs, listed by `dot --help` |
+| `DOT_INTERACTIVE` | `1` offers the last steps of an apply without a terminal, for the tests |
 | `DOT_COLOR` | `1` or `0` forces colour on or off, over `NO_COLOR` and the terminal check |
 | `DOT_UI_RECORDS` | set by the driver around a group: printers emit [records](#record) |
 | `DOT_UI_INDENT` | the current indent, exported so a hook's lines nest under its group |
