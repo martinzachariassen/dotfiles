@@ -1958,10 +1958,26 @@ No administrator access, so Homebrew and <checkout> were kept.
 Could not remove all of <checkout>; delete what is left of it yourself.
 Interrupted; <checkout> is still there. What Homebrew removed stays removed.
 Interrupted; delete what is left of <checkout> yourself.
+==> Not finished yet: your password is needed once more
+No administrator access, so those stay. Going on with the rest.
+==> Finished, but not everything could be removed: see the list above.
 ```
 
 From the last step, after the apps are gone. The first means `sudo` said no this
-time: run the command again with an administrator's password.
+time: run the command again with an administrator's password. The last three are
+from `--purge`: Homebrew's uninstaller ends the administrator access, so it is
+asked for again. What stays without it is listed at the end; delete each with
+`sudo rm -rf <path>`.
+
+```
+_mise_hook:1: no such file or directory: /opt/homebrew/bin/mise
+zsh: no such file or directory: /opt/homebrew/bin/starship
+```
+
+After `==> Done`, the uninstall is complete. The window was open from before and
+still has the old prompt: close it and open a new one. A shell started with a
+newer `.zshrc` prints `The dotfiles are gone from this Mac: this is a plain zsh
+now.` instead, and needs nothing.
 
 `--purge` can end its list with `could not be removed: <path>`, `was kept, or an
 open app made it again: <path>`, or `simulators that would not go, so Xcode was

@@ -113,7 +113,14 @@ script under `/bin/bash` — the one shell still there once Homebrew is gone.
 Homebrew's uninstaller is downloaded before the first step, so a network
 failure changes nothing, and the checkout goes only once it has succeeded.
 Your password is asked for before the first step, and again here if that has run
-out.
+out. `--purge` asks once more after Homebrew, whose uninstaller ends the
+administrator access when it exits, and names what is left to remove. Without an
+answer it skips those, lists them and removes the rest.
+
+The last line is the verdict: `Done. The uninstall is complete.`, or `Finished,
+but not everything could be removed` with exit status 1. A `zsh` window this repo
+set up then turns into a plain one at its next prompt; see
+[zsh](../modules/zsh/README.md#removing-it).
 
 The `dot` command, the config and the logs go after the apps, so a run that
 stopped there still has them: fix what it names and run it again.
