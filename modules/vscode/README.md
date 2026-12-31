@@ -108,16 +108,18 @@ A project that needs Pylance, as a large Django one may, can use it instead of t
 
 ### Kotlin
 
-Completion, go to definition and running tests work. This did not, with version 0.0.272
-and a Spring Boot project:
+Read and write Kotlin here: completion, go to definition and running tests work. Java and
+Kotlin find each other's classes in a Gradle project. These do not work:
 
-- **Debugging.** The server answers that it "does not support debugging", and a breakpoint
-  in a test is not hit.
-- **Java files that use Kotlin classes** show errors that are not there, because Red Hat's
-  Java extension does not read Kotlin. The other way works.
+- **Debugging.** JetBrains took it out of the free extension, and no setting brings it
+  back. Open the project in IntelliJ IDEA, from [`apps`](../apps/README.md), with
+  `idea .` in its folder.
+- **Java files that use Kotlin classes, with Maven.** They show errors that are not
+  there: Red Hat's Java extension reads Kotlin only through Gradle.
 - **Spring Boot** help is for Java and `application.yml`, not for `.kt` files.
 
-IntelliJ IDEA does all three.
+JetBrains' paid extension, `JetBrains.intellij-server`, says it does all three. It
+replaces both the Kotlin extension and Red Hat's Java.
 
 ### Extensions for one project
 
@@ -209,6 +211,9 @@ that row, and it would then read as off.
 
 ### Settings that look odd
 
+- **`java.gradle.buildServer.enabled` is off** so that Java files see Kotlin classes. The
+  price is a Gradle build each time you save a Kotlin file. In a large project where that
+  is slow, set it to `on` in the project.
 - **`golangci-lint-v2` is a bare name**, not mise's shim like the two beside it. The Go
   extension takes the shim for an old build and compiles `golangci-lint` again at every
   start. So the problems shown when you save come from the global version, also in a

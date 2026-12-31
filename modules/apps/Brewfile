@@ -5,6 +5,7 @@ cask "claude"
 cask "bruno"
 cask "zennotes/tap/zennotes", trusted: true
 cask "google-chrome"
+cask "intellij-idea"
 cask "spotify"
 cask "visual-studio-code"
 

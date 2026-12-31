@@ -5,7 +5,7 @@ Repo: [dotfiles](../../README.md) · The module contract:
 
 Everyday Mac apps, with the Claude app set to keep the Mac awake while it runs.
 
-**Installs** 8 apps and 1 tool · **Links** nothing · **By hand** each
+**Installs** 9 apps and 1 tool · **Links** nothing · **By hand** each
 app's own setup · **Taste** my list of apps
 
 ## What you get
@@ -17,6 +17,7 @@ app's own setup · **Taste** my list of apps
 | Bruno | send and save API requests |
 | ZenNotes | notes |
 | Google Chrome | a second browser |
+| IntelliJ IDEA | debugging Kotlin, which [VS Code cannot](../vscode/README.md#kotlin); free without a subscription |
 | Spotify | music |
 | Visual Studio Code | code editor; its settings are the [`vscode`](../vscode/README.md) module |
 | Stats | processor, memory and network use in the menu bar |

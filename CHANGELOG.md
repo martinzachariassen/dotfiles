@@ -16,6 +16,7 @@ All notable changes to this repo. The format follows
 - `vscode`: 30 extensions, installed by `dot apply`. `dot doctor` fails on a missing one
   and names those no module lists.
 - `dev-cli`: `uv`, for Python projects.
+- `apps`: IntelliJ IDEA, for debugging Kotlin.
 - `vscode`: eight shortcuts for the terminal, tests and Claude Code.
 
 ### Changed
