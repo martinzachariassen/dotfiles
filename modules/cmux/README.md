@@ -3,61 +3,86 @@
 Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
-The terminal. cmux is built on Ghostty and reads Ghostty's own config file for
-everything the terminal draws, so this module links two files.
+The cmux terminal, set up with a font, a theme that follows light and dark mode,
+and quieter alerts from coding agents.
 
-## What it manages
+**Installs** 1 app and 1 font · **Links** 2 files · **By hand** nothing ·
+**Taste** the theme, font and folder colours are mine
 
-The `cmux` cask, and `font-jetbrains-mono-nerd-font`, the font the Ghostty
-config names. Without it the terminal falls back to a font that lacks the
-prompt's icons. No hooks.
+## What you get
 
-The Ghostty file lives here rather than in a `ghostty` module because cmux is
-what reads it. A module that owns a tool's config owns its package too, so
-splitting them would let one be enabled without the other. Standalone Ghostty
-is not installed, and would read the same file if it were.
+cmux is built on Ghostty, and reads Ghostty's config file for what the terminal
+draws.
+
+| Choice in `ghostty/config` | Means |
+| --- | --- |
+| `font-family`, `font-size` | JetBrainsMono Nerd Font Mono, size 14; it has the icons the [`zsh`](../zsh/README.md) prompt uses |
+| `theme` | Catppuccin: Latte in light mode, Frappe in dark |
+| `macos-option-as-alt = false` | [Option types characters](#the-option-key), such as å, ø and æ |
+
+| Choice in `cmux.json` | Means |
+| --- | --- |
+| `confirmQuit` | asks before quitting only when something would be lost |
+| `sendAnonymousTelemetry` | off |
+| `accentColor` | follows the macOS accent colour |
+| `equalizeSplitsOnCreate` | a new split makes the panes equal in size |
+| `defaultWorkspacePath` | the Open Folder panel starts in `~/Developer` |
+| `textEditingGestures` | Option and Command with the arrows or Delete work by word and line |
+| `copyOnSelect` | selected text is copied at once |
+| `confirmUnsafePaste` | asks before a paste that could run commands |
+| `agentHibernation` | idle agents in the background are stopped to free memory, and resume when you open their tab |
+| `runawayMemoryGuardrail` | watches each pane for runaway memory use |
+| `showAgentUsage` | the sidebar shows an agent's model and context use |
+| `workspaceGroups` | [a colour and icon per folder](#workspace-colours) |
+| `defaultSearchEngine` | DuckDuckGo, in cmux's own browser |
+| `agentTurnComplete`, `agentIdleReminder` | off: no alert when an agent finishes or sits idle; you still get one when it waits for your permission |
+
+## Set up
+
+`dot add cmux`, then open cmux.
+
+`cmux.json` cannot turn off cmux's built-in browser. The
+[`macos-defaults`](../macos-defaults/README.md) module does, so links open in your
+default browser. Without that module, use **Settings > Browser > Enable cmux
+Browser**.
 
 ## Files
 
-| `home/` file | Linked to | Controls | Reloads |
-| --- | --- | --- | --- |
-| `.config/cmux/cmux.json` | `~/.config/cmux/cmux.json` | the app: sidebar, notifications, workspace colours, browser | on save |
-| `.config/ghostty/config` | `~/.config/ghostty/config` | the terminal: font, theme, the Option key | on save, or `cmux reload-config` |
-
-### The Option key
-
-`macos-option-as-alt = false` keeps Option as macOS input: it is how the US
-layout types å, ø and æ (Option-A, -O, -'), and how the Norwegian one types
-brackets and braces. The cost is that Option no longer sends Esc, so
-Option-arrow word movement stops working in the shell.
-`"textEditingGestures": true` in `cmux.json` brings it back from the cmux side.
-Flip either one alone and you lose either those characters or word movement.
-
-### Workspace colours
-
-`workspaceGroups.byCwd` colours a workspace by the directory it opens in:
-`~/Developer/personal`, `~/Developer/learning` and `~/Developer/work`. A
-project somewhere else gets no colour.
-
-## The built-in browser
-
-`cmux.json` has no key for Settings > Browser > "Enable cmux Browser", so the
-[macos-defaults](../macos-defaults/README.md) module turns it off with
-`defaults write`. Without that module, turn it off in Settings.
+| `home/` file | In `$HOME` | Reloads |
+| --- | --- | --- |
+| `.config/cmux/cmux.json` | `~/.config/cmux/cmux.json` | on save |
+| `.config/ghostty/config` | `~/.config/ghostty/config` | on save, or `cmux reload-config` |
 
 ## Removing it
 
-`dot remove cmux` disables the module and unlinks both files, and the casks
-stay installed. Removing one is `brew uninstall --cask <name>`, see
+`dot remove cmux` takes both links away. The app and the font stay; remove one
+with `brew uninstall --cask <name>`. See
 [configuration](../../docs/configuration.md#enabling-and-disabling).
 
-## Gotchas
+## Details
 
 ### A file that overrides this one
 
 cmux also reads `~/Library/Application Support/com.cmuxterm.app/config.ghostty`,
-its cmux-only overrides. `cmux themes` and the font-size controls in Settings
-write there, not to the linked file. A theme or font picked in the app
-therefore wins over the repo on this machine only, and the next machine never
-gets it. To keep a change, put it in `home/.config/ghostty/config` and delete
-the line from the override file.
+and that file wins. `cmux themes` and the font size in Settings write there, so a
+theme or font picked in the app stays on this machine only. To keep a change, put
+it in `home/.config/ghostty/config` and delete the line from the other file.
+
+### The Option key
+
+On a US layout, Option types å, ø and æ (Option-A, -O, -'). On a Norwegian one it
+types brackets and braces. `macos-option-as-alt = false` keeps that, but Option
+then sends no Esc, which the shell needs to move by word. `textEditingGestures`
+brings the word movement back. Change only one of the two and you lose either the
+characters or the movement.
+
+### Workspace colours
+
+Workspace groups get a colour and an icon from their folder:
+`~/Developer/personal`, `~/Developer/learning` or `~/Developer/work`. A project
+somewhere else gets no colour. Change the folders under `workspaceGroups.byCwd`.
+
+### Why there is no ghostty module
+
+cmux is what reads the Ghostty file, and a module owns both a tool and its config.
+Ghostty itself is not installed; it would read the same file if it were.

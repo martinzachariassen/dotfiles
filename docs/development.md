@@ -14,7 +14,8 @@ suite takes about as long as its slowest file. Every test has its own sandbox,
 which is what makes that safe.
 
 The tools are deliberately **not** in `core/Brewfile`, which is machinery only.
-They are the `dotfiles-dev` module, and its Brewfile stands alone:
+They are the `dotfiles-dev` module. On a Mac set up with `dot`, which has the core
+packages the tests also need:
 
 ```sh
 brew bundle --file modules/dotfiles-dev/Brewfile

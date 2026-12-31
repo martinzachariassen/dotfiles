@@ -1098,7 +1098,8 @@ picks it up.
 The two failures are kubeconfigs written by an old `az` or `gcloud`; kubectl
 refuses them with `no Auth Provider found`. The warning is a cluster fetched
 with plain `az aks get-credentials` instead of `aks-creds`. The command on each
-line fixes it, rewriting the kubeconfig in place. The last line is
+line fixes it, rewriting the kubeconfig in place. In a window where you
+used `kx`, that is a private copy, so put `KUBECONFIG=~/.kube/config` before the command. The last line is
 information, not a problem; see
 [setting it up](../modules/cloud-k8s/README.md#setting-it-up).
 
@@ -1184,7 +1185,8 @@ From `dot doctor`:
 `dot apply` installs mise, then the runtimes locked in `mise.lock`. After a
 pull that bumped the lock, the first line names the new versions until then.
 The warning means `mise.lock` in the repo is empty or not in the shape
-`mise lock` writes; run `mise lock --global` in the repo to write it again. See
+`mise lock` writes; run `mise lock --global` in
+`modules/dev-cli/home/.config/mise` to write it again. See
 [versions are locked](../modules/dev-cli/README.md#versions-are-locked).
 
 ```
