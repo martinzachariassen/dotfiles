@@ -6,3 +6,6 @@
 .storecode/
 .claude/worktrees/
 .claude/settings.local.json
+
+# Claude Code writes the plugin API types into a mod it hot-reloads.
+modules/*/data/*/.claude-plugin/types/

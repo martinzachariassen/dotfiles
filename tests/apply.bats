@@ -531,3 +531,13 @@ MINE='{"hooks":[{"type":"command","command":"mine"}]}'
   run_hook "$DOT_ROOT/modules/claude-code" apply.sh
   [ -L "$HOME/.claude/hooks/keep-awake.sh" ]
 }
+
+@test "claude-code: the desktop theme is a mod with real files, at the path settings.json names" {
+  local dir
+  mkdir -p "$HOME/.claude"
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  dir=$(jq -r .env.CLAUDE_CODE_PLUGIN_DIRS "$HOME/.claude/settings.json")
+  [ -f "$dir/.claude-plugin/plugin.json" ]
+  [ -f "$dir/hooks/$(jq -r '.modules[0]' "$dir/hooks/hooks.json")" ]
+  [ -z "$(find "$dir" -type l)" ]
+}

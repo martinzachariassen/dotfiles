@@ -75,7 +75,8 @@ Two rules keep that honest:
   a value equal to ours is yours.
 
 `statusLine.command` has to be absolute, so each hook replaces the `~/` value in
-`data/settings.json` with `$HOME/.claude/statusline.sh`. Editing that path in
+`data/settings.json` with `$HOME/.claude/statusline.sh`, and adds
+`env.CLAUDE_CODE_PLUGIN_DIRS` from where the checkout is. Editing that path in
 the data file changes nothing.
 
 ### Managed keys
@@ -83,7 +84,8 @@ the data file changes nothing.
 The current set lives in [`data/settings.json`](data/settings.json): the status
 line, theme, output style, cleanup period, spinner tips, notification toggles,
 `permissions.defaultMode`, Remote Control at startup, the `env` entry that
-points git at [Claude's own key](#a-git-key-of-its-own), the `git-guard` hook, and the
+points git at [Claude's own key](#a-git-key-of-its-own), the one that loads the
+[desktop theme](#catppuccin-in-the-desktop-app), the `git-guard` hook, and the
 install guard below.
 Add one there and all three hooks pick it up — there is no second list to
 update, and no count here to go stale.
@@ -155,8 +157,9 @@ Next to the skills, linked the same way:
 
 `data/settings.json` is not linked: it is the list of keys the hooks merge in.
 `data/claude-plugins` is not linked either: it is the list of plugin ids
-`apply.sh` installs and `doctor.sh` checks. `data/retired.json`
-is the hook entry apply takes out.
+`apply.sh` installs and `doctor.sh` checks. `data/catppuccin/` is
+[the desktop theme](#catppuccin-in-the-desktop-app), and `data/retired.json` the
+hook entry apply takes out.
 
 The skills only *say* they never force-push; the guard is what makes it true
 for every session, skill or not. It splits the command the way the shell
@@ -225,6 +228,22 @@ lock, with these limits:
 
 For a long run that commits or does any of this, leave the screen unlocked and
 the lid open, somewhere you trust.
+
+### Catppuccin in the desktop app
+
+`data/catppuccin/` is a mod, a small Claude Code plugin that sets colours: Latte
+in light mode and Frappe in dark, the pair `cmux` uses. It colours the Code tab
+of the desktop app. A terminal session keeps `themes/catppuccin-latte.json`, and
+the font stays the app's own.
+
+- **Not linked.** Claude Code refuses a mod whose code is a symlink out of its
+  folder, and this repo links file by file. So the hooks write the folder's
+  absolute path to `env.CLAUDE_CODE_PLUGIN_DIRS` in `settings.json`. A value of
+  your own there is overwritten, as for any managed key.
+- **Every dark surface is the same colour.** The app refuses the whole theme when
+  its menus are much lighter than Frappe's base.
+- **`hooks/make-colors.js` is a copy** from Claude Code's `plugin-authoring`
+  skill. Never edit it. If the colours go wrong after an update, copy it again.
 
 ### The status line
 

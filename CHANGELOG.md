@@ -12,6 +12,7 @@ All notable changes to this repo. The format follows
 - `apps`: the Claude app keeps the Mac awake while it runs, stays in the menu
   bar, archives idle sessions after a week and shows banners. Quit Claude before
   `dot apply`, or nothing is written.
+- `claude-code`: Catppuccin Latte and Frappe in the Code tab of the Claude app.
 
 ### Removed
 

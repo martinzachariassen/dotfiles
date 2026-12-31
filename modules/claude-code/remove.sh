@@ -48,7 +48,7 @@ if ! command -v jq >/dev/null 2>&1; then
   exit "$DOT_STATUS_WARN"
 fi
 
-want=$(jq --arg home "$HOME" '.statusLine.command = $home + "/.claude/statusline.sh"' "$data")
+want=$(jq --arg home "$HOME" --arg mod "${data%/*}/catppuccin" '.statusLine.command = $home + "/.claude/statusline.sh" | .env.CLAUDE_CODE_PLUGIN_DIRS = $mod' "$data")
 
 kind=$(jq -r 'type' "$dest" 2>/dev/null) || kind='unparseable text'
 if [[ $kind != object ]]; then

@@ -7,7 +7,7 @@ data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/settings.json"
 retired="${DOT_MODULE_DIR:-$(dirname "$0")}/data/retired.json"
 plugins="${DOT_MODULE_DIR:-$(dirname "$0")}/data/claude-plugins"
 installed_plugins() { jq -r '.plugins // {} | to_entries[] | select(any(.value[]?; .scope == "user")) | .key' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; }
-want=$(jq --arg home "$HOME" '.statusLine.command = $home + "/.claude/statusline.sh"' "$data")
+want=$(jq --arg home "$HOME" --arg mod "${data%/*}/catppuccin" '.statusLine.command = $home + "/.claude/statusline.sh" | .env.CLAUDE_CODE_PLUGIN_DIRS = $mod' "$data")
 
 fs_unlink "$HOME/.claude/hooks/keep-awake.sh" "${DOT_MODULE_DIR:-$(dirname "$0")}/home/.claude/hooks/keep-awake.sh"
 
