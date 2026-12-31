@@ -66,7 +66,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - **A check that could not run is a third answer, never green.** This is the
   three-state shape `brew_missing` uses.
 - **A baked-in path to a binary is an input with that path as its default**
-  (`DOT_BREW_BIN`, `DOT_TAPLO_BIN`, `DOT_SSH_ADD`, `DOT_CURL_BIN`). Without
+  (`DOT_BREW_BIN`, `DOT_TAPLO_BIN`, `DOT_SSH_ADD`, `DOT_CURL_BIN`,
+  `DOT_SQLITE_BIN`). Without
   one, the branch a test needs is the one the machine never takes.
 - **Bash 5 in seven places that must agree:**
   - `install.sh` installs it;

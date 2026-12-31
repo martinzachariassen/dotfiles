@@ -9,5 +9,3 @@ cask "spotify"
 cask "visual-studio-code"
 
 cask "stats"
-
-cask "font-jetbrains-mono"

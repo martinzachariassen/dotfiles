@@ -179,6 +179,7 @@ module checks its own tools:
 | `ssh` | the 1Password agent is live **and** holds a key |
 | `apps` | the menu bar apps have been opened once; the Claude app has its settings, and Remote Control has been answered |
 | `ios` | Xcode is selected and has its components, the simulators match it, and the VS Code extensions and `swift-lsp` are in |
+| `vscode` | Settings Sync is off |
 | `zsh` | the login shell is zsh, and `~/.config/op` is `700` |
 | `macos-defaults` | the settings, FileVault, the firewall, updates, the default browser and file types |
 
@@ -212,7 +213,7 @@ Four rules keep these checks from becoming noise:
   `defaults read` fails the same way for a key that was never written and a
   domain it cannot read, so the domain is asked too.
 - **What the repo cannot fix has an off switch.** That is a setting, such as
-  `macos_auto_update`, `browser` or `auth_check`, or uninstalling the tool.
+  `macos_auto_update`, `browser`, `auth_check` or `sync_check`, or uninstalling the tool.
 
 ## Your files stay yours
 

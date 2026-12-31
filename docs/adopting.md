@@ -99,6 +99,7 @@ the module they belong to:
 | `git` | [`config`](../modules/git/home/.config/git/config) | aliases and defaults such as `pull.rebase`; signing goes through 1Password |
 | `macos-defaults` | [`defaults.tsv`](../modules/macos-defaults/data/defaults.tsv), [`locale.tsv`](../modules/macos-defaults/data/locale.tsv), [`handlers.tsv`](../modules/macos-defaults/data/handlers.tsv) | metric units, a 24-hour clock, and VS Code for text files; the [`browser` setting](../modules/macos-defaults/README.md#settings) expects Safari, and `macos_auto_update` expects every macOS version installed as it comes |
 | `ssh` | [`agent.toml`](../modules/ssh/home/.config/1Password/ssh/agent.toml) | it names a 1Password vault called `Development` |
+| `vscode` | [`settings.json`](../modules/vscode/home/Library/Application%20Support/Code/User/settings.json) | theme, fonts and formatters are my taste, and it replaces yours |
 | `work-apps` | [`Brewfile`](../modules/work-apps/Brewfile) | it is what my employer requires |
 | `zsh` | [`aliases.zsh`](../modules/zsh/home/.config/zsh/aliases.zsh) | `ls` and `cat` become `eza` and `bat`, where they are installed |
 

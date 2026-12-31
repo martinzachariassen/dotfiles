@@ -119,10 +119,14 @@ do. Take them in order, and only for modules you have.
    `dot doctor` warns until you choose. See
    [the Claude app](../modules/apps/README.md#the-claude-app).
 6. **Docker** (`containers`). Run `colima start`.
-7. **Kubernetes** (`cloud-k8s`). Run `az login`, then `aks-creds <resource-group> <cluster>`
+7. **VS Code** (`vscode`). Leave Settings Sync off when VS Code offers it. If it is on,
+   turn it off: gear > **Settings Sync is On** > **Turn Off**. Leave the box about cloud
+   data unticked until every Mac of yours has the module. See
+   [Settings Sync](../modules/vscode/README.md#settings-sync).
+8. **Kubernetes** (`cloud-k8s`). Run `az login`, then `aks-creds <resource-group> <cluster>`
    or `gke-creds <project> <location> <cluster>` for each cluster. See
    [setting it up](../modules/cloud-k8s/README.md#setting-it-up).
-8. **Xcode** (`ios`). Say yes to it in `dot apply`, or run
+9. **Xcode** (`ios`). Say yes to it in `dot apply`, or run
    `xcodes install --latest --select --experimental-unxip`, then `dot apply` again for the
    simulators. One from the App Store works too. To build to a real device, sign in under
    **Xcode > Settings > Accounts**. See

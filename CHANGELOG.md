@@ -7,6 +7,18 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `vscode`: VS Code's settings come from this repo instead of Settings Sync. A
+  `settings.json` of your own is moved to the backups. `dot doctor` warns while
+  Settings Sync is on; `sync_check = false` turns that off. Run `dot add vscode` to
+  get it.
+
+### Changed
+
+- `apps`: the JetBrains Mono font moved to `vscode`. It stays installed, and `dot
+  doctor` calls it unmanaged only if no module you have names it.
+
 ## [2.0.0] - 2026-12-31
 
 A run that ends by helping you finish, an uninstall that keeps your data unless

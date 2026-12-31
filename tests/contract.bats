@@ -1015,3 +1015,47 @@ a.md: gone.md (no such file)" ]
   found=$(grep -rl '__on_terminal' "$DOT_ROOT/bin" "$DOT_ROOT/lib" "$DOT_ROOT/core" "$DOT_ROOT/modules")
   [ "$found" = "$DOT_ROOT/bin/dot" ]
 }
+
+settings_leaks() {
+  grep -rnE '/Users/|gh[pousr]_[A-Za-z0-9]{20}|github_pat_|sk-[A-Za-z0-9-]{20}|"[^"]*([Tt]oken|[Ss]ecret|[Pp]assword|[Aa]pi_?[Kk]ey)"[[:space:]]*:[[:space:]]*"[^"]' "$1"
+}
+
+@test "vscode: the shipped files hold no home path and no secret" {
+  run settings_leaks "$DOT_ROOT/modules/vscode/home"
+  [ "$status" -eq 1 ] || {
+    printf 'not for a public repo, or not for another Mac:\n%s\n' "$output"
+    return 1
+  }
+}
+
+@test "vscode: the leak check can actually see one" {
+  local line
+  mkdir "$DOT_TMP/leaks"
+  for line in '"go.path": "/Users/me/go"' '"x.apiKey": "abc"' '"x.accessToken": "abc"' \
+    '"x": "ghp_abcdefghijklmnopqrstuvwxyz"'; do
+    printf '{ %s }\n' "$line" >"$DOT_TMP/leaks/settings.json"
+    settings_leaks "$DOT_TMP/leaks"
+  done
+  printf '{ "ui.semanticTokens": true, "editor.tokenColor": "red" }\n' >"$DOT_TMP/leaks/settings.json"
+  ! settings_leaks "$DOT_TMP/leaks"
+}
+
+@test "vscode: a profile installs the app before the modules that look for it" {
+  local profile name first
+  while IFS= read -r profile; do
+    first=''
+    while IFS= read -r name; do
+      if grep -q '^cask "visual-studio-code"' "$DOT_ROOT/modules/$name/Brewfile" 2>/dev/null; then
+        first=${first:-$name}
+      fi
+      case $name in
+        git | macos-defaults)
+          if [[ -z $first ]] && toml_list "$DOT_ROOT/profiles.toml" "profiles[\"$profile\"]" | grep -qx vscode; then
+            echo "$profile: $name runs before any module installs VS Code"
+            return 1
+          fi
+          ;;
+      esac
+    done < <(toml_list "$DOT_ROOT/profiles.toml" "profiles[\"$profile\"]" | sort)
+  done < <(toml_list "$DOT_ROOT/profiles.toml" 'profiles.keys()')
+}

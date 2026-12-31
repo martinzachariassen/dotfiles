@@ -3,10 +3,9 @@
 Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
-Everyday Mac apps and a coding font, with the Claude app set to keep the Mac
-awake while it runs.
+Everyday Mac apps, with the Claude app set to keep the Mac awake while it runs.
 
-**Installs** 8 apps, 1 font and 1 tool · **Links** nothing · **By hand** each
+**Installs** 8 apps and 1 tool · **Links** nothing · **By hand** each
 app's own setup · **Taste** my list of apps
 
 ## What you get
@@ -19,9 +18,8 @@ app's own setup · **Taste** my list of apps
 | ZenNotes | notes |
 | Google Chrome | a second browser |
 | Spotify | music |
-| Visual Studio Code | code editor |
+| Visual Studio Code | code editor; its settings are the [`vscode`](../vscode/README.md) module |
 | Stats | processor, memory and network use in the menu bar |
-| JetBrains Mono | the font, for editors |
 
 `jq` comes along to edit the Claude app's settings.
 
@@ -147,6 +145,11 @@ An app another module cannot work without belongs to that module: `1password` is
 in `ssh` and `git`, and the terminal's Nerd Font in `zsh` and `cmux`. An app
 another module only prefers stays here: `git` and `zsh` both manage without VS
 Code.
+
+VS Code is in [`vscode`](../vscode/README.md) too, and has to stay here as well.
+Modules run alphabetically, and `git` and `macos-defaults` look for the app before
+`vscode` has run: without this line, a new Mac would need two applies before VS Code
+is git's editor and opens your text files.
 
 ZenNotes comes from a third-party Homebrew source, which Homebrew refuses until it
 is trusted. `trusted: true` in the `Brewfile` trusts that one app, not the rest of
