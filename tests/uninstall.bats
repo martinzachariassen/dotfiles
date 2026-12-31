@@ -812,3 +812,44 @@ with_data() {
   ! grep -qx "sudo rm -rf $DOT_TMP/apps/Xcode.app" "$CALLS"
   grep -qx "sudo rm -rf $DOT_TMP/developer/CommandLineTools" "$CALLS"
 }
+
+# As Homebrew's own script does: the access it was given ends with it.
+revoking_sudo() {
+  cat >"$STUBS/sudo" <<STUB
+#!/bin/bash
+printf 'sudo %s\n' "\$*" >>"$CALLS"
+if grep -q '^uninstaller ran' "$CALLS" && [ ! -e "$DOT_TMP/admin" ]; then
+  if [ "\$1" = -v ] && [ -z "\${STUB_SECOND_NO:-}" ]; then touch "$DOT_TMP/admin"; exit 0; fi
+  exit 1
+fi
+if [ "\$1" = rm ]; then shift; exec /bin/rm "\$@"; fi
+exit 0
+STUB
+}
+
+@test "uninstall: --purge says why it asks for the password again, and ends in Done" {
+  throwaway_checkout
+  revoking_sudo
+  mkdir -p "$DOT_TMP/homebrew/etc" "$DOT_TMP/developer/CommandLineTools"
+  UNINSTALL_OPTS=--purge real_uninstall
+  [ "$status" -eq 0 ]
+  [[ $output == *"your password is needed once more"* ]]
+  [ ! -e "$DOT_TMP/homebrew" ]
+  [ ! -e "$DOT_TMP/developer/CommandLineTools" ]
+  [ ! -e "$CHECKOUT" ]
+  [[ $(tail -n 2 <<<"$output") == *"Done. The uninstall is complete."* ]]
+}
+
+@test "uninstall: without the second password it finishes the rest, and does not say Done" {
+  throwaway_checkout
+  revoking_sudo
+  mkdir -p "$DOT_TMP/homebrew/etc" "$DOT_TMP/apps/Xcode.app" "$DOT_TMP/developer/CommandLineTools"
+  UNINSTALL_OPTS=--purge real_uninstall STUB_SECOND_NO=1
+  [ "$status" -eq 1 ]
+  [ "$(sed '1,/^uninstaller ran/d' "$CALLS" | grep -c '^sudo ')" -eq 2 ]
+  ! grep -q '^xcrun ' "$CALLS"
+  [ ! -e "$CHECKOUT" ]
+  [[ $output == *"could not be removed: $DOT_TMP/developer/CommandLineTools"* ]]
+  [[ $output == *"not everything could be removed"* ]]
+  [[ $output != *"Done."* ]]
+}

@@ -43,6 +43,11 @@ All notable changes to this repo. The format follows
 
 ### Fixed
 
+- `uninstall.sh --purge` no longer looks stuck at the end. It says why it asks for
+  the password again and what is left, goes on without it, and ends with a
+  verdict: *Done*, or exit status 1 and a list of what stayed.
+- `zsh`: a window open during an uninstall turns into a plain `zsh` at its next
+  prompt, instead of printing `mise` and `starship` errors.
 - `uninstall.sh` refuses to run in a terminal app it would remove, from the
   wrong checkout, or beside another run. It names work on any branch, in a stash
   or in a worktree, and no longer removes Homebrew when it cannot tell whether

@@ -138,3 +138,8 @@ stay installed. Removing one is `brew uninstall <name>`, see
 [configuration](../../docs/configuration.md#enabling-and-disabling). Your
 login shell stays zsh. `ZDOTDIR` was set by the linked `~/.zshenv`, so a new
 shell reads `~/.zshrc` again.
+
+After `uninstall.sh`, the shells already open still call `starship` and `mise`
+at every prompt. When both the linked `.zshrc` and Homebrew are gone, the first
+prompt hook replaces the shell with a plain login `zsh` and says so. A
+`dot remove zsh` alone does not trigger it, since Homebrew is still there.
