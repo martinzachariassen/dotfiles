@@ -193,9 +193,12 @@ fs_repo_links() {
 
   for dir in "${scan[@]}"; do
     [[ -d $dir ]] || continue
-    # Depth 2 reaches a directory no longer declared; $HOME's children are every
-    # tool's, so it stays at 1.
-    if [[ $dir == "$HOME" ]]; then depth=1; else depth=2; fi
+    # Depth 2 reaches a directory no longer declared. The children of these three
+    # are every app's, and under ~/Library some are behind a privacy prompt.
+    case $dir in
+      "$HOME" | "$HOME/Library" | "$HOME/Library/Application Support") depth=1 ;;
+      *) depth=2 ;;
+    esac
     while IFS= read -r -d '' link; do
       target=$(readlink "$link") || continue
       [[ $target == "$DOT_ROOT"/* ]] || continue

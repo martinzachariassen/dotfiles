@@ -696,6 +696,32 @@ op_env_bad_lines() {
   }
 }
 
+@test "the JSONC check takes comments and trailing commas, and refuses a broken file" {
+  local f="$DOT_TMP/settings.json"
+  cat >"$f" <<'EOF'
+{
+  // whole line
+  "url": "http://a,}", // after code
+  /* a block, with a "quote" */
+  "list": [1, 2,],
+}
+EOF
+  json_parses "$f"
+  printf '{ "a": 1, // cut\n' >"$f"
+  ! json_parses "$f"
+  printf '{ "a": "x" "b": 1 }\n' >"$f"
+  ! json_parses "$f"
+}
+
+@test "home_snapshot sees VS Code's folder, and no other app's" {
+  local before
+  before=$(home_snapshot)
+  mkdir -p "$HOME/Library/Application Support/Other"
+  [ "$before" = "$(home_snapshot)" ]
+  mkdir -p "$HOME/Library/Application Support/Code/User"
+  [ "$before" != "$(home_snapshot)" ]
+}
+
 @test "home_snapshot sees an in-place rewrite, not just a new path" {
   local before after
   mkdir -p "$HOME/.claude"

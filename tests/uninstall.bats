@@ -797,11 +797,15 @@ with_data() {
   printf 'first\n' >"$DOT_STATE/backups/20240101-000000-1/.zshenv"
   printf 'later\n' >"$DOT_STATE/backups/20250101-000000-1/.zshenv"
   printf 'old\n' >"$DOT_STATE/backups/20240101-000000-1/.mine"
+  local spaced="Library/Application Support/Code/User/settings.json"
+  mkdir -p "$DOT_STATE/backups/20240101-000000-1/${spaced%/*}"
+  printf 'theirs\n' >"$DOT_STATE/backups/20240101-000000-1/$spaced"
   printf 'mine\n' >"$HOME/.mine"
   UNINSTALL_OPTS=--purge real_uninstall
   [ "$(cat "$HOME/.zshenv")" = first ]
   [ "$(cat "$HOME/.mine")" = mine ]
   [ -f "$DOT_STATE/backups/20240101-000000-1/.zshenv" ]
+  [ "$(cat "$HOME/$spaced")" = theirs ]
 }
 
 @test "uninstall: Xcode stays when it cannot say whether the simulators are gone" {

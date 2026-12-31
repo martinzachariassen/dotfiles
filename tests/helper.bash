@@ -93,7 +93,11 @@ home_snapshot() {
   while IFS= read -r -d '' p; do
     paths+=("$p")
     if [[ -f $p && ! -L $p ]]; then files+=("$p"); fi
-  done < <(find "$HOME" -path "$HOME/Library" -prune -o -print0 | sort -z)
+  done < <({
+    find "$HOME" -path "$HOME/Library" -prune -o -print0
+    # The one folder there a module links into.
+    find "$HOME/Library/Application Support/Code" -print0 2>/dev/null
+  } | sort -z)
   if ((${#files[@]})); then
     while read -r h f; do sum[$f]=$h; done < <(shasum -a 256 -- "${files[@]}" 2>/dev/null)
   fi
@@ -122,9 +126,8 @@ fixture_file() {
 
 json_parses() {
   jq -e . "$1" >/dev/null 2>&1 && return 0
-  sed 's|^[[:space:]]*//.*$||' "$1" |
-    perl -0pe 's/,(\s*[}\]])/$1/g' |
-    jq -e . >/dev/null 2>&1
+  perl -0pe 's{("(?:[^"\\]|\\.)*")|//[^\n]*|/\*.*?\*/}{$1 // ""}gse;
+    s{("(?:[^"\\]|\\.)*")|,(?=\s*[\}\]])}{$1 // ""}gse' "$1" | jq -e . >/dev/null 2>&1
 }
 
 pass_core_checks() {

@@ -170,6 +170,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 - **The orphan scan reads every module, and only enabled ones claim.**
   `brew_unmanaged` also reads every Brewfile, with formulae and casks as two
   separate lists.
+- **The orphan scan never reads another app's folder.** Below `$HOME`, `~/Library`
+  and `~/Library/Application Support` it goes one level, elsewhere two.
 - **The guard lives in the helper:** `fs_unlink` tests `-L` and, given the
   source, that the link points at it; `fs_discard` tests `-f`. Each tests its
   own write and `fail`s, since a hook in a group runs with errexit off.
