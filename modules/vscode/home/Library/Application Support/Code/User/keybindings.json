@@ -1,0 +1,11 @@
+[
+    { "key": "ctrl+cmd+m", "command": "workbench.action.toggleMaximizedPanel" },
+    { "key": "ctrl+cmd+j", "command": "workbench.action.terminal.focus", "when": "!terminalFocus" },
+    { "key": "ctrl+cmd+j", "command": "workbench.action.focusActiveEditorGroup", "when": "terminalFocus" },
+    { "key": "ctrl+cmd+t", "command": "testing.runAtCursor", "when": "editorTextFocus" },
+    { "key": "ctrl+cmd+r", "command": "testing.reRunLastRun" },
+    { "key": "ctrl+cmd+a", "command": "claude-vscode.focus", "when": "editorTextFocus" },
+    // Cmd+Esc, Claude's own key, is taken by macOS Game Overlay.
+    { "key": "ctrl+cmd+a", "command": "claude-vscode.blur", "when": "!editorTextFocus" },
+    { "key": "ctrl+cmd+y", "command": "claude-vscode.reviewSessionChanges" }
+]
