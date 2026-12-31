@@ -399,7 +399,13 @@ __run_start() {
   if [[ -n $__DOT_LOG ]]; then say log "${__DOT_LOG/#$HOME/\~}"; fi
 }
 
-__at_terminal() { [[ ${DOT_INTERACTIVE:-} == 1 || (-t 0 && -t 3) ]]; }
+__at_terminal() {
+  case ${DOT_INTERACTIVE:-} in
+    1) return 0 ;;
+    0) return 1 ;;
+  esac
+  [[ -t 0 && -t 3 ]]
+}
 
 # Before the first brew, which a missing licence stops. Asked, never assumed:
 # accepting it is the user's to do.

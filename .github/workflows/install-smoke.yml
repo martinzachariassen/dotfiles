@@ -55,6 +55,8 @@ jobs:
           DOTFILES_DIR: ${{ runner.temp }}/dotfiles
           # Homebrew colours its output on Actions, and lib/brew.sh reads plain lines.
           HOMEBREW_NO_COLOR: 1
+          # `script` gives the run a terminal, and nobody is there to answer.
+          DOT_INTERACTIVE: 0
         run: |
           script -q /dev/null /bin/bash install.sh </dev/null 2>&1 |
             tee "$RUNNER_TEMP/install.log"

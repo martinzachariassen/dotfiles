@@ -166,7 +166,7 @@ Inputs a run reads from the environment, and the state it hands to hooks.
 | `DOT_ASCII`, `DOT_COLUMNS`, `DOT_PROGRESS`, `DOT_COLOR` | how the output looks; see [output](configuration.md#output) |
 | `DOT_BREW_REFUSED` | set by `run_checks` when the Xcode licence stops brew, so no module asks it |
 | `DOT_PURGE` | set to `1` by `uninstall.sh --purge`, so a `remove.sh` does not say something stays that is about to go |
-| `DOT_INTERACTIVE` | `1` offers the last steps of an apply without a terminal, for the tests |
+| `DOT_INTERACTIVE` | `0` asks nothing at the end of an apply, for a terminal nobody is at; `1` asks without a terminal, for the tests |
 | `DOT_UI_RECORDS` | set by the driver around a group: printers emit [records](#record) |
 | `DOT_UI_INDENT` | the current indent, exported so a hook's lines nest under its group |
 | `DOT_FAILURES`, `DOT_WARNINGS` | the [tallies](#tally) |
