@@ -3,32 +3,39 @@
 Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
-A package set: the GUI apps an employer's machine is expected to have,
-installed as Homebrew casks and configured by nobody here. Only the `work`
-profile in `profiles.toml` enables it. On a personal Mac `dot add work-apps`
-installs the lot.
+The apps an employer expects on a work Mac, installed and nothing more.
 
-## What it manages
+**Installs** 4 apps · **Links** nothing · **By hand** enrol the Mac, and sign in
+to each app · **Taste** my employer's list
 
-| Cask | Why |
+## What you get
+
+| Cask | What it is for |
 | --- | --- |
 | `intune-company-portal` | enrols the Mac in the employer's device management |
 | `microsoft-office` | Word, Excel, PowerPoint, Outlook |
 | `microsoft-teams` | meetings and chat |
 | `slack` | chat, where the employer uses it |
 
-An app the employer requires that is not listed belongs in the `Brewfile`, so
-the next work machine gets it too.
+## Set up
 
-What it does not do:
+1. `dot add work-apps`. Of the profiles, only `work` includes it. macOS can ask
+   for your password while the apps install.
+2. Enrol the Mac in Company Portal, and sign in to each app, with your work
+   account.
 
-- **Sign in or enrol.** Company Portal enrolment and every app's sign-in are
-  done by hand, once, with the employer's account.
-- **Configure anything.** On a managed Mac the device management owns these
-  apps' settings. A config file linked from here would fight it.
+If your employer needs another app, add it to the [`Brewfile`](Brewfile), so the
+next work Mac gets it too.
 
 ## Removing it
 
-`dot remove work-apps` disables the module, and the apps stay installed.
-Removing them is `brew uninstall --cask <name>`, see
+`dot remove work-apps` turns the module off, and the apps stay installed. Remove
+one with `brew uninstall --cask <name>`. See
 [configuration](../../docs/configuration.md#enabling-and-disabling).
+
+## Details
+
+### Why nothing is configured
+
+On a managed Mac, the employer's device management owns these apps' settings. A
+config file linked from here would fight it.

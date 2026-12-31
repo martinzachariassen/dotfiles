@@ -135,41 +135,45 @@ The rest, in one line each, are under "Module hooks" in the root
 
 ### Its README
 
-Every module's `README.md` has the same shape, so what a module manages, what
-doctor checks and how to undo it are in the same place in each. A section that
-does not apply is left out; the order stays.
+Every module's `README.md` has the same shape: what you get and how to start
+first, the reasons last. A section that does not apply is left out; the order
+stays. [`git`](../modules/git/README.md) is a good one to copy.
 
 ```markdown
 # <name>
 
 The header line every module README carries: the repo, then this page.
 
-One or two paragraphs, no heading: what the module is for.
+One plain sentence: what you get.
 
-## What it manages
-The packages, what apply.sh does, and why it is built this way.
+**Installs** 7 packages · **Links** 7 files · **By hand** nothing · **Taste** mostly generic
 
-## Files
-A table of each home/ file and where it lands in $HOME, plus anything a hook
-writes or links, and each data/ file with the hooks that read it.
+## What you get
+Tables: the apps, aliases, shortcuts or settings, in words a newcomer knows.
+
+## Set up
+`dot add <name>`, then the steps only you can take.
+
+## Using it
+Only for a module with a workflow of its own.
 
 ## Settings
 The [settings.<name>] table, then one row per key: key, default, notes.
 The notes say what a bad value does.
 
-## Using it
-Steps only this module has: first run on a machine, a workflow it supports.
+## Files
+Each home/ file and where it lands in $HOME, plus anything a hook writes or
+links, and each data/ file with the hooks that read it.
 
 ## What doctor checks
-One bullet per check, then why it is checked that way.
+One bullet per check.
 
 ## Removing it
 What remove.sh takes back, what it leaves, and the command for each.
 
-## Gotchas
-What bites: behaviour the next reader would get wrong.
+## Details
+The why and the gotchas, one ### each.
 ```
 
-The why stays next to the fact it explains, as a `###` under the section it
-belongs to. A heading another page links to keeps its wording; rename it only
-with every link to it.
+A heading another page links to keeps its wording; rename it only with every
+link to it.

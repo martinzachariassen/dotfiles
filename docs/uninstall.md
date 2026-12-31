@@ -140,7 +140,7 @@ take those links as proof that the module ran, so the next run needs them.
   with `rmdir`, not `rm -rf`, so a file some other tool left keeps it alive and
   gets reported.
 - **It cannot undo macOS defaults.** It reports the domains instead — and only
-  when at least one is still in force, because it runs every module's
+  when more than half of them are still in force, because it runs every module's
   `remove.sh`, enabled or not, and a machine that never turned
   [that module](../modules/macos-defaults/README.md) on must not be told its
   preferences were changed.

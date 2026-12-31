@@ -3,116 +3,59 @@
 Repo: [dotfiles](../../README.md) · The module contract:
 [docs/modules.md](../../docs/modules.md)
 
-iPhone and Apple Watch apps, written in VS Code. Xcode is installed because its
-SDKs, simulators, `xcodebuild` and `lldb-dap` exist nowhere else, but it is
-not the editor: nothing in the daily loop below opens it.
+Build iPhone and Apple Watch apps in VS Code, with Xcode installed but closed.
 
-## What it manages
+**Installs** 9 packages, then Xcode if you say yes (10+ GB) · **Links** 1 file ·
+**By hand** an Apple ID for Xcode, and your Mac password · **Taste** VS Code
+instead of Xcode as the editor
 
-| Job | Tool |
-|---|---|
-| Build, run, simulators, devices, tests | [SweetPad](https://sweetpad.hyzyla.dev) extension (`sweetpad.sweetpad`) |
-| Autocomplete (its build server) and debugging (`sweetpad dap`, Xcode's lldb-dap) | `sweetpad` CLI, from `sweetpad-dev/tap` |
-| Swift language support, SwiftPM, test explorer | [Swift](https://marketplace.visualstudio.com/items?itemName=swiftlang.swift-vscode) extension (`swiftlang.swift-vscode`) |
-| The `.xcodeproj`, generated from YAML | [XcodeGen](https://github.com/yonaskolb/XcodeGen) |
-| Formatting | `swift-format`, bundled with Xcode; SweetPad's default |
-| Linting | [SwiftLint](https://github.com/realm/SwiftLint), as a build plugin per project, and as a CLI once Xcode is installed |
-| `buildServer.json` for an `.xcodeproj` outside SweetPad | [xcode-build-server](https://github.com/SolaWing/xcode-build-server) |
-| Readable build logs | `xcbeautify`, which SweetPad pipes through when it is installed |
-| Installing and switching Xcode | [xcodes](https://github.com/XcodesOrg/xcodes), with `aria2` for parallel downloads |
-| Swift in Claude Code: diagnostics, go-to-definition | the `swift-lsp` plugin (`swift-lsp@claude-plugins-official`), on Xcode's `sourcekit-lsp` |
-| The editor, and the `code` CLI `apply.sh` installs extensions with | the `visual-studio-code` cask |
-| Reading VS Code's and Claude Code's install records in all three hooks | `jq` |
+## What you get
 
-```mermaid
-flowchart LR
-  Y["project.yml"] -- xcodegen --> P[".xcodeproj"]
-  P --> S["SweetPad<br/>build · run · test"]
-  S -- xcodebuild --> X["Xcode toolchain"]
-  X --> SIM["iPhone + Watch<br/>simulators"]
-  S -- "sweetpad bsp" --> L["SourceKit-LSP<br/>autocomplete"]
-```
+| For | Tool |
+| --- | --- |
+| Building, running, testing, simulators and devices | the [SweetPad](https://sweetpad.hyzyla.dev) extension for VS Code |
+| Autocomplete and debugging | the `sweetpad` command, with Xcode's debugger |
+| The Swift language in VS Code | the [Swift](https://marketplace.visualstudio.com/items?itemName=swiftlang.swift-vscode) extension |
+| Swift in Claude Code: errors and go to definition | the `swift-lsp` plugin |
+| Making the `.xcodeproj` from a short YAML file | [XcodeGen](https://github.com/yonaskolb/XcodeGen) |
+| Formatting | `swift-format`, which comes with Xcode |
+| Linting | [SwiftLint](https://github.com/realm/SwiftLint) |
+| Readable build logs | `xcbeautify`, which SweetPad uses by itself |
+| Installing and switching Xcode | [xcodes](https://github.com/XcodesOrg/xcodes), with `aria2` for faster downloads |
+| Autocomplete without SweetPad, for another editor | [xcode-build-server](https://github.com/SolaWing/xcode-build-server) |
 
-`apply.sh` installs the two VS Code extensions and the Claude Code plugin
-when they are missing, and, once Xcode is selected, Xcode's own components
-and the iOS and watchOS simulator runtimes.
+The Brewfile also names VS Code itself, and `jq`, which the hooks use. Xcode is
+needed for its SDKs, simulators and build tools, which exist nowhere else.
 
-### Not automatic
-
-**Xcode itself.** `xcodes` needs an Apple ID with two-factor sign-in, and
-selecting the result needs `sudo`; neither belongs in a run that should finish
-unattended. `apply.sh` warns until Xcode is selected, and `dot apply` offers
-the download as its [last step](../../docs/architecture.md#installed-is-not-set-up),
-no by default. `xcodes install --select` also accepts the licence and runs the
-first-launch step. An Xcode from the App Store does neither: `dot apply` asks
-about the licence before it runs brew, and `apply.sh` runs
-`sudo xcodebuild -runFirstLaunch` before the simulators, which cannot be
-downloaded without it.
-
-**The SweetPad CLI's tap is trusted in the Brewfile.** Homebrew refuses a
-formula from a third-party tap until someone trusts it. `trusted: true` on that
-one line trusts that one formula, not the rest of `sweetpad-dev/tap`.
-
-**The `swiftlint` CLI waits for Xcode.** Homebrew will not install it with only
-the Command Line Tools, so its Brewfile line applies only once an
-`/Applications/Xcode*.app` exists. From then on `doctor` reports it missing
-until the next `dot apply`.
-
-**The simulators wait for Xcode.** Once one is selected, `apply.sh` runs
-`xcodebuild -downloadPlatform iOS` and `watchOS` for whichever runtime is
-missing in the version that Xcode's SDK has. That is several gigabytes each, and it is announced before it starts.
-
-**The Claude Code plugin waits for `claude`.** The CLI comes from the
-`claude-code` module, and a module cannot depend on another, so without it
-`apply.sh` says the plugin waits and moves on. With it, `apply.sh` runs
-`claude plugin install <id> --scope user` for each line of
-`data/claude-plugins` that `~/.claude/plugins/installed_plugins.json` does not
-list at user scope. Writing `enabledPlugins` into `~/.claude/settings.json`
-would not do: that only declares a plugin, it never installs one. The install
-registers the official marketplace when it is missing. Disabling the plugin
-with `/plugin` is left alone; only an uninstalled one is put back.
-
-## Files
-
-| File | In `$HOME` | Holds |
-| --- | --- | --- |
-| `home/.swift-format` | `~/.swift-format` | the fallback swift-format config, linked |
-| `data/vscode-extensions` | not linked | the extension ids `apply.sh` installs and `doctor.sh` checks |
-| `data/claude-plugins` | not linked | the Claude Code plugin ids, likewise |
-
-### `~/.swift-format`
-
-swift-format looks for `.swift-format` in the file's directory and every
-directory above it, so this one is the fallback for any project under `$HOME`
-that has none of its own. It sets 4-space indentation and 100-column lines:
-Xcode's indentation and your editor's ruler. swift-format's own default is 2
-spaces, which would reformat every Xcode-generated file on its first save. The
-file is plain JSON and swift-format accepts no comments in it, which is why
-the reason lives here.
-
-A project that commits its own `.swift-format` wins over this one, which is
-what you want for anything shared.
-
-## Using it
+## Set up
 
 ### First time on a machine
 
 ```sh
-dot add ios                                          # packages, extensions, swift-lsp, ~/.swift-format
-dot apply                                            # say yes to Xcode at the end: Apple ID + sudo; 10+ GB
+dot add ios      # packages, extensions, the plugin, ~/.swift-format
+dot apply        # say yes to Xcode at the end: Apple ID, password, 10+ GB
 dot doctor
 ```
 
-With an Xcode from the App Store, `dot apply` is enough: it asks about the
-licence, installs Xcode's components and fetches the simulators.
+After Xcode, the same run fetches the iOS and watchOS simulators, several GB
+each. The question about Xcode is "no" by default and comes back on the next
+`dot apply`.
+
+With an Xcode from the App Store, `dot apply` asks about its licence, installs
+its components and fetches the simulators. If that Xcode is not selected yet,
+selecting it is the step at the end.
+
+To run on a real device, also sign in once in Xcode; see
+[below](#on-a-real-iphone-or-apple-watch).
+
+## Using it
 
 ### A new project
 
-These five files are the whole setup. Nothing about them is global;
-[why the editor settings are per project](#why-the-editor-settings-are-per-project)
-says why.
+Make a folder with these five files. They belong to the project, not to your
+Mac.
 
-`project.yml`, one iPhone app with its Watch app inside it:
+**1. `project.yml`**: an iPhone app with a Watch app inside it.
 
 ```yaml
 name: Hello
@@ -162,11 +105,13 @@ targets:
       - target: Hello
 ```
 
-The Watch app's bundle identifier has to start with the iPhone app's, or the
-iPhone app will not embed it. With `syncedFolder`, a new `.swift` file needs
-no regenerate; only a change to `project.yml` does.
+The Watch app's bundle identifier must start with the iPhone app's, or it is not
+embedded. Put the code in `Hello/`, `HelloWatch/` and `HelloTests/`. A new
+`.swift` file is picked up by itself; only a change to `project.yml` needs
+`xcodegen generate` again.
 
-`.vscode/settings.json`:
+**2. `.vscode/settings.json`**: format on save, and let SwiftLint run without
+clicking "Trust & Enable" in Xcode.
 
 ```json
 {
@@ -178,10 +123,7 @@ no regenerate; only a change to `project.yml` does.
 }
 ```
 
-`-skipPackagePluginValidation` is what lets `xcodebuild` run the SwiftLint
-plugin without first clicking "Trust & Enable" in Xcode's GUI.
-
-`.vscode/launch.json`, so F5 builds, launches and attaches:
+**3. `.vscode/launch.json`**: F5 builds, starts and debugs the app.
 
 ```json
 {
@@ -192,8 +134,7 @@ plugin without first clicking "Trust & Enable" in Xcode's GUI.
 }
 ```
 
-`.swiftlint.yml`, at least the exclusions, or SwiftLint lints the build
-output:
+**4. `.swiftlint.yml`**: without it, SwiftLint also lints the build output.
 
 ```yaml
 excluded:
@@ -201,7 +142,7 @@ excluded:
   - DerivedData
 ```
 
-`.gitignore`, for what is generated or holds this machine's paths:
+**5. `.gitignore`**: what is generated, or holds paths on this Mac.
 
 ```gitignore
 *.xcodeproj/
@@ -211,152 +152,166 @@ buildServer.json
 .sweetpad/
 ```
 
-Then:
+Then, in the folder:
 
 ```sh
-xcodegen generate     # or: SweetPad: Generate an Xcode project using XcodeGen
-sweetpad bsp init     # buildServer.json; see the next section
+xcodegen generate     # makes the .xcodeproj
+sweetpad bsp init     # makes buildServer.json, for autocomplete
 code .
 ```
 
 In SweetPad's sidebar, pick the `Hello` scheme and an iPhone simulator, then
-build and run. Pick `HelloWatch` and a Watch simulator for the Watch app.
-Lint warnings land in the Problems panel with the build. Tests run from
-SweetPad's Tests view.
+build and run. For the Watch app, pick `HelloWatch` and a Watch simulator. Lint
+warnings show in the Problems panel, and tests run from SweetPad's Tests view.
 
 ### Go to definition and autocomplete
 
-SourceKit-LSP understands a Swift package on its own, but an `.xcodeproj` only
-through a build server, which it finds as `buildServer.json` in the folder VS
-Code opened. Without that file nothing fails: autocomplete and go to definition
-work inside a local package and do nothing in the app's own files.
+If they do nothing in the app's own files, `buildServer.json` is missing from
+the folder VS Code opened. Nothing reports it, and a local Swift package works
+without it.
 
 ```sh
-sweetpad bsp init     # writes buildServer.json next to the .xcodeproj
-sweetpad bsp doctor   # checks that its argv really starts a server
+sweetpad bsp init     # run once in each checkout: the file holds absolute paths
+sweetpad bsp doctor   # checks that the server really starts
 ```
 
-`xcode-build-server config -project <name>.xcodeproj -scheme <scheme>` writes
-the same file without SweetPad, for a project opened in another editor.
+If answers are stale, run "Swift: Restart LSP Server" in VS Code. Searching the
+whole project for references needs one build first. Claude Code's `swift-lsp`
+reads the same file. For a project with its own build folder, see
+[Details](#a-project-with-its-own-deriveddata).
 
-The SweetPad extension can also write it when it builds
-(`sweetpad.build.autoGenerateBuildServerConfig`), and "SweetPad: Set up Swift
-code intelligence (BSP)" does it on demand. It leaves a file that another tool
-wrote alone. SweetPad's server reads the compiler arguments from the project, so
-completion works before the first build; searching the whole project for
-references needs the index a build writes. `xcode-build-server` reads the build
-log instead, so with it, build once first. If answers are stale, run "Swift:
-Restart LSP Server", or reload the window.
+### On a real iPhone or Apple Watch
 
-**The file holds absolute paths**, to the project and to the `sweetpad`
-binary, so it is ignored rather than committed. Each checkout runs `bsp init`
-once.
+1. Sign in once under **Xcode > Settings > Accounts**. This is the one step that
+   needs Xcode's window: signing certificates are only made for an account added
+   there.
+2. Turn on Developer Mode on the device, under Settings > Privacy & Security.
+3. Pick a signing team for the project, and the device in SweetPad's list.
+   `sweetpad device info` says whether it is ready.
 
-**A project that builds into its own DerivedData has to say so.** With
-`-derivedDataPath` or `sweetpad.build.derivedDataPath` set, the server still
-hands SourceKit-LSP compiler arguments that point at Xcode's default
-DerivedData, where the project's own packages are stale or missing. `bsp
-serve` takes `--derived-data-path`, but `bsp init` does not write it, so add
-it to `argv` afterwards:
+A free Apple ID is enough for your own devices; shipping needs the paid
+membership. With that, an App Store Connect API key
+(`-authenticationKeyPath`) can replace the sign-in. A Watch app installs through
+the iPhone it is paired with.
+
+### A Mac app
+
+Set `platform: macOS` on the target and `macOS:` under `deploymentTarget`, and
+pick "My Mac" as the destination. It needs no simulator. Outside the App Store
+it must be signed with a Developer ID, which needs the paid membership, and
+notarized with `sweetpad notarize`.
+
+### Upgrading Xcode
+
+`brew upgrade` does not touch Xcode, and each version needs its own simulators:
+
+```sh
+xcodes install --latest --select --experimental-unxip
+dot apply                             # fetches the new simulators
+xcodes uninstall <old version>        # once your projects build with the new one
+xcrun simctl runtime list
+xcrun simctl runtime delete <id>      # the old runtimes, several GB each
+```
+
+A simulator you made yourself stays on its old runtime. Recreate it before you
+delete that runtime.
+
+## Files
+
+| File | In `$HOME` | Holds |
+| --- | --- | --- |
+| `home/.swift-format` | `~/.swift-format` | linked: 4 spaces and 100 columns, for projects without their own |
+| `data/vscode-extensions` | not linked | the VS Code extensions, read by all three hooks |
+| `data/claude-plugins` | not linked | the Claude Code plugins, read by all three hooks |
+
+## What doctor checks
+
+- **A working Xcode is selected**, not just the Command Line Tools.
+- **Xcode has installed its own components**, which the simulators need.
+- **An iOS and a watchOS simulator are there.** Without one, SweetPad lists no
+  destination and gives no reason. One of another version than Xcode builds for,
+  or made for a single iPhone model, is a warning.
+- **Both VS Code extensions are installed.**
+- **`swift-lsp` is installed in Claude Code** for your user. With no `claude`
+  command it is not checked, and doctor says so.
+
+What each message means is in
+[troubleshooting](../../docs/troubleshooting.md#ios).
+
+## Removing it
+
+`dot remove ios` takes the link away and deletes nothing else. The rest is large
+or may serve something else, so it is named with the command to remove it:
+
+| Left alone | Yours to run |
+| --- | --- |
+| the two VS Code extensions | `code --uninstall-extension <id>` |
+| the `swift-lsp` plugin | `claude plugin uninstall <id>` |
+| iOS and watchOS simulator runtimes | `xcrun simctl runtime delete <id>` |
+| Xcode | `xcodes uninstall <version>` |
+
+[`uninstall.sh --purge`](../../docs/uninstall.md#what---purge-adds) takes all
+four. The hook is silent unless `~/.swift-format` is still linked here, since
+Xcode is on many Macs that never used this module.
+
+## Details
+
+### Not automatic
+
+- **Xcode** needs an Apple ID with two-factor sign-in, and `sudo` to select it,
+  so it is a [step you say yes to](../../docs/architecture.md#installed-is-not-set-up).
+  `xcodes install --select` also accepts the licence. An Xcode from the App Store
+  does not, so `apply.sh` runs `sudo xcodebuild -runFirstLaunch` for its
+  components.
+- **The simulators** wait until Xcode is selected. `apply.sh` then downloads only
+  the versions that Xcode builds for and that are missing.
+- **The `swiftlint` command** waits for an `/Applications/Xcode*.app`, because
+  Homebrew refuses it without one. In a project, SwiftLint runs as a build plugin
+  and does not need the command.
+- **The Claude Code plugin** waits for `claude`, from the
+  [`claude-code`](../claude-code/README.md) module. One you disabled with
+  `/plugin` stays disabled; one you uninstalled comes back. It is installed with
+  `claude plugin install`, since `enabledPlugins` in the settings only declares it.
+
+The `sweetpad` command comes from a third-party Homebrew tap, which Homebrew
+refuses until it is trusted. `trusted: true` in the Brewfile trusts that one
+formula, not the whole tap.
+
+### `~/.swift-format`
+
+swift-format uses the nearest `.swift-format` in the file's folder or above it,
+so a project's own wins. Without this one, the default of 2 spaces would reformat
+every file Xcode makes on its first save. The file allows no comments, so the
+reason is here.
+
+### Why the editor settings are per project
+
+VS Code's `settings.json` is yours, comments included, and no tool here can add a
+key without rewriting it. In the project, a collaborator gets the settings too.
+
+### A project with its own DerivedData
+
+With `-derivedDataPath` or `sweetpad.build.derivedDataPath`, autocomplete still
+looks in Xcode's default folder, where packages are stale or missing. Add the
+path after `bsp init`:
 
 ```sh
 plutil -insert argv -string --derived-data-path -append buildServer.json
 plutil -insert argv -string "$PWD/build/DerivedData" -append buildServer.json
 ```
 
-`plutil` rewrites the file as compact JSON, which SourceKit-LSP reads fine.
-The `swift-lsp` plugin runs the same SourceKit-LSP, so Claude Code gets go to
-definition in the app's files from the same file.
+### `buildServer.json` in other ways
 
-### A Mac app
+SweetPad can write it on each build
+(`sweetpad.build.autoGenerateBuildServerConfig`) or with "SweetPad: Set up Swift
+code intelligence (BSP)", but leaves another tool's file alone. Without SweetPad,
+build once and run
+`xcode-build-server config -project <name>.xcodeproj -scheme <scheme>`; it reads
+the build log.
 
-The same tools build one: set `platform: macOS` on the target and `macOS:` under
-`deploymentTarget` in `project.yml`, and pick "My Mac" as the destination. It
-needs no simulator. Outside the App Store, a Mac app has to be signed with a
-Developer ID, which needs the paid membership, and notarized; `sweetpad
-notarize` does the second.
+### Doctor reads the disk
 
-### Why the editor settings are per project
-
-Your VS Code `settings.json` is JSONC you write by hand, comments included. No
-tool here can merge a key into that without rewriting the file, and the repo
-does not rewrite a file the user owns. So the module installs the two
-extensions and leaves every setting to the project's `.vscode/settings.json`,
-which is where SweetPad's own documentation puts them, and where a
-collaborator who clones the project gets them too.
-
-### On a real iPhone or Apple Watch
-
-SweetPad lists a connected device next to the simulators. A device needs
-Developer Mode turned on (Settings > Privacy & Security), and the build needs
-a signing team. A free Apple ID works for running on your own devices, and a
-paid membership is only needed to ship. A Watch app installs through the
-iPhone it is paired with.
-
-**Signing is the one step that needs Xcode's window.** `xcodebuild
--allowProvisioningUpdates` creates certificates and profiles only for an
-account added under Xcode > Settings > Accounts, so sign in there once. The
-alternative is an App Store Connect API key (`-authenticationKeyPath`), which
-needs the paid membership. `sweetpad device info` then says whether a device
-is ready to build to.
-
-### Upgrading Xcode
-
-`brew upgrade` does not touch Xcode, and each version builds against its own
-simulators:
-
-```sh
-xcodes install --latest --select --experimental-unxip
-dot apply                             # fetches the simulators the new SDKs need
-xcodes uninstall <old version>        # once your projects build with the new one
-xcrun simctl runtime list
-xcrun simctl runtime delete <id>      # the old runtimes, several GB each
-```
-
-A simulator device stays on the runtime it was created with, so recreate the ones
-you made yourself before deleting that runtime.
-
-## What doctor checks
-
-`doctor.sh` checks what fails without saying so:
-
-- Xcode, not just the Command Line Tools, is the selected developer directory.
-  `xcode-select -p` keeps printing a path after the app is deleted, so it also
-  checks that `xcodebuild` exists there.
-- Xcode has installed its own components, which the simulators need. If not, that
-  is a failure and `dot apply` installs them.
-- An iOS and a watchOS simulator runtime are on disk. Without one, SweetPad
-  simply lists no destination. One in another version than the selected Xcode's
-  SDK is a warning, and so is one made for a single iPhone model. Older Xcodes leave a `.simruntime` under
-  `/Library/Developer/CoreSimulator`. Xcode 27 mounts each runtime as a
-  cryptex under `/var/run`, which is empty until CoreSimulator mounts it, so
-  the check also reads the registry in `CoreSimulator/Images/images.plist`.
-- Both extensions are installed in VS Code.
-- `swift-lsp` is installed in Claude Code at user scope. Without it, Claude
-  edits Swift blind and offers the plugin again. With no `claude` CLI at all it
-  is not checked, and says so.
-
-It reads all of it from disk, never from `code`, `claude`, `xcodebuild` or
-`simctl`: a tool asked a question can create the very state it reports on, and
-a doctor never writes.
-
-## Removing it
-
-`dot remove ios` deletes nothing. Xcode, the runtimes, the extensions and the
-plugin are large or easy to use for something else, and nothing can tell which
-of them this module put there, so it names what is left and the commands that
-remove each:
-
-| Left alone | Yours to run |
-|---|---|
-| the two VS Code extensions | `code --uninstall-extension <id>` |
-| the `swift-lsp` Claude Code plugin | `claude plugin uninstall <id>` |
-| iOS and watchOS simulator runtimes | `xcrun simctl runtime delete <id>` |
-| Xcode | `xcodes uninstall <version>` |
-
-[`uninstall.sh --purge`](../../docs/uninstall.md#what---purge-adds) takes all four.
-
-It stays silent on a machine that never ran the module, even one with Xcode
-and all the rest: `uninstall.sh` calls every `remove.sh`, and Xcode is on many
-Macs for other reasons. The proof that the module ran is `~/.swift-format`
-still linked into it, since `remove` runs the hook before it takes the links.
+It never asks `code`, `claude`, `xcodebuild` or `simctl`, which can create the
+state they report on. `xcode-select -p` still prints a path after Xcode is
+deleted, so doctor also looks for `xcodebuild` there. Xcode 27 mounts simulators
+only when they are used, so it reads `CoreSimulator/Images/images.plist` too.
