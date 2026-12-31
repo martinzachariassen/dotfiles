@@ -7,6 +7,20 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-31
+
+A run that ends by helping you finish, an uninstall that keeps your data unless
+told otherwise, and documentation a newcomer can start from.
+
+### Breaking
+
+- `DOT_UI_HEARTBEAT` is gone, with the `still running` lines it timed. Take it
+  out of your shell; setting it does nothing. `DOT_PROGRESS=0` still turns the
+  progress line off.
+- `uninstall.sh` keeps your apps' settings and data. It used to take them every
+  time. For a full removal, run `uninstall.sh --purge`, which now takes much more
+  than before.
+
 ### Added
 
 - `apps`: `dot apply` offers to set up the Claude app, and `dot doctor` warns
@@ -16,13 +30,18 @@ All notable changes to this repo. The format follows
   `dot apply`, or nothing is written.
 - `claude-code`: Catppuccin Latte and Frappe in the Code tab of the Claude app.
 - `dot apply` ends by offering the steps only you can take, one at a time:
-  1Password, `gh`, Claude's key on GitHub, `claude`, `gcloud`, the firewall,
-  `colima` and Xcode. `dot doctor` lists them as *Left for you*.
+  1Password, `gh`, Claude's key on GitHub, `claude`, `gcloud`, `az`, the
+  firewall, `colima` and Xcode. `dot doctor` lists them as *Left for you*.
 - An Xcode from the App Store works without a command by hand: `dot apply` asks
   about its licence before running brew, and `ios` installs its components
   before the simulators. `dot doctor` names the licence once.
-- `uninstall.sh --purge` takes your apps' data, the colima VM and the `mise`
-  runtimes too, and its dry run lists the apps' files by name.
+- `uninstall.sh --purge` leaves the Mac as it was before `install.sh`, macOS
+  settings aside. It takes your apps' data, the colima VM, the `mise` runtimes,
+  `~/.claude` with its conversations, the GitHub and Google Cloud sign-ins, Xcode
+  and the Command Line Tools, and copies back files an `apply` once moved aside.
+  `--dry-run --purge` lists it all first. Terminal needs Full Disk Access.
+- `uninstall.sh` ends with a verdict: *Done*, or exit status 1 and a list of what
+  stayed.
 
 ### Removed
 
@@ -33,12 +52,17 @@ All notable changes to this repo. The format follows
 
 ### Changed
 
-- `uninstall.sh` keeps your apps' settings and data. It used to take them every
-  time.
+- The documentation is rewritten for newcomers: a shorter README with a safe way
+  to try the repo, module pages that start with what you get, and a *First run*
+  table in `docs/troubleshooting.md`.
+- `macos-defaults`: `dot doctor` also checks the Dock size and the screenshot
+  folder. Drag the Dock to another size, and it says so until you change
+  `dock_tilesize` or run `dot apply`.
+- `zsh`: Up and Down search history for everything typed so far, not only the
+  first word.
 - Every slow step shows the same progress line: what is being done, to what, a
   bar, and how far it is. That covers packages, simulators, `mise` runtimes,
-  extensions, plugins, `git`, the checks and `install.sh`. The `still running`
-  lines and `DOT_UI_HEARTBEAT` are gone.
+  extensions, plugins, `git`, the checks and `install.sh`.
 - No GitHub workflow runs on a pull request or a merge. `make check-pr` on the
   Mac is the only gate, and the `ci` workflow is gone. `brew-audit` and
   `install-smoke` run weekly, early on Sunday UTC, or when started by hand.
@@ -47,9 +71,22 @@ All notable changes to this repo. The format follows
 
 - A daemon that a package starts during `dot apply`, such as `op daemon`, no
   longer keeps every later run out with `Another dot run is still working`.
-- `uninstall.sh --purge` no longer looks stuck at the end. It says why it asks for
-  the password again and what is left, goes on without it, and ends with a
-  verdict: *Done*, or exit status 1 and a list of what stayed.
+- `git-guard` refuses `core.hooksPath` set through `git --config-env` too, and
+  without `jq` it refuses every push, commit, reset and clean. It used to let
+  them all through.
+- An app that `dot apply` opened no longer passes the run's own variables on to
+  terminals started from it, where `dot` printed raw data and could write over an
+  old log.
+- An app that is gone while Homebrew still lists it is a failure in `dot doctor`,
+  and `dot apply` installs it again.
+- `dot add <module> --dry-run` and `dot remove <module> --dry-run` end by naming
+  the command that makes the change, not `dot apply`.
+- `claude-code`: with `git_key = true` and a `config.claude` of your own,
+  `dot doctor` no longer sends you to `dot apply`, which keeps that file.
+- `dev-cli`: `dot remove` and `uninstall.sh` mention the `mise` runtimes only
+  where the module was in use.
+- `macos-defaults`: without `duti`, `dot doctor` warns once, not once per file
+  type.
 - `zsh`: a window open during an uninstall turns into a plain `zsh` at its next
   prompt, instead of printing `mise` and `starship` errors.
 - `uninstall.sh` refuses to run in a terminal app it would remove, from the
@@ -485,6 +522,7 @@ changelog points.
 - The first tagged release of the Mac setup: the `install.sh` bootstrap, the
   `dot` verbs, eleven modules and the test suite that holds their contract.
 
+[2.0.0]: https://github.com/martinzachariassen/dotfiles/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/martinzachariassen/dotfiles/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/martinzachariassen/dotfiles/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/martinzachariassen/dotfiles/compare/v1.0.0...v1.1.0
