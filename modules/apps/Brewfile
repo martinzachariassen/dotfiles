@@ -1,3 +1,5 @@
+brew "jq"
+
 cask "raycast"
 cask "claude"
 cask "bruno"

@@ -7,6 +7,19 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `apps`: the Claude app keeps the Mac awake while it runs, stays in the menu
+  bar, archives idle sessions after a week and shows banners. Quit Claude before
+  `dot apply`, or nothing is written.
+
+### Removed
+
+- `claude-code`: the `keep-awake` hook. `dot apply` takes it out of
+  `~/.claude/settings.json`. The display now sleeps and locks as usual, and the
+  Mac stays awake only while the Claude app runs. A session already open keeps
+  its old watcher until it ends; `pkill -f 'keep-awake\.sh --watch'` ends it now.
+
 ### Changed
 
 - No GitHub workflow runs on a pull request or a merge. `make check-pr` on the

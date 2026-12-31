@@ -11,6 +11,8 @@ setup() {
   TSV="$DOT_ROOT/modules/apps/data/launch.tsv"
   APPS="$DOT_TMP/Applications"
   mkdir -p "$APPS" "$HOME/Library/Preferences"
+  DESKTOP="$HOME/Library/Application Support/Claude/claude_desktop_config.json"
+  WANT="$DOT_ROOT/modules/apps/data/claude-desktop.json"
 }
 
 doctor() {
@@ -187,4 +189,150 @@ first_row() { rows | head -1; }
   apply
   after=$(home_snapshot)
   [ "$before" = "$after" ]
+}
+
+remove() {
+  run env DOT_MODULE_DIR="$DOT_ROOT/modules/apps" DOT_APPS_DIR="$APPS" "$BASH" "$DOT_ROOT/modules/apps/remove.sh"
+}
+
+with_claude() {
+  installed Claude
+  mkdir -p "${DESKTOP%/*}"
+  printf '%s\n' "$1" >"$DESKTOP"
+}
+
+pgrep_exits() {
+  printf '#!/bin/sh\nprintf "%%s\\n" "$*" >"%s"\nexit %s\n' "$DOT_TMP/pgrep-args" "$1" >"$DOT_TMP/pgrep"
+  chmod +x "$DOT_TMP/pgrep"
+  export DOT_PGREP_BIN="$DOT_TMP/pgrep"
+}
+
+enable_apps() { config_generate A a@b.c apps; }
+
+THEIRS='{"mcpServers":{"x":{"env":{"TOKEN":"s3cret"}}},"preferences":{"mine":false}}'
+
+@test "Claude settings: apply joins the file, keeps what is there and prints no value" {
+  with_claude "$THEIRS"
+  chmod 600 "$DESKTOP"
+
+  apply
+  [ "$status" -eq 0 ]
+  says write '~/Library/Application Support/Claude/claude_desktop_config.json (keepAwakeEnabled'
+  [[ $output != *s3cret* ]]
+  [ "$(jq -S . "$DESKTOP")" = "$(jq -S --argjson t "$THEIRS" '$t * .' "$WANT")" ]
+  [ "$(stat -f '%Lp' "$DESKTOP")" = 600 ]
+
+  local before
+  before=$(stat -f '%m %i' "$DESKTOP")
+  apply
+  says Claude 'app settings in place'
+  [ "$(stat -f '%m %i' "$DESKTOP")" = "$before" ]
+  doctor
+  [ "$status" -eq 0 ]
+}
+
+@test "Claude settings: a missing file is created private" {
+  installed Claude
+  doctor
+  [ "$status" -eq 1 ]
+  apply
+  [ "$status" -eq 0 ]
+  [ "$(jq -S . "$DESKTOP")" = "$(jq -S . "$WANT")" ]
+  [ "$(stat -f '%Lp' "$DESKTOP")" = 600 ]
+}
+
+@test "Claude settings: nothing is written while the app runs, or when nobody can tell" {
+  local code
+  with_claude "$THEIRS"
+  for code in 0 3; do
+    pgrep_exits "$code"
+    apply
+    [ "$status" -eq "$DOT_STATUS_WARN" ]
+    [[ $output == *"settings were not written"* ]]
+    [ "$(cat "$DESKTOP")" = "$THEIRS" ]
+  done
+  # Without -a, pgrep hides the caller's own ancestors, and Claude may be one.
+  grep -qx -- '-a -x Claude' "$DOT_TMP/pgrep-args"
+}
+
+@test "Claude settings: a running app is not a warning once they are in place" {
+  with_claude "$THEIRS"
+  apply
+  pgrep_exits 0
+  apply
+  [ "$status" -eq 0 ]
+}
+
+@test "Claude settings: a dry run says the same words and writes nothing" {
+  local dry
+  with_claude "$THEIRS"
+  DOT_DRY_RUN=1 apply
+  dry=$output
+  [ "$(cat "$DESKTOP")" = "$THEIRS" ]
+  apply
+  [ "$output" = "$dry" ]
+}
+
+@test "Claude settings: a file that is no object is refused, and the apps still open" {
+  local bad app
+  IFS=$'\t' read -r app _ < <(first_row)
+  installed "$app"
+  for bad in '[]' '{"preferences":[]}' '{"s3cret"' ''; do
+    with_claude "$bad"
+    apply
+    [ "$status" -eq 1 ]
+    [[ $output != *s3cret* ]]
+    [ "$(cat "$DESKTOP")" = "$bad" ]
+    doctor
+    [ "$status" -eq 1 ]
+  done
+  [ -s "$DOT_TMP/open-calls" ]
+}
+
+@test "Claude settings: a symlinked file stays a link" {
+  with_claude "$THEIRS"
+  mv "$DESKTOP" "$DOT_TMP/real.json"
+  ln -s "$DOT_TMP/real.json" "$DESKTOP"
+  apply
+  [ -L "$DESKTOP" ]
+  [ "$(jq .preferences.keepAwakeEnabled "$DOT_TMP/real.json")" = true ]
+}
+
+@test "Claude settings: remove takes back only what is still ours" {
+  enable_apps
+  with_claude "$THEIRS"
+  apply
+  remove
+  [ "$status" -eq 0 ]
+  [ "$(jq -cS . "$DESKTOP")" = "$(jq -cS . <<<"$THEIRS")" ]
+
+  apply
+  jq '.preferences.notificationLevels.idle = "off"' "$DESKTOP" >"$DOT_TMP/x"
+  mv "$DOT_TMP/x" "$DESKTOP"
+  doctor
+  [ "$status" -eq 1 ]
+  [[ $output == *"(notificationLevels.idle)"* ]]
+  remove
+  [ "$(jq -cS .preferences "$DESKTOP")" = '{"mine":false,"notificationLevels":{"idle":"off"}}' ]
+}
+
+@test "Claude settings: remove fails while the app runs, so apps stays listed" {
+  enable_apps
+  with_claude "$THEIRS"
+  apply
+  local before
+  before=$(cat "$DESKTOP")
+  pgrep_exits 0
+  remove
+  [ "$status" -eq 1 ]
+  [ "$(cat "$DESKTOP")" = "$before" ]
+}
+
+@test "Claude settings: remove is silent where apps was never enabled" {
+  with_claude "$(cat "$WANT")"
+  config_generate A a@b.c git
+  remove
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  [ "$(cat "$DESKTOP")" = "$(cat "$WANT")" ]
 }

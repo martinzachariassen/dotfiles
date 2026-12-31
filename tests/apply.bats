@@ -486,3 +486,48 @@ null" ]
   [ "$(jq '.hooks.PreToolUse | length' "$HOME/.claude/settings.json")" = 1 ]
   [[ $(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$HOME/.claude/settings.json") == *git-guard.sh ]]
 }
+
+retired_group() { jq -c '.[0]' "$DOT_ROOT/modules/claude-code/data/retired.json"; }
+MINE='{"hooks":[{"type":"command","command":"mine"}]}'
+
+@test "claude-code: apply takes out the retired hook and its link, and keeps yours beside it" {
+  with_signed_in
+  mkdir -p "$HOME/.claude/hooks"
+  ln -s "$DOT_ROOT/modules/claude-code/home/.claude/hooks/keep-awake.sh" "$HOME/.claude/hooks/keep-awake.sh"
+  printf '{"hooks":{"SessionStart":[%s,%s]}}\n' "$(retired_group)" "$MINE" >"$HOME/.claude/settings.json"
+
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  says write '~/.claude/settings.json ('
+  [ "$(jq -c .hooks.SessionStart "$HOME/.claude/settings.json")" = "[$MINE]" ]
+  [ ! -L "$HOME/.claude/hooks/keep-awake.sh" ]
+
+  printf '{"hooks":{"SessionStart":[%s]}}\n' "$(retired_group)" >"$HOME/.claude/settings.json"
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  [ "$(jq '.hooks | has("SessionStart")' "$HOME/.claude/settings.json")" = false ]
+}
+
+@test "claude-code: an edited copy of the retired hook is left, and doctor names it" {
+  with_signed_in
+  mkdir -p "$HOME/.claude"
+  printf '{"hooks":{"SessionStart":[%s]}}\n' "$(retired_group | jq -c '.hooks[0].timeout = 99')" >"$HOME/.claude/settings.json"
+
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  [ "$(jq '.hooks.SessionStart[0].hooks[0].timeout' "$HOME/.claude/settings.json")" = 99 ]
+  run_hook "$DOT_ROOT/modules/claude-code" doctor.sh
+  [ "$status" -eq 1 ]
+  [[ $output == *"no longer ships"* ]]
+}
+
+@test "claude-code: remove takes out the retired hook on a Mac that never applied since" {
+  linked_statusline
+  printf '{"theirs":1,"hooks":{"SessionStart":[%s]}}\n' "$(retired_group)" >"$HOME/.claude/settings.json"
+  run_hook "$DOT_ROOT/modules/claude-code" remove.sh
+  [ "$(jq -c . "$HOME/.claude/settings.json")" = '{"theirs":1}' ]
+}
+
+@test "claude-code: a keep-awake.sh link of your own is left alone" {
+  mkdir -p "$HOME/.claude/hooks"
+  ln -s /elsewhere "$HOME/.claude/hooks/keep-awake.sh"
+  run_hook "$DOT_ROOT/modules/claude-code" apply.sh
+  [ -L "$HOME/.claude/hooks/keep-awake.sh" ]
+}

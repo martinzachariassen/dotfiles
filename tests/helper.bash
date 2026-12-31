@@ -18,7 +18,8 @@ esac
 exit 0
 STUB
   printf '#!/bin/sh\nexit 7\n' >"$tmp/curl"
-  chmod +x "$tmp/CommandLineTools/usr/bin/git" "$tmp/xcode-select" "$tmp/brew/brew" "$tmp/curl"
+  printf '#!/bin/sh\nexit 1\n' >"$tmp/pgrep"
+  chmod +x "$tmp/CommandLineTools/usr/bin/git" "$tmp/xcode-select" "$tmp/brew/brew" "$tmp/curl" "$tmp/pgrep"
   mv "$tmp" "$dir" 2>/dev/null || rm -rf "$tmp"
 }
 
@@ -43,6 +44,7 @@ setup_sandbox() {
   export DOT_CLAUDE_BIN="$DOT_TMP/no-claude"
   export DOT_BREW_BIN="$stubs/brew/brew"
   export DOT_CURL_BIN="$stubs/curl"
+  export DOT_PGREP_BIN="$stubs/pgrep"
 
   local kept=("$stubs/brew") dir dirs
   IFS=: read -ra dirs <<<"$PATH"

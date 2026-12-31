@@ -79,7 +79,7 @@ script can take for you, which the first run lists as warnings. After them,
 | --- | --- |
 | **Installs packages** | Homebrew, with one `Brewfile` per module plus a small core every machine gets. |
 | **Links config files** | Symlinks into `$HOME`, so editing `~/.config/git/config` edits the file in this repo. |
-| **Runs module hooks** | For what a symlink cannot do: macOS `defaults`, a generated git include, a `jq` merge into `~/.claude/settings.json`. |
+| **Runs module hooks** | For what a symlink cannot do: macOS `defaults`, a generated git include, a `jq` merge into `~/.claude/settings.json` and the Claude app's settings. |
 | **Reports drift** | `dot doctor` is read-only. A healthy module is one line; a broken one expands to say what. It also names packages installed by hand that no `Brewfile` would put on your next machine. |
 | **Takes it back** | `dot remove` undoes one module. [`uninstall.sh`](docs/uninstall.md) is the full reset: it never deletes a config file of yours, but it does remove all of Homebrew. |
 
@@ -242,7 +242,7 @@ is never half-enabled.
 | `dev-cli` | [CLI tools and mise-managed language runtimes](modules/dev-cli/README.md) |
 | `ios` | [iPhone and Apple Watch apps from VS Code](modules/ios/README.md): Xcode toolchain, simulators, SweetPad, SwiftLint, Swift in Claude Code |
 | `macos-defaults` | [Dock, Finder, keyboard, screenshots, locale units, file handlers](modules/macos-defaults/README.md), set imperatively with no files at all |
-| `apps` | [GUI casks and fonts](modules/apps/README.md): Raycast, Chrome, VS Code and more; opens the menu bar ones once |
+| `apps` | [GUI casks and fonts](modules/apps/README.md): Raycast, Chrome, VS Code and more; opens the menu bar ones once, and sets up the Claude app |
 
 ### Package sets
 

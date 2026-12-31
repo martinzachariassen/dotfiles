@@ -9,6 +9,7 @@ command -v jq >/dev/null 2>&1 || {
 
 dest="$HOME/.claude/settings.json"
 data="${DOT_MODULE_DIR:-$(dirname "$0")}/data/settings.json"
+retired="${DOT_MODULE_DIR:-$(dirname "$0")}/data/retired.json"
 plugins="${DOT_MODULE_DIR:-$(dirname "$0")}/data/claude-plugins"
 installed_plugins() { jq -r '.plugins // {} | to_entries[] | select(any(.value[]?; .scope == "user")) | .key' "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; }
 want=$(jq --arg home "$HOME" '.statusLine.command = $home + "/.claude/statusline.sh"' "$data")
@@ -31,6 +32,13 @@ else
       fail settings ".$key differs from data/settings.json -- run: dot apply"
     done <<<"$drift"
   fi
+
+  while IFS= read -r command; do
+    fail settings "a SessionStart hook runs $command, which this repo no longer ships"
+    dim "dot apply takes out the entry it wrote; one you edited is yours to delete from ${dest/#$HOME/\~}"
+  done < <(jq -r --slurpfile retired "$retired" '
+    ($retired[0] | map(.hooks[].command)) as $old
+    | try .hooks.SessionStart[].hooks[].command catch empty | select(IN($old[]))' "$dest" 2>/dev/null)
 fi
 
 gitconfig="${DOT_MODULE_DIR:-$(dirname "$0")}/data/gitconfig"

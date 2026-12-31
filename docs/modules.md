@@ -55,8 +55,8 @@ relabel it.
 `apps` is the narrowest crossing there is: it still links nothing and installs
 nothing but casks. It grew a read-only hook because a menu bar app that was
 never opened is invisible to every other check in the repo, then an `apply.sh`
-that opens such an app once. It is a tool module because it runs hooks, not
-because it manages a config file.
+that opens such an app once, and last a merge of a few keys into the Claude
+app's own settings file.
 
 `dotfiles-dev` is the odd package set: `work-apps` is software you use, and it
 is software the repo's own tests need. It sits here rather than in
@@ -71,7 +71,8 @@ only way to say "I need this too".
 
 For what a module's **own hooks** read and the user never edits in place:
 `claude-code/data/settings.json`, merged into `~/.claude/settings.json` with
-`jq`, and `macos-defaults/data/defaults.tsv` and `locale.tsv`, the tables apply
+`jq`, `apps/data/claude-desktop.json`, merged into the Claude app's settings the
+same way, and `macos-defaults/data/defaults.tsv` and `locale.tsv`, the tables apply
 writes, doctor compares and remove cuts its domain list from. Nothing links them, and
 `contract.bats` proves so.
 
@@ -90,7 +91,7 @@ the one to be careful with:
 2. **Real files this repo generated**, proven by a header it greps for
    (`git`).
 3. **A real file the user owns that a module merged into** (`claude-code`, into
-   `~/.claude/settings.json`). Take back only the leaves still holding exactly
+   `~/.claude/settings.json`; `apps`, into the Claude app's file). Take back only the leaves still holding exactly
    what apply wrote, deepest first, and prune only the objects this module
    itself emptied. Anything changed since stands. Never rewrite the file
    wholesale, and never delete it.
