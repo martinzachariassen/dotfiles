@@ -409,6 +409,17 @@ TOML
   [ "$(<"$HOME/.config/git/config.claude")" = mine ]
 }
 
+@test "git key: doctor does not send a config of your own to an apply that keeps it" {
+  with_keychain 0
+  claude_key
+  mkdir -p "$HOME/.config/git"
+  echo mine >"$HOME/.config/git/config.claude"
+
+  doctor
+  says git "~/.config/git/config.claude is not this repo's, so git_key does nothing"
+  [[ $output != *'differs from data/gitconfig'* ]]
+}
+
 @test "remove: the real run announces the settings edit in the words its dry run uses" {
   linked_statusline
   hook remove 1

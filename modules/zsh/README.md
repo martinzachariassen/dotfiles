@@ -32,7 +32,7 @@ If `eza` or `bat` is missing, `ls` and `cat` stay the normal commands.
 
 | Key or behaviour | What it does |
 | --- | --- |
-| Up and Down | search history for lines that start with the same first word |
+| Up and Down | search history for lines that start with what you have typed |
 | Tab | complete in a menu; lower case also matches upper case |
 | Tab after `dot` | complete its commands, options and module names |
 | A folder name alone | goes there, no `cd` needed |

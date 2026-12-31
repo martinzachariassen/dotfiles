@@ -346,6 +346,16 @@ complete_dot() {
   done
 }
 
+@test "zshrc: the arrow keys search history by everything typed so far" {
+  local widget key
+  for key in 'A up' 'B down'; do
+    widget=$(grep -F "bindkey '^[[${key% *}'" "$DOT_ROOT/modules/zsh/home/.config/zsh/.zshrc")
+    [ "${widget##* }" = "${key#* }-line-or-beginning-search" ]
+    run zsh -fc "autoload -Uz ${widget##* } && autoload +X ${widget##* }"
+    [ "$status" -eq 0 ]
+  done
+}
+
 @test "zshrc: the completions directory is on fpath before compinit runs" {
   local zshrc="$DOT_ROOT/modules/zsh/home/.config/zsh/.zshrc" fp ci
   fp=$(grep -n 'fpath=.*ZDOTDIR/completions' "$zshrc" | cut -d: -f1)

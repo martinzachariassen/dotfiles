@@ -133,7 +133,18 @@ check_git() {
         fi
         shift 2 || return 0
         ;;
-      --git-dir | --work-tree | --namespace | --super-prefix | --config-env | --exec-path)
+      --config-env | --config-env=*)
+        a=${1#--config-env=}
+        if [[ $1 == --config-env ]]; then
+          a=${2:-}
+          shift
+        fi
+        if [[ $a =~ ^[Cc][Oo][Rr][Ee]\.[Hh][Oo][Oo][Kk][Ss][Pp][Aa][Tt][Hh]= ]]; then
+          deny 'pointing core.hooksPath elsewhere skips the hooks the repo relies on'
+        fi
+        shift || return 0
+        ;;
+      --git-dir | --work-tree | --namespace | --super-prefix | --exec-path)
         shift 2 || return 0
         ;;
       *) shift ;;
