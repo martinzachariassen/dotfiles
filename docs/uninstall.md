@@ -35,7 +35,12 @@ what is still on the Mac.
 - **Push what you want to keep.** The preview names uncommitted and ignored files, commits
   on no remote on any branch, stashes, and worktrees that share the checkout's
   git history.
-- **Save your work.** Homebrew asks open apps to quit.
+- **Save your work and quit your open apps,** the Claude app included. Homebrew
+  asks most apps to quit and waits ten seconds, but some casks, such as Bruno
+  and ZenNotes, do not name an app to ask. Either way the app is removed, open or
+  not.
+- **Fix what the preview marks with `✗`.** It still lists everything, but the real
+  run does not start until the preview is clean.
 - **Have your 1Password Secret Key elsewhere,** or you cannot sign in again.
 
 ## What --purge adds

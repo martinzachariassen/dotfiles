@@ -1794,11 +1794,13 @@ Delete them, or the other files in the state folder, once you have looked.
 ▲ left alone   ~/.colima -- colima is not installed to delete it with
 ✗ colima       could not delete the VM, with every image and volume -- try: colima delete --data --force
 ✗ <n> problems above -- stopping before the links, so the next run can finish
+✗ <n> problems above -- the real run will not start until that is fixed
 ```
 
 The first two are from `--purge`, and `mise` gives the same two. Without the
-tool, delete the folder yourself. The last line follows any failure up to that
-point, a module's included. Fix what it names and run the same command again.
+tool, delete the folder yourself. The third follows any failure up to that
+point, a module's included. The last is the dry run's: it lists everything all
+the same. Fix what the lines above name and run the same command again.
 
 ```
 ▲ data         brew could not list it -- expect settings, sign-ins and documents the apps keep to go

@@ -137,7 +137,8 @@ if [[ $DOT_DRY_RUN != 1 ]]; then
 
   heading 'Confirm' 'there is no undo'
   say 'Everything listed above will be removed.'
-  say 'Apps that are open will be closed: save your work first.'
+  say 'Save your work and quit your open apps first. Homebrew asks most of them'
+  say 'to quit, and removes them even if they stay open.'
   if [[ -n $caskroom && -d $caskroom/1password ]]; then
     say 'Have your 1Password Secret Key somewhere other than this Mac.'
   fi
@@ -214,8 +215,9 @@ if ((DOT_PURGE)); then
 fi
 
 # The hooks take the links as proof they ran, so a failed one needs them there
-# on the next try.
-if ((DOT_FAILURES > 0)); then
+# on the next try. A dry run goes on: its reader needs the whole list.
+hook_failures=$DOT_FAILURES
+if ((hook_failures > 0)) && [[ $DOT_DRY_RUN != 1 ]]; then
   die "$(ui_count "$DOT_FAILURES" problem) above -- stopping before the links, so the next run can finish" \
     next "$again"
 fi
@@ -437,7 +439,7 @@ fi
 
 heading 'Homebrew and the repo'
 
-if ((DOT_FAILURES > 0)); then
+if ((DOT_FAILURES > hook_failures)); then
   die "$(ui_count "$DOT_FAILURES" problem) above -- stopping before Homebrew and the repo"
 fi
 
@@ -519,6 +521,10 @@ info 'remove' "$DOT_ROOT"
 if [[ $DOT_DRY_RUN == 1 ]]; then
   heading 'Dry run'
   dim 'Nothing was changed.'
+  if ((DOT_FAILURES > 0)); then
+    die "$(ui_count "$DOT_FAILURES" problem) above -- the real run will not start until that is fixed" \
+      next "$again --dry-run"
+  fi
   exit 0
 fi
 

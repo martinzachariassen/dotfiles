@@ -466,17 +466,42 @@ fake_terminal() {
   [ -d "$CHECKOUT" ]
 }
 
-@test "uninstall: a failed hook stops before the links, and the next run finishes" {
+failing_hook() {
   throwaway_checkout
-  mkdir -p "$CHECKOUT/modules/demo"
+  CHECKOUT=$(cd "$CHECKOUT" && pwd -P)
+  mkdir -p "$CHECKOUT/modules/demo/home"
+  : >"$CHECKOUT/modules/demo/home/.declared"
   printf 'description = "demo"\n' >"$CHECKOUT/modules/demo/module.toml"
-  printf '#!/usr/bin/env bash\ncat >/dev/null\nif [ ! -e "$HOME/ok" ]; then exit 1; fi\n' >"$CHECKOUT/modules/demo/remove.sh"
+  printf '#!/usr/bin/env bash\ncat >/dev/null\nif %s[ ! -e "$HOME/ok" ]; then exit 1; fi\n' "${1:-}" >"$CHECKOUT/modules/demo/remove.sh"
   ln -s "$CHECKOUT/lib" "$HOME/.marker"
+}
+
+@test "uninstall: a hook that fails in the preview hides nothing, and the real run does not start" {
+  failing_hook
 
   preview_uninstall --dry-run
   [ "$status" -eq 1 ]
+  says unlink '~/.marker'
+  says remove "$CHECKOUT"
+  [[ $output == *"the real run will not start"* ]]
+
+  # real_uninstall wants proof that curl is stubbed; this run ends before it.
+  printf 'curl not reached\n' >"$CALLS"
+  real_uninstall
+  [ "$status" -ne 0 ]
+  [[ $output == *"The preview failed; nothing was changed."* ]]
+  [ -L "$HOME/.marker" ]
+  [ -d "$CHECKOUT" ]
+}
+
+@test "uninstall: a hook that fails in the real run stops before the links, and the next run finishes" {
+  failing_hook '[ "$DOT_DRY_RUN" != 1 ] && '
+
+  real_uninstall
+  [ "$status" -ne 0 ]
   [[ $output == *"stopping before the links"* ]]
-  [[ $output != *"-- Links"* ]]
+  [ -L "$HOME/.marker" ]
+  [ -d "$CHECKOUT" ]
 
   : >"$HOME/ok"
   real_uninstall

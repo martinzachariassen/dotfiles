@@ -85,7 +85,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   counts, not categories.
 - **`uninstall.sh` keeps the user's data unless told `--purge`.** It refuses to
   start in an app it would remove or from a checkout this Mac was not set up
-  from, and a failed hook stops it before the links.
+  from, and a failed hook stops it before the links. A dry run lists the rest,
+  then fails, so the real run never starts.
 
 ## Rules by area
 
