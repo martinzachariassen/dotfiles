@@ -1,13 +1,14 @@
 # Configuration
 
-`~/.config/dotfiles/config.toml` is the only source of truth for what a machine
-gets. It is generated **once**, by `dot config --init`, and belongs to you from
-that moment on.
+`~/.config/dotfiles/config.toml` decides what a machine gets. The wizard writes
+it **once**, on the first run or with `dot config --init`. After that it is
+yours: `dot add` and `dot remove` change one line in it, and nothing else in this
+repo writes to it.
 
 [The file](#the-file) · [When it does not parse](#when-it-does-not-parse) ·
 [Enabling and disabling](#enabling-and-disabling) · [Profiles](#profiles) ·
-[Identity](#identity) ·
-[Per-module settings](#per-module-settings)
+[Identity](#identity) · [Per-module settings](#per-module-settings) ·
+[Output](#output)
 
 ## The file
 
@@ -28,148 +29,119 @@ enabled = [
 signingkey = "ssh-ed25519 AAAA..."
 ```
 
-Then `dot apply`. The generated file carries comments explaining each table and
-listing the available module names; nothing in the tool rewrites it, so those
-comments survive.
+| Table | Holds |
+|---|---|
+| `[user]` | your name and email, which the `git` module gives to git |
+| `[modules]` | the modules this machine has |
+| `[settings.<module>]` | [settings for one module](#per-module-settings) |
 
-`[user]` is shared rather than per-module: `modules/git/apply.sh` reads it to
-generate `~/.config/git/config.local`. Everything else a module needs lives
-under `[settings.<module>]`.
+`dot config` opens it in `$EDITOR`, which may carry arguments, as in
+`code --wait`, and checks it when the editor closes. Then run `dot apply`.
 
 ## When it does not parse
 
-Editing the file by hand is supported, so a mistake has to be an error rather
-than a run reporting success having installed three modules of four:
+`dot apply` stops before it changes anything, and `dot doctor` reports the same
+fault, when:
 
-- **A name with no matching module** stops the run and prints the real ones.
-- **A file that does not parse whole** stops it too. `taplo` is asked first.
-  Without it, dasel 3.12 refuses a malformed file and names the line, and
-  that error is reported. An older `dasel` does not validate: on a malformed
-  line it stops, keeps what it read and exits `0`, silently dropping the rest
-  of the file. Two heuristics catch that on a machine where `dot apply` has
-  never upgraded it; they run only when taplo could not vouch for the file,
-  because a line inside a multi-line string can look like a table header.
-- **`schema` must be one this checkout speaks.** Checked, not merely written: a
-  version marker that guarantees nothing is worse than none, because it looks
-  like a check.
+- **a module name does not exist.** The message lists the real ones;
+- **the file is not valid TOML**, with the line where it breaks;
+- **`schema` is not one this checkout knows.**
 
-`dot apply` refuses on any of these; `dot doctor` reports them instead.
+Each message is in
+[troubleshooting](troubleshooting.md#the-config-does-not-parse).
 
 ## Enabling and disabling
 
 ```sh
 dot add containers --dry-run    # the whole plan, nothing changed
 dot add containers              # into the list, then packages, links, apply.sh
-dot remove containers           # remove.sh, then unlink, then out of the list
+dot remove containers           # remove.sh, then the links, then out of the list
 ```
 
-`remove` runs in the order `uninstall.sh` uses, and the config write comes last
-on purpose — it is the commit point, so anything that failed above it leaves
-the module still listed and re-running is the fix.
+If `dot remove` fails on the way, the module is still in the list: fix what it
+names and run it again.
 
-**Packages stay.** `remove` says so on every run, because "removed" reads as if
-they went too. Uninstalling them is `brew uninstall`, and it stays yours —
-nothing here can tell which of them you also wanted for something else.
+**Packages stay** after `dot remove`, since nothing here can tell which of them
+you also want for something else. Take one away with `brew uninstall`.
 
-Editing `enabled` by hand instead is still supported, and still leaves things
-behind, because nothing then runs the module's `remove.sh`. That is what `dot
-doctor`'s orphan report is for; it names the command that finishes the job, which
-works on a module that is already off:
+You can also edit `enabled` by hand. A module you delete from the list leaves its
+links behind; `dot doctor` finds them, and `dot remove <module>` cleans up, also
+for a module that is already off.
 
-```sh
-dot remove containers --dry-run   # preview
-dot remove containers             # unlink its files and run its remove.sh
-```
-
-One thing no route can undo:
+One thing no command can undo:
 **[`macos-defaults`](../modules/macos-defaults/README.md) cannot be put back.**
 
 ## Profiles
 
-`dot config --init` offers the profiles in [`profiles.toml`](../profiles.toml)
-as starting points for the checklist, plus **`pick my own`**, which opens the
-checklist with nothing marked, and **`none`**, which skips it and writes an
-empty list. Profiles are a first-run convenience only; `dot apply` never reads
-`profiles.toml`, and the list is yours to change afterwards with `dot add`,
-`dot remove` or an edit.
+A profile is a starting list of modules for the wizard's checklist, from
+[`profiles.toml`](../profiles.toml). Two more rows are always there: **`pick my
+own`** opens the checklist with nothing marked, and **`none`** skips it and writes
+an empty list. The picker shows what each row leads to.
 
-The picker previews the highlighted row: a profile's modules, each with its
-description, or what `pick my own` and `none` lead to.
+Profiles matter on the first run only: `dot apply` never reads them. Change the
+list afterwards with `dot add` and `dot remove`.
 
-`minimal` leaves out [`ssh`](../modules/ssh/README.md), which points every host
-at 1Password's agent and does nothing useful without it. Tick it in the picker,
-or run `dot add ssh` later.
+`minimal` leaves out [`ssh`](../modules/ssh/README.md), which is no use without
+1Password.
 
 ## Identity
 
-The repo holds no identity. The wizard asks for a **GitHub username** and reads
-the rest from GitHub's public API, without signing in:
+The repo holds no identity. The wizard asks for a **GitHub username** and reads the
+rest from GitHub's public API, without signing in:
 
 | `config.toml` | From |
 |---|---|
-| `[user] name` | the profile's name, or the username when the profile has none |
+| `[user] name` | the profile's name, or the username when it has none |
 | `[user] email` | `<id>+<username>@users.noreply.github.com` |
-| `[settings.git] signingkey` | the account's SSH *signing* keys; with several, you pick one, and you confirm that it is in 1Password |
+| `[settings.git] signingkey` | the account's SSH *signing* keys |
 
-The wizard shows the name and email it found and asks whether it is you; no, an
-unknown username or an organisation asks for the username again. A blank answer
-writes no identity. When GitHub gives no usable answer, the wizard offers to
-take the name and email typed by hand instead; those are written with no
-signing key.
+- **It shows what it found and asks if it is you.** No, an unknown username or an
+  organisation asks for the username again. A blank answer writes no identity.
+- **Without an answer from GitHub**, you can type the name and email instead.
+  There is no signing key then.
+- **It asks whether the signing key is in 1Password**, since
+  [`git` signs through it](../modules/git/README.md#commit-signing-all-three-keys-or-none)
+  and every commit would fail with a key kept elsewhere. No leaves signing off.
+- **Only `ssh-ed25519` and `ssh-rsa` signing keys are offered.** With several, you
+  pick one, or `none`. A key that GitHub has only as an *authentication* key is
+  not found: add it there as a signing key too.
+- **With `claude-code`, it offers Claude Code
+  [a git key of its own](../modules/claude-code/README.md#a-git-key-of-its-own).**
+  Enter means no. Yes writes `git_key = true`, makes `~/.ssh/claude_github` unless
+  it is there, and prints the public half for GitHub.
 
-When it found a signing key, it then asks whether that key is in 1Password.
-GitHub cannot say where the private half lives, and
-[`git` signs through 1Password](../modules/git/README.md#commit-signing-all-three-keys-or-none),
-so with the key anywhere else every commit would fail. No leaves signing off
-and keeps the name and email.
-
-Only `ssh-ed25519` and `ssh-rsa` keys are offered: git takes the other types
-for the path of a key file. With several, the picker shows each key's title and
-last characters, and a `none` row. The review says `signing none` when there is
-no key. When only the key list cannot be read, the name and email are kept and
-the wizard warns that commits will not be signed. A key registered on GitHub only as
-an *authentication* key is not found: add it as a signing key there too, or
-leave signing off. Control characters in a name become spaces.
-
-With `claude-code` among the modules, the wizard also asks whether Claude Code
-should have
-[a git key of its own](../modules/claude-code/README.md#a-git-key-of-its-own).
-Enter means no. On a yes it writes `git_key = true` and, once the config is
-saved, makes `~/.ssh/claude_github` and prints the public half for GitHub. A key
-already there is kept.
-
-The wizard runs only while there is no `config.toml`, so an existing machine
-keeps the identity it has.
+The wizard runs only while there is no `config.toml`. To change the identity later,
+see [the how-to](how-to.md#change-the-git-identity-on-one-machine).
 
 ## Per-module settings
 
-A module reads its own settings with `module_setting` and ignores anything it
-does not recognise, so an unknown key is never an error:
+The table is named after the module, as in `[settings.git]`. Each module's README
+has the defaults and what a bad value does. An unknown key is ignored, so check the
+spelling if a setting seems to do nothing.
 
-```toml
-[settings.git]
-signingkey = "ssh-ed25519 AAAA..."
-```
+| Module | Changes what is written | Changes what doctor checks |
+|---|---|---|
+| [`git`](../modules/git/README.md) | `signingkey` | |
+| [`claude-code`](../modules/claude-code/README.md#settings) | `git_key` | `auth_check` |
+| [`cloud-k8s`](../modules/cloud-k8s/README.md#settings) | | `az_check` |
+| [`macos-defaults`](../modules/macos-defaults/README.md#settings) | `dock_autohide`, `dock_tilesize`, `screenshot_dir` | `macos_auto_update`, `browser`, `security_checks` |
 
-The table name is the module name. Four modules take settings today:
-[`git`](../modules/git/README.md) reads `signingkey`,
-[`macos-defaults`](../modules/macos-defaults/README.md) reads `dock_autohide`,
-`dock_tilesize`, `screenshot_dir`, `macos_auto_update`, `browser` and
-`security_checks`, [`claude-code`](../modules/claude-code/README.md) reads
-`auth_check` and `git_key`, and [`cloud-k8s`](../modules/cloud-k8s/README.md#settings)
-reads `az_check`. Each README lists its keys, their defaults, and how a bad value
-is handled.
+The last column is for things this repo can see but not fix, such as FileVault or
+a sign-in. Each has an off switch, so a warning you have decided against does not
+stay yellow forever
+([why](design.md#why-does-every-check-this-repo-cannot-fix-have-an-off-switch)).
 
-**Five of them are a kind of their own:** they steer a *check* rather than
-changing what a run writes. FileVault, the firewall and the software update
-switches, the default browser, Claude Code's sign-in and the Azure sign-in all
-need root, a GUI confirmation or a login this repo cannot perform, so the only
-thing it can do about them is keep mentioning them — and a machine that would
-rather hold macOS versions back, open links in another browser, authenticate
-some way nobody here anticipated or never use AKS needs a way to stop being
-told.
+## Output
 
-That is the rule rather than five exceptions: **anything this repo reports
-and cannot fix gets an off switch**, because a line that is yellow on every
-machine forever says exactly as little as a summary that is green on a broken
-one.
+| To | Use |
+|---|---|
+| see every check, not only the ones that need you | `dot doctor --verbose`, or `-v` |
+| turn colour off | `NO_COLOR=1` |
+| force colour on or off, whatever else is set | `DOT_COLOR=1` or `DOT_COLOR=0` |
+| get plain ASCII markers | `DOT_ASCII=1`; automatic when the locale is not UTF-8 |
+| turn the live progress line off | `DOT_PROGRESS=0` |
+| set the width | `DOT_COLUMNS=76`, from 40 to 100 |
+
+The variables go before the command, as in `DOT_ASCII=1 dot doctor`, or in your
+shell's startup file. Colour and progress are also off when the output is not a
+terminal, or with `TERM=dumb`.
