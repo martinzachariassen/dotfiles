@@ -5,14 +5,15 @@ Repo: [dotfiles](../../README.md) · The module contract:
 
 VS Code, set up the same on every Mac from this repo instead of Settings Sync.
 
-**Installs** VS Code, 26 extensions (about 2 GB), 2 fonts and 2 tools · **Links** 1 file · **By hand** turning
+**Installs** VS Code, 26 extensions (about 2 GB), 2 fonts and 2 tools · **Links** 2 files · **By hand** turning
 Settings Sync off · **Taste** all of it: theme, fonts and formatters
 
 ## What you get
 
 | Part | What |
 | --- | --- |
-| `settings.json` | theme, fonts, format on save, git and one block per language, with comments on why |
+| `settings.json` | theme, fonts, git, formatting and one block per language, with comments on why |
+| `keybindings.json` | [eight shortcuts](#shortcuts) for the terminal, tests and Claude Code |
 | Extensions | below; [`data/vscode-extensions`](data/vscode-extensions) is the list |
 | JetBrains Mono | the editor's font, and its Nerd Font build for the terminal |
 
@@ -49,6 +50,40 @@ Change settings in VS Code as usual. The file is a link, so the change shows up 
 `git diff`, and [committing it](../../docs/how-to.md#change-a-vs-code-setting) brings
 it to your other Macs. What only one project needs goes in its
 `.vscode/settings.json`.
+
+### Shortcuts
+
+All of them are `Ctrl+Cmd` and a letter, which VS Code leaves free on a Mac. If one does
+nothing, another app has probably taken it for the whole Mac.
+
+| Keys | Does |
+| --- | --- |
+| `Ctrl+Cmd+J` | to the terminal, and back to the editor |
+| `Ctrl+Cmd+M` | the panel in full size, and back |
+| `Ctrl+Cmd+T` | run the test at the cursor |
+| `Ctrl+Cmd+R` | run the last tests again |
+| `Ctrl+Cmd+A` | to Claude Code, with the selected lines, and back |
+| `Ctrl+Cmd+Y` | review what Claude Code changed in this session |
+
+### Formatting
+
+A file is formatted on save only where the language has one style or the project has
+chosen one. Elsewhere, use **Format Document** (`Shift+Option+F`).
+
+| Language | On save | With |
+| --- | --- | --- |
+| Go | always | `golangci-lint`: the project's `.golangci.yml`, or plain `gofmt` |
+| Terraform | always | `terraform fmt` |
+| JavaScript, TypeScript, CSS | with a `biome.json` in the folder you opened | Biome |
+| Kotlin | with an `.editorconfig` | `ktlint` |
+| Astro, JSON, Python, shell, TOML, YAML | no | the language's extension |
+
+`golangci-lint` and `ktlint` come from [`dev-cli`](../dev-cli/README.md). To turn it on
+for one project, put this in its `.vscode/settings.json`:
+
+```json
+{ "[python]": { "editor.formatOnSave": true } }
+```
 
 ### Extensions for one project
 
@@ -91,6 +126,7 @@ sync_check = true
 | File | In `$HOME` |
 | --- | --- |
 | `home/.../User/settings.json` | `~/Library/Application Support/Code/User/settings.json` |
+| `home/.../User/keybindings.json` | `~/Library/Application Support/Code/User/keybindings.json` |
 | `data/vscode-extensions` | not linked; read by all three hooks |
 
 ## What doctor checks
@@ -106,9 +142,9 @@ What each message means is in
 
 ## Removing it
 
-`dot remove vscode` takes the link away, and VS Code starts with its defaults. The
+`dot remove vscode` takes the links away, and VS Code starts with its defaults. The
 extensions stay, and the command to remove one is printed. Your old
-`settings.json` is [in the backups](../../docs/how-to.md#get-back-a-file-that-apply-moved-to-backups).
+files are [in the backups](../../docs/how-to.md#get-back-a-file-that-apply-moved-to-backups).
 [`uninstall.sh --purge`](../../docs/uninstall.md#what---purge-adds) takes the rest of
 VS Code's data.
 
@@ -136,6 +172,18 @@ that row, and it would then read as off.
   replaces it yet. Look again when it breaks.
 - **A dropped line uninstalls nothing.** The extension becomes `unlisted`; remove it with
   `code --uninstall-extension <id>`.
+
+### Settings that look odd
+
+- **Go has no `go.lintTool`.** With one, the Go extension takes mise's shim for an old
+  build and compiles `golangci-lint` again at every start. `gopls` reports as you type;
+  run `golangci-lint` in the terminal for the rest.
+- **A Go file that does not format on save** usually means `golangci-lint` rejected the
+  project's config. The extension says nothing; `golangci-lint fmt` in the terminal does.
+- **`claudeCode.newLook`** is there because Claude Code writes it where it is missing,
+  which would be a change in this repo.
+- **Extensions update after 72 hours**, so a hijacked release has time to be pulled. A
+  first install gets the newest one.
 
 ### What is not here
 

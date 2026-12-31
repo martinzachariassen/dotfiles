@@ -126,8 +126,12 @@ fixture_file() {
 
 json_parses() {
   jq -e . "$1" >/dev/null 2>&1 && return 0
+  jsonc_to_json "$1" | jq -e . >/dev/null 2>&1
+}
+
+jsonc_to_json() {
   perl -0pe 's{("(?:[^"\\]|\\.)*")|//[^\n]*|/\*.*?\*/}{$1 // ""}gse;
-    s{("(?:[^"\\]|\\.)*")|,(?=\s*[\}\]])}{$1 // ""}gse' "$1" | jq -e . >/dev/null 2>&1
+    s{("(?:[^"\\]|\\.)*")|,(?=\s*[\}\]])}{$1 // ""}gse' "$1"
 }
 
 pass_core_checks() {

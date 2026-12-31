@@ -262,10 +262,47 @@ EOF
   [ ! -s "$CALLS" ]
 }
 
+# save FILE: what Run on Save does with FILE, and a ktlint that only says it ran.
+save() {
+  local cmd
+  printf '#!/bin/sh\necho "ktlint $*" >>"%s"\n' "$CALLS" >"$BIN/ktlint"
+  chmod +x "$BIN/ktlint"
+  cmd=$(jsonc_to_json "$MODULE/home/Library/Application Support/Code/User/settings.json" |
+    jq -r '."emeraldwalk.runonsave".commands[0].cmd')
+  [[ $cmd == *'${file}'*/opt/homebrew/bin/ktlint* ]]
+  cmd=${cmd//'${file}'/"$1"}
+  /bin/sh -c "${cmd//\/opt\/homebrew\/bin\/ktlint/"'$BIN/ktlint'"}"
+}
+
+@test "settings: a saved Kotlin file is formatted only below an .editorconfig" {
+  mkdir -p "$DOT_TMP/a project/src"
+  save "$DOT_TMP/a project/src/A.kt"
+  [ ! -s "$CALLS" ]
+  touch "$DOT_TMP/a project/.editorconfig"
+  save "$DOT_TMP/a project/src/A.kt"
+  [ "$(cat "$CALLS")" = "ktlint --log-level=error -F $DOT_TMP/a project/src/A.kt" ]
+}
+
+@test "settings: a Kotlin file's name is never run as a command" {
+  mkdir -p "$DOT_TMP/p"
+  touch "$DOT_TMP/p/.editorconfig"
+  save "$DOT_TMP/p/\$(touch $DOT_TMP/ran)\`touch $DOT_TMP/ran\`;touch $DOT_TMP/ran;.kt"
+  [ ! -e "$DOT_TMP/ran" ]
+  grep -q '^ktlint' "$CALLS"
+}
+
+@test "settings: every shortcut is bound once for each place it works" {
+  run jq -r 'group_by([.key, .when])[] | select(length > 1)[0].key' \
+    <(jsonc_to_json "$MODULE/home/Library/Application Support/Code/User/keybindings.json")
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
 @test "link: the settings land where VS Code reads them, and yours go to the backups" {
   mkdir -p "$USER_DIR"
   printf '{"mine": true}\n' >"$USER_DIR/settings.json"
   fs_link_tree "$MODULE"
   [ "$(readlink "$USER_DIR/settings.json")" = "$MODULE/home/Library/Application Support/Code/User/settings.json" ]
+  [ -L "$USER_DIR/keybindings.json" ]
   [ "$(cat "$DOT_STATE/backups/$DOT_RUN_ID/Library/Application Support/Code/User/settings.json")" = '{"mine": true}' ]
 }

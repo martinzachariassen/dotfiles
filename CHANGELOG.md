@@ -15,9 +15,13 @@ All notable changes to this repo. The format follows
   get it.
 - `vscode`: 26 extensions, installed by `dot apply`. `dot doctor` fails on a missing one
   and names those no module lists.
+- `vscode`: eight shortcuts for the terminal, tests and Claude Code.
 
 ### Changed
 
+- `vscode`: files are formatted on save only for Go and Terraform, and where a project has
+  a Biome config or, for Kotlin, an `.editorconfig`. Vim and Copilot are off, and `build`,
+  `dist` and `target` are no longer hidden.
 - `dot doctor` shows an information line also under a module with no problems.
 - `apps`: the JetBrains Mono font moved to `vscode`. It stays installed, and `dot
   doctor` calls it unmanaged only if no module you have names it.
