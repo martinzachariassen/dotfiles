@@ -30,10 +30,14 @@ vscjava.vscode-java-test
 vscjava.vscode-maven
 vscjava.vscode-gradle
 jetbrains.kotlin-server
+vmware.vscode-spring-boot
 
 # Python
 charliermarsh.ruff
 astral-sh.ty
+ms-python.python
+ms-python.debugpy
+ms-python.vscode-python-envs
 
 # Postgres
 ms-ossdata.vscode-pgsql

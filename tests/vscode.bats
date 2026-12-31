@@ -291,6 +291,14 @@ save() {
   grep -q '^ktlint' "$CALLS"
 }
 
+@test "settings: ty is Python's only language server while it is in the list" {
+  wanted | grep -qx astral-sh.ty
+  run jq -r '."python.languageServer"' \
+    <(jsonc_to_json "$MODULE/home/Library/Application Support/Code/User/settings.json")
+  [ "$status" -eq 0 ]
+  [ "$output" = None ]
+}
+
 @test "settings: every shortcut is bound once for each place it works" {
   run jq -r 'group_by([.key, .when])[] | select(length > 1)[0].key' \
     <(jsonc_to_json "$MODULE/home/Library/Application Support/Code/User/keybindings.json")

@@ -5,7 +5,7 @@ Repo: [dotfiles](../../README.md) · The module contract:
 
 VS Code, set up the same on every Mac from this repo instead of Settings Sync.
 
-**Installs** VS Code, 26 extensions (about 2 GB), 2 fonts and 2 tools · **Links** 2 files · **By hand** turning
+**Installs** VS Code, 30 extensions (about 2.5 GB), 2 fonts and 2 tools · **Links** 2 files · **By hand** turning
 Settings Sync off · **Taste** all of it: theme, fonts and formatters
 
 ## What you get
@@ -24,12 +24,14 @@ Settings Sync off · **Taste** all of it: theme, fonts and formatters
 | Web | Biome, Astro |
 | Go | Go |
 | Terraform | HashiCorp Terraform |
-| Java and Kotlin | Red Hat Java with debugger, tests, Maven and Gradle; JetBrains' Kotlin server, still an alpha |
-| Python | Ruff, ty |
+| Java | Red Hat Java with debugger, tests, Maven and Gradle; Spring Boot |
+| Kotlin | JetBrains' Kotlin server, [still an alpha](#kotlin) |
+| Python | Python with debugger, tests and environments; Ruff, ty |
 | Databases | PostgreSQL |
 | Formatting on save with a command | Run on Save, for Kotlin |
 
-Swift and SweetPad belong to [`ios`](../ios/README.md).
+Swift and SweetPad belong to [`ios`](../ios/README.md); only Swift's formatter is chosen
+here.
 
 ## Set up
 
@@ -76,7 +78,7 @@ chosen one. Elsewhere, use **Format Document** (`Shift+Option+F`).
 | Terraform | always | `terraform fmt` |
 | JavaScript, TypeScript, CSS | with a `biome.json` in the folder you opened | Biome |
 | Kotlin | with an `.editorconfig` | `ktlint` |
-| Astro, JSON, Python, shell, TOML, YAML | no | the language's extension |
+| Astro, Java, JSON, Python, shell, Swift, TOML, YAML | no | the language's extension |
 
 `golangci-lint` and `ktlint` come from [`dev-cli`](../dev-cli/README.md). To turn it on
 for one project, put this in its `.vscode/settings.json`:
@@ -84,6 +86,38 @@ for one project, put this in its `.vscode/settings.json`:
 ```json
 { "[python]": { "editor.formatOnSave": true } }
 ```
+
+### Python in one project
+
+The environment in the project's `.venv` is found by itself, also one `uv sync` made. For
+tests in the Testing view, put this in the project's `.vscode/settings.json`:
+
+```json
+{ "python.testing.pytestEnabled": true }
+```
+
+A project that needs Pylance, as a large Django one may, can use it instead of ty:
+
+```json
+{
+  "python.languageServer": "Pylance",
+  "ty.disableLanguageServices": true,
+  "ty.diagnosticMode": "off"
+}
+```
+
+### Kotlin
+
+Completion, go to definition and running tests work. This did not, with version 0.0.272
+and a Spring Boot project:
+
+- **Debugging.** The server answers that it "does not support debugging", and a breakpoint
+  in a test is not hit.
+- **Java files that use Kotlin classes** show errors that are not there, because Red Hat's
+  Java extension does not read Kotlin. The other way works.
+- **Spring Boot** help is for Java and `application.yml`, not for `.kt` files.
+
+IntelliJ IDEA does all three.
 
 ### Extensions for one project
 
@@ -100,12 +134,11 @@ whoever opens it:
 | ESLint and Prettier, where Biome is not used | `dbaeumer.vscode-eslint`, `esbenp.prettier-vscode` |
 | Tailwind | `bradlc.vscode-tailwindcss` |
 | Tests | `ms-playwright.playwright`, `vitest.explorer` |
-| Debugging Python | `ms-python.python` |
+| Notebooks | `ms-toolsai.jupyter` |
 | Markdown rules | `davidanson.vscode-markdownlint` |
 | GitHub Actions | `github.vscode-github-actions` |
 | Containers and Kubernetes | `ms-azuretools.vscode-containers`, `ms-kubernetes-tools.vscode-kubernetes-tools` |
 | SonarQube | `sonarsource.sonarlint-vscode` |
-| Spring Boot | `vmware.vscode-spring-boot` |
 
 One you install this way shows up as `unlisted` in `dot doctor`. That is information,
 not a warning.
@@ -166,7 +199,8 @@ that row, and it would then read as off.
 - **One module lists an extension.** `ios` has its own two, so a Mac without it does not
   get them.
 - **No packs.** The Java pack is left out and its members are listed, so the list says
-  what is installed.
+  what is installed. The Python extension is one too, and brings Pylance along. It is
+  installed but not used: ty does its work.
 - **ShellCheck and Bash IDE are both here** because only the first one reads `.bats`.
 - **Error Lens' repo was archived in December 2026.** It works, and nothing in VS Code
   replaces it yet. Look again when it breaks.
@@ -175,9 +209,10 @@ that row, and it would then read as off.
 
 ### Settings that look odd
 
-- **Go has no `go.lintTool`.** With one, the Go extension takes mise's shim for an old
-  build and compiles `golangci-lint` again at every start. `gopls` reports as you type;
-  run `golangci-lint` in the terminal for the rest.
+- **`golangci-lint-v2` is a bare name**, not mise's shim like the two beside it. The Go
+  extension takes the shim for an old build and compiles `golangci-lint` again at every
+  start. So the problems shown when you save come from the global version, also in a
+  project that pins its own.
 - **A Go file that does not format on save** usually means `golangci-lint` rejected the
   project's config. The extension says nothing; `golangci-lint fmt` in the terminal does.
 - **`claudeCode.newLook`** is there because Claude Code writes it where it is missing,
