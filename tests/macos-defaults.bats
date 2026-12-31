@@ -427,6 +427,31 @@ wrote() { grep -qF "$1" "$CALLS"; }
   [[ $output == *"every managed key matches"* ]]
 }
 
+@test "doctor: a Dock size or screenshot folder that changed is named" {
+  with_store
+  with_settings $'dock_tilesize = "064"\nscreenshot_dir = "~/Shots"'
+  apply
+  doctor
+  [[ $output == *"every managed key matches"* ]]
+
+  printf 'com.apple.dock tilesize\t30\n' >>"$DEFAULTS_STORE"
+  printf 'com.apple.screencapture location\t/elsewhere\n' >>"$DEFAULTS_STORE"
+  doctor
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  [[ $output == *"com.apple.dock tilesize is 30, expected 64"* ]]
+  [[ $output == *"com.apple.screencapture location is /elsewhere, expected $HOME/Shots"* ]]
+}
+
+@test "doctor: a Dock size that is no number is named, and nothing is called a match" {
+  with_store
+  with_settings 'dock_tilesize = "big"'
+  apply
+  doctor
+  [ "$status" -eq "$DOT_STATUS_WARN" ]
+  [[ $output == *"dock_tilesize is not a positive number"* ]]
+  [[ $output != *"every managed key matches"* ]]
+}
+
 @test "doctor: a reverted key is named, including one no sample would cover" {
   with_store
   with_settings '# nothing set'
@@ -1033,7 +1058,8 @@ md_opens_in() { printf 'Some App\n/Applications/Some.app\n%s\n' "$1" >"$DUTI_STA
   with_vscode
   export DOT_DUTI_BIN="$DOT_TMP/no-duti"
   doctor
-  [[ $output == *"cannot be checked"* ]]
+  [ "$(grep -c 'cannot be checked' <<<"$output")" -eq 1 ]
+  [[ $output == *"$(grep -c 'Visual Studio Code' "$DOT_ROOT/modules/macos-defaults/data/handlers.tsv") file types cannot be checked"* ]]
 }
 
 @test "apply: a key macOS refuses is a failure, and the rest are still written" {

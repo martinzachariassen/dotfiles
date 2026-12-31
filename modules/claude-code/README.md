@@ -125,7 +125,8 @@ the key and all of `~/.claude`, conversations included.
 - a force-push: `--force`, `-f`, `--mirror` or a `+` refspec.
   `--force-with-lease` passes;
 - any push to `main` or `master`, `--all` included. Pushing tags passes;
-- `--no-verify` on a push or commit, and `git -c core.hooksPath=...`;
+- `--no-verify` on a push or commit, and `core.hooksPath` set with
+  `git -c` or `--config-env`;
 - `reset --hard`, and `clean -f` unless it is a dry run.
 
 **It binds Claude, not you.** You can still run a refused command yourself.
@@ -200,7 +201,7 @@ alone stops at its first commit. With `git_key = true` and a key at
 - **It is the only key git offers**, so a remote on another host needs it too.
 
 A `config.claude` without the generated line is yours: it is neither overwritten
-nor removed. The [`git`](../git/README.md#verifying-is-a-second-setting) module
+nor removed, and `git_key` does nothing until you move it. Doctor says so. The [`git`](../git/README.md#verifying-is-a-second-setting) module
 lets Claude's commits verify locally.
 
 ### A locked screen

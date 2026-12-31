@@ -950,6 +950,8 @@ authenticates some other way sets `auth_check = false` under
 ✗ git          ~/.config/git/config.claude is missing or differs from data/gitconfig -- run: dot apply
 ✗ git          ~/.config/git/config.claude names a key that is gone -- run: dot apply
 ✗ git          git_key is off, but ~/.config/git/config.claude is still there -- run: dot apply
+▲ git          ~/.config/git/config.claude is not this repo's, so git_key does nothing
+  move it aside and run: dot apply, or set git_key = false to keep it
 ▲ git          git_key is on, but there is no ~/.ssh/claude_github
   make one: ssh-keygen -t ed25519 -N '' -C claude-code -f ~/.ssh/claude_github
 ▲ git          GitHub does not have ~/.ssh/claude_github.pub as: Authentication Key, Signing Key
@@ -1448,8 +1450,15 @@ From `dot doctor`:
 
 A macOS update or a System Settings pane changed a key the module writes.
 `dot apply` writes it back. To keep the new value, change the row in
-`data/defaults.tsv`. See
+`data/defaults.tsv`, or `dock_autohide`, `dock_tilesize` or `screenshot_dir` with
+`dot config` for the Dock and the screenshot folder. See
 [add a macOS default](how-to.md#add-a-macos-default-or-a-file-handler).
+
+```
+▲ defaults     dock_tilesize is not a positive number, so the Dock size was not checked -- fix it with: dot config
+```
+
+`dock_tilesize` under `[settings.macos-defaults]` must be a whole number above 0.
 
 ```
 ✗ defaults     <domain> <key> could not be written
@@ -1461,7 +1470,7 @@ time, take the row out of `data/defaults.tsv`.
 
 ```
 ▲ handlers     <.ext> opens in <bundle id>, not <App>
-▲ handlers     <.ext> cannot be checked -- duti is not installed
+▲ handlers     <n> file types cannot be checked -- duti is not installed. Run: dot apply
 ```
 
 Another app took the file type. `dot apply` sets it back, and installs

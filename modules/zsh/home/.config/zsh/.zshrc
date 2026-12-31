@@ -27,8 +27,12 @@ zstyle ':completion:*' menu select
 zstyle ':completion:*' list-colors ''
 
 bindkey -e
-bindkey '^[[A' history-search-backward
-bindkey '^[[B' history-search-forward
+# Not history-search-backward, which matches on the first word only.
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search
 
 source "$ZDOTDIR/aliases.zsh"
 

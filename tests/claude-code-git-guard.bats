@@ -160,6 +160,11 @@ allowed() {
 
 @test "git-guard: core.hooksPath pointed away is the same as --no-verify" {
   denied 'git -c core.hooksPath=/dev/null commit -m wip'
+  denied 'git --config-env=core.hooksPath=NOHOOKS commit -m wip'
+  denied 'git --config-env Core.HooksPath=NOHOOKS commit -m wip'
+  denied 'git --config-env user.name=ME push --force'
+  denied 'git --config-env=user.name=ME push --force'
+  allowed 'git --config-env=user.name=ME commit -m wip'
   allowed 'git -c user.name=x commit -m wip'
 }
 

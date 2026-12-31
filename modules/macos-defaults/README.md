@@ -114,9 +114,10 @@ its own guide.
 
 Everything here is a warning, never a failure:
 
-- **Every row of `defaults.tsv` and `locale.tsv`, and `dock_autohide`.** A macOS
-  update can change one without telling you. `dock_tilesize` and
-  `screenshot_dir` are not checked.
+- **Every row of `defaults.tsv` and `locale.tsv`, and the three settings that are
+  written.** A macOS update can change one without telling you, and so can you:
+  drag the Dock to another size, and doctor names it until you change
+  `dock_tilesize` or run `dot apply`.
 - **The file types** open in VS Code, when it is installed.
 - **FileVault and the firewall** are on.
 - **Software updates** are on, in six switches.

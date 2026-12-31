@@ -33,8 +33,22 @@ dock_autohide=false
 if module_setting_bool macos-defaults dock_autohide true; then dock_autohide=true; fi
 check com.apple.dock autohide bool "$dock_autohide"
 
+tilesize=$(module_setting macos-defaults dock_tilesize 48)
+if [[ $tilesize =~ ^[0-9]+$ ]] && ((10#$tilesize > 0)); then
+  check com.apple.dock tilesize int "$((10#$tilesize))"
+else
+  tilesize=''
+  warn defaults 'dock_tilesize is not a positive number, so the Dock size was not checked -- fix it with: dot config'
+fi
+
+screenshot_dir=$(module_setting macos-defaults screenshot_dir 'Pictures/Screenshots')
+if [[ $screenshot_dir == '~' ]]; then screenshot_dir=$HOME; fi
+screenshot_dir=${screenshot_dir/#\~\//$HOME/}
+[[ $screenshot_dir == /* ]] || screenshot_dir="$HOME/$screenshot_dir"
+check com.apple.screencapture location string "$screenshot_dir"
+
 if ((${#drift[@]} == 0)); then
-  ok defaults 'every managed key matches data/defaults.tsv and data/locale.tsv'
+  if [[ -n $tilesize ]]; then ok defaults 'every managed key matches'; fi
 else
   for row in "${drift[@]}"; do
     warn defaults "$row"
@@ -42,12 +56,12 @@ else
   dim 'put them back with: dot apply'
 fi
 
-moved=0
+moved=0 unread=0
 while IFS=$'\t' read -r bundle ext target app _; do
   if [[ -z $bundle || $bundle == '#'* ]]; then continue; fi
   if [[ ! -d $apps_dir/$app.app ]]; then continue; fi
   if ! command -v "$duti" >/dev/null 2>&1; then
-    warn handlers "$ext cannot be checked -- duti is not installed"
+    unread=$((unread + 1))
     continue
   fi
   current=$("$duti" -x "${ext#.}" 2>/dev/null | tail -n 1) || current=''
@@ -59,6 +73,9 @@ while IFS=$'\t' read -r bundle ext target app _; do
     moved=$((moved + 1))
   fi
 done <"$handlers"
+if ((unread)); then
+  warn handlers "$(ui_count "$unread" 'file type') cannot be checked -- duti is not installed. Run: dot apply"
+fi
 if ((moved)); then
   todo 10 wait 'File types' "macOS asked about $(ui_count "$moved" 'file type') -- pick the new app in each dialog"
 fi
