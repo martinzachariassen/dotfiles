@@ -156,6 +156,17 @@ record() {
   says demo 'a demo module'
 }
 
+@test "a clean group shows information, and stays clean" {
+  record eval 'ok packages "all installed"; info unlisted "2 things nobody names"'
+  run ui_group demo 'a demo module' "$SINK"
+  says unlisted '2 things nobody names'
+  [[ $output != *'all installed'* ]]
+  ui_group demo 'a demo module' "$SINK" >/dev/null
+  [ "$DOT_GROUPS_CLEAN" -eq 1 ]
+  DOT_UI_HIDE_CLEAN=1 run ui_group demo 'a demo module' "$SINK"
+  [ -z "$output" ]
+}
+
 @test "a clean group is hidden when the caller only wants what failed" {
   record eval 'ok packages "all installed"'
   DOT_UI_HIDE_CLEAN=1 run ui_group demo 'a demo module' "$SINK"

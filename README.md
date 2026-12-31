@@ -153,7 +153,7 @@ behind.
 | [`ios`](modules/ios/README.md) | iPhone and Apple Watch apps from VS Code | Downloads Xcode |
 | [`macos-defaults`](modules/macos-defaults/README.md) | Dock, Finder, keyboard, screenshot and region settings | **Cannot be undone** |
 | [`ssh`](modules/ssh/README.md) | SSH with the keys kept in 1Password | Needs 1Password |
-| [`vscode`](modules/vscode/README.md) | VS Code with its settings | My editor settings |
+| [`vscode`](modules/vscode/README.md) | VS Code with its settings and extensions | My editor setup |
 | [`work-apps`](modules/work-apps/README.md) | Intune, Office, Teams and Slack | My employer's list |
 | [`zsh`](modules/zsh/README.md) | A ready-made shell: prompt, suggestions, aliases | A good first module |
 

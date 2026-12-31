@@ -735,7 +735,7 @@ ui_group() {
   local name=$1 note=$2 file=$3
   local line sev label msg rest entry counted raw=0
   local -a detail=()
-  local worst='ok'
+  local worst='ok' news=0
   local in_fold=0 fold_fail=0 fold_warn=0 add_fail=0 add_warn=0
   local room=$((__UI_COLS - ${#DOT_UI_INDENT} - 5 - __UI_GROUP_W))
 
@@ -818,6 +818,7 @@ ui_group() {
         DOT_PROBLEMS+=("warn$__UI_FS$name$__UI_FS${label:+$label: }$msg")
         ;;
       unasked) [[ $worst != ok ]] || worst='unasked' ;;
+      info) news=1 ;;
     esac
   done
 
@@ -830,7 +831,7 @@ ui_group() {
   fi
 
   __ui_render "$worst" "$name" "$(__ui_fit "$note" "$room")" "$__UI_GROUP_W"
-  if [[ $worst != ok ]] || ((raw)) || [[ -n ${DOT_VERBOSE:-} ]]; then
+  if [[ $worst != ok ]] || ((raw || news)) || [[ -n ${DOT_VERBOSE:-} ]]; then
     __ui_detail ${detail[@]+"${detail[@]}"}
   fi
 }

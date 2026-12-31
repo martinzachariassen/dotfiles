@@ -1059,3 +1059,27 @@ settings_leaks() {
     done < <(toml_list "$DOT_ROOT/profiles.toml" "profiles[\"$profile\"]" | sort)
   done < <(toml_list "$DOT_ROOT/profiles.toml" 'profiles.keys()')
 }
+
+@test "vscode: every hook finds extensions alike, and as ios does" {
+  local dir="$DOT_ROOT/modules/vscode" ios="$DOT_ROOT/modules/ios/apply.sh" key hook
+  for key in '^extensions=' '^installed_extensions()'; do
+    [ -n "$(grep "$key" "$ios")" ]
+    for hook in apply.sh doctor.sh remove.sh; do
+      [ "$(grep "$key" "$ios")" = "$(grep "$key" "$dir/$hook")" ]
+    done
+  done
+  block() { sed -n '/^code=\${DOT_CODE_BIN:-code}$/,/^fi$/p' "$1"; }
+  [ "$(block "$ios" | wc -l)" -gt 20 ]
+  [ "$(block "$ios")" = "$(block "$dir/apply.sh")" ]
+}
+
+@test "vscode: every extension id is well formed, and in one list only" {
+  local ids bad
+  ids=$(cat "$DOT_ROOT"/modules/*/data/vscode-extensions | grep -vE '^(#|$)')
+  bad=$(grep -vxE '[a-z0-9-]+\.[a-z0-9-]+' <<<"$ids" || true)
+  bad+=$(sort <<<"$ids" | uniq -d)
+  [ -z "$bad" ] || {
+    printf 'not an id in lowercase, or listed twice:\n%s\n' "$bad"
+    return 1
+  }
+}

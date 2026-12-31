@@ -1423,6 +1423,28 @@ Follow the line under the warning. Until then `git push` can fail with
 From `dot doctor`:
 
 ```
+✗ extensions   not in VS Code: <ids> -- run: dot apply
+```
+
+`dot apply` installs what is missing.
+
+```
+▲ extensions   not checked -- jq is not installed. Run: dot apply
+▲ extensions   not checked -- ~/.vscode/extensions/extensions.json could not be read
+```
+
+Nothing was compared. The second file is VS Code's own list. Start VS Code once, which
+writes it again, and run `dot doctor`.
+
+```
+→ unlisted     <n> extensions no module lists
+```
+
+Installed by hand, and your next Mac will not get them. To keep one, add it to a list;
+to drop one, run `code --uninstall-extension <id>`
+([how to](how-to.md#add-or-drop-a-vs-code-extension)). You can also leave it.
+
+```
 ▲ Settings Sync is on, and writes through the link into this repo
   want it on? set sync_check = false under [settings.vscode]
 ```
@@ -1439,6 +1461,24 @@ gear > **Settings Sync is On** > **Turn Off**. If `git status` shows a change to
 VS Code keeps the answer in its own database, which was locked, damaged or has changed
 shape. Quit VS Code and run `dot doctor` again. If it stays, look under the gear in VS
 Code.
+
+From `dot apply`:
+
+```
+✗ extension    <id> did not install -- try: code --install-extension <id>
+✗ extension    <id> waits for the code CLI -- the visual-studio-code cask did not install. Run: dot apply
+```
+
+What `code` said is above the line. The rest are installed all the same, and the next
+`dot apply` takes only what is missing.
+
+From `dot remove`:
+
+```
+▲ left alone   <n> VS Code extensions
+```
+
+They work without this module, so they stay. The ids and the command are printed below it.
 
 ## zsh
 

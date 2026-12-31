@@ -179,7 +179,7 @@ module checks its own tools:
 | `ssh` | the 1Password agent is live **and** holds a key |
 | `apps` | the menu bar apps have been opened once; the Claude app has its settings, and Remote Control has been answered |
 | `ios` | Xcode is selected and has its components, the simulators match it, and the VS Code extensions and `swift-lsp` are in |
-| `vscode` | Settings Sync is off |
+| `vscode` | the extensions are in, and Settings Sync is off |
 | `zsh` | the login shell is zsh, and `~/.config/op` is `700` |
 | `macos-defaults` | the settings, FileVault, the firewall, updates, the default browser and file types |
 
@@ -308,7 +308,7 @@ The last section adds up the `→` lines by kind. A real run calls it `Done` and
 shows the time, then runs the checks and shows only the groups that failed.
 
 In `dot doctor`, a healthy module is one line that names its checks, and names that
-do not fit are counted, as `+2`. A module with a problem shows only what needs
+do not fit are counted, as `+2`. An `info` line from its `doctor.sh` is still shown. A module with a problem shows only what needs
 attention, and `Result` repeats it at the end. The README has
 [an example](../README.md#what-it-looks-like). `--verbose` prints every check.
 `--fetch` runs `git fetch` first; without it, the repo is compared with the last

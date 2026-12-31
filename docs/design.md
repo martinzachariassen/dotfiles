@@ -450,6 +450,10 @@ Ideas that were dropped, so they are not proposed again without new arguments.
 
 **VS Code**
 
+- **`vscode` lines in a Brewfile.** `brew bundle` takes them, but `lib/brew.sh` reads
+  only `brew` and `cask`, and `ios` already had a list of its own to follow.
+- **Uninstalling an extension no module lists.** Trying one out would last until the next
+  apply. Doctor names it instead.
 - **VS Code Profiles.** A profile is registered in VS Code's own database, so files
   alone cannot make one, and each takes over all settings or none. A project's
   `.vscode/` covers what differs.
