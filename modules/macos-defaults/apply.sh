@@ -10,6 +10,8 @@ apps_dir=${DOT_APPS_DIR:-/Applications}
 
 relogin='log out and back in for keyboard and text-substitution changes to fully apply'
 
+# macOS rewrites a float it reads: 0.03333333 comes back as 0.03333333299999999.
+same_float() { LC_ALL=C awk -v a="$1" -v b="$2" 'BEGIN { d = a - b; if (d < 0) d = -d; if (b < 0) b = -b; exit !(a ~ /^-?[0-9.]+$/ && d <= b / 10000) }'; }
 pending=()
 total=0
 want() {
@@ -20,6 +22,7 @@ want() {
   esac
   total=$((total + 1))
   got=$(defaults read "$domain" "$key" 2>/dev/null) || got=''
+  if [[ $type == float ]] && same_float "$got" "$expect"; then return 0; fi
   if [[ $got != "$expect" ]]; then pending+=("$domain"$'\t'"$key"$'\t'"$type"$'\t'"$value"); fi
 }
 
@@ -63,6 +66,7 @@ while IFS=$'\t' read -r bundle ext target app _; do
   if [[ $current == "${bundle,,}" ]]; then continue; fi
   info handler "$ext opens in $app"
   if [[ $DOT_DRY_RUN == 1 ]]; then continue; fi
+  ui_busy setting "the app for $ext"
   status=0
   "$duti" -s "$bundle" "$target" all 2>/dev/null || status=$?
   # The type decides, not duti: it refuses one the app came to hold by being

@@ -22,6 +22,55 @@ repo_name() {
     -e 's#^([^/:]+):#\1/#' -e 's#/+$##' -e 's#\.git$##'
 }
 
+# The progress line lib/ui.sh draws, in ASCII: the clone does not exist yet.
+drawing=''
+draw() {
+  if [ "${DOT_PROGRESS:-}" = 0 ] || { [ ! -t 1 ] && [ "${DOT_PROGRESS:-}" != 1 ]; }; then return 0; fi
+  (
+    SECONDS=0 tick=0 track='------------' spin="|/-\\"
+    while kill -0 "$$" 2>/dev/null; do
+      at=$((tick % 18))
+      if [ "$at" -gt 9 ]; then at=$((18 - at)); fi
+      # sudo and ssh turn echo off while they ask, and this would wipe that away.
+      case $({ stty -a </dev/tty; } 2>/dev/null) in
+        *' -echo '*) ;;
+        *) printf '\r\033[K    %s %-12s %.28s  %s###%s  %d:%02d' "${spin:tick%4:1}" \
+          "$1" "$2" "${track:0:at}" "${track:0:9-at}" $((SECONDS / 60)) $((SECONDS % 60)) ;;
+      esac
+      tick=$((tick + 1))
+      sleep 0.25
+    done
+  ) &
+  drawing=$!
+  # Or bash 3.2 reports the kill below as if something had crashed.
+  disown "$drawing"
+}
+
+undraw() {
+  if [ -z "$drawing" ]; then return 0; fi
+  kill "$drawing" 2>/dev/null || true
+  drawing=''
+  printf '\r\033[K'
+}
+
+# Runs a command under that line, and shows what it said only if it failed.
+# In the foreground, so Ctrl-C still reaches it.
+busy() {
+  local verb=$1 what=$2 said='' status=0
+  shift 2
+  draw "$verb" "$what"
+  if [ -z "$drawing" ] || ! said=$(mktemp -t dotfiles-install); then
+    undraw
+    "$@"
+    return
+  fi
+  "$@" >"$said" 2>&1 || status=$?
+  undraw
+  if [ "$status" -ne 0 ]; then cat "$said" >&2; fi
+  rm -f "$said"
+  return "$status"
+}
+
 # Called on the last line, so a download cut short runs nothing.
 main() {
   if [ "$#" -gt 0 ]; then
@@ -104,21 +153,24 @@ main() {
     fi
     echo "    Waiting for it to finish. Ctrl-C is safe; re-run this script to go on."
 
+    draw installing "the Command Line Tools"
     attempts=0
     max_attempts=180
     until clt_ready; do
       attempts=$((attempts + 1))
       if [ "$attempts" -ge "$max_attempts" ]; then
+        undraw
         echo
         echo "Timed out waiting for Command Line Tools." >&2
         echo "  Finish the dialog, then re-run this script. If it has finished, run" >&2
         echo "  this first: sudo xcode-select --reset" >&2
         exit 1
       fi
-      printf '.'
+      if [ -z "$drawing" ]; then printf '.'; fi
       sleep 10
     done
-    echo
+    if [ -z "$drawing" ]; then echo; fi
+    undraw
   fi
   if ! reason=$(git --version 2>&1); then
     echo "The Command Line Tools are installed, but git does not run:" >&2
@@ -133,7 +185,10 @@ main() {
   else
     step 2 "Installing Homebrew (it will ask for your password)"
 
-    if ! installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh); then
+    draw downloading "Homebrew's installer"
+    installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh) || installer=''
+    undraw
+    if [ -z "$installer" ]; then
       echo "Could not download the Homebrew installer." >&2
       echo "  Check the network, then re-run this script." >&2
       exit 1
@@ -151,7 +206,7 @@ main() {
     disown "$keepalive"
     trap 'kill "$keepalive" 2>/dev/null || true' EXIT
 
-    if ! NONINTERACTIVE=1 /bin/bash -c "$installer"; then
+    if ! NONINTERACTIVE=1 busy installing "Homebrew" /bin/bash -c "$installer"; then
       echo "Homebrew's installer failed." >&2
       echo "  Read its output above, then re-run this script." >&2
       exit 1
@@ -181,7 +236,7 @@ main() {
     step 3 "Installing bash 5 (macOS ships 3.2, from 2007)"
     # Homebrew 6 asks before pulling in a dependency, and under `curl | bash` there
     # is no stdin left to answer with.
-    if ! HOMEBREW_NO_ASK=1 brew install bash; then
+    if ! HOMEBREW_NO_ASK=1 busy installing "bash 5" brew install bash; then
       echo "Homebrew could not install bash." >&2
       echo "  Read its output above, then re-run this script." >&2
       exit 1
@@ -219,7 +274,7 @@ main() {
     if [ -n "$origin" ] && [ "$origin" != "$(repo_name "$REPO_URL")" ]; then
       echo "    Note: this checkout follows $origin, and is used as it is." >&2
     fi
-    if ! git -C "$REPO_DIR" pull --ff-only; then
+    if ! busy pulling "$REPO_DIR" git -C "$REPO_DIR" pull --ff-only; then
       echo "git could not update $REPO_DIR; its reason is above." >&2
       if ! ahead=$(git -C "$REPO_DIR" rev-list --count '@{upstream}..HEAD' 2>/dev/null); then
         echo "  It is not on a branch that follows the remote. To go back to one:" >&2
@@ -241,7 +296,7 @@ main() {
     mkdir -p "$(dirname "$REPO_DIR")"
     # Moved into place whole: a clone killed halfway would pass for a checkout.
     partial=$REPO_DIR.partial.$$
-    if ! git clone "$REPO_URL" "$partial" || ! mv "$partial" "$REPO_DIR"; then
+    if ! busy cloning "$REPO_URL" git clone "$REPO_URL" "$partial" || ! mv "$partial" "$REPO_DIR"; then
       echo "Could not clone $REPO_URL." >&2
       echo "  Read the output above, then re-run this script." >&2
       exit 1

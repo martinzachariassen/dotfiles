@@ -34,17 +34,20 @@ flowchart LR
 ```
 
 `apply.sh` installs the two VS Code extensions and the Claude Code plugin
-when they are missing, and, once Xcode is selected, the iOS and watchOS
-simulator runtimes.
+when they are missing, and, once Xcode is selected, Xcode's own components
+and the iOS and watchOS simulator runtimes.
 
 ### Not automatic
 
 **Xcode itself.** `xcodes` needs an Apple ID with two-factor sign-in, and
 selecting the result needs `sudo`; neither belongs in a run that should finish
-unattended. `apply.sh` warns until Xcode is selected and does nothing else on
-its behalf. `xcodes install --select` also accepts the licence and runs the
-first-launch step, which is why there is no separate `xcodebuild -license` line
-here.
+unattended. `apply.sh` warns until Xcode is selected, and `dot apply` offers
+the download as its [last step](../../docs/architecture.md#installed-is-not-set-up),
+no by default. `xcodes install --select` also accepts the licence and runs the
+first-launch step. An Xcode from the App Store does neither: `dot apply` asks
+about the licence before it runs brew, and `apply.sh` runs
+`sudo xcodebuild -runFirstLaunch` before the simulators, which cannot be
+downloaded without it.
 
 **The SweetPad CLI's tap is trusted in the Brewfile.** Homebrew refuses a
 formula from a third-party tap until someone trusts it. `trusted: true` on that
@@ -96,10 +99,12 @@ what you want for anything shared.
 
 ```sh
 dot add ios                                          # packages, extensions, swift-lsp, ~/.swift-format
-xcodes install --latest --select --experimental-unxip  # Apple ID + sudo; 10+ GB
-dot apply                                            # now fetches the iOS and watchOS simulators
+dot apply                                            # say yes to Xcode at the end: Apple ID + sudo; 10+ GB
 dot doctor
 ```
+
+With an Xcode from the App Store, `dot apply` is enough: it asks about the
+licence, installs Xcode's components and fetches the simulators.
 
 ### A new project
 

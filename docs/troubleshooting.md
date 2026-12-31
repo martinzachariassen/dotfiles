@@ -109,15 +109,53 @@ stops before the line that names it:
   log          ~/.local/state/dotfiles/logs/<run>-<verb>.log
 ```
 
+A run stopped with Ctrl-C ends on this line, exit status 1:
+
+```
+✗ interrupted -- nothing is rolled back; run the same command again to carry on
+```
+
+It stops the brew it started as well. What was installed stays, a half-finished
+download is picked up where it stopped, and the wizard's answers are in the
+config once it has written one. See
+[why a failed run is not rolled back](design.md#why-is-a-failed-run-not-rolled-back).
+
 `<run>` is the time of the run and its process id, like `20261205-142301-4821`. It is the run's whole
 output without colour or the live progress line, so it reads in an editor.
 The newest twenty are kept. `dot doctor` and `dot config` write none.
+
+## Finish setting up
+
+```
+  <step>       skipped
+  <step>       stopped (exit <n>) -- it comes back on the next run
+```
+
+Neither is a failure of the run. The command's own output is above the second
+line, on the screen only and not in the log. Run `dot apply` again to be
+offered the step once more, or the command it shows by hand. GitHub can take a
+minute to list a key just added, so the check right after may still miss it.
+
+The steps are offered only with a terminal; without one they are printed under
+*Left for you*, as `dot doctor` does.
 
 ## Refusals before anything runs
 
 These stop the run before it links a file or runs a hook. Core packages may
 already be installed, and `dot add` may already have listed the module, so
 after fixing the cause, re-running the same command is safe.
+
+```
+✗ Another dot run is still working on this Mac -- nothing was changed
+    next         let it finish, or press Ctrl-C in its window
+    find it      pgrep -fl 'bin/dot|uninstall.sh|brew'
+```
+
+Two runs at once would fight over Homebrew's download locks. The lock goes
+away with the last process of the run that holds it, so there is no file to
+delete; a `brew` left behind by a killed run holds it too.
+`lock could not be taken` means the lock could not be tried, and the run goes
+on without one.
 
 ```
 ✗ There is no config yet
@@ -217,6 +255,18 @@ Homebrew and updates a clean checkout that is already there.
 
 `brew bundle` failed on `core/Brewfile`, and nothing past it can run without
 those packages. Brew's own output is printed above this line.
+
+```
+✗ The Xcode licence is not accepted, and Homebrew refuses to run without it
+    next         sudo xcodebuild -license accept
+    and then     run the same command again
+```
+
+A new Xcode, or a new version of it, has a licence nobody accepted, and
+Homebrew stops at every command until somebody does. With a terminal
+`dot apply` asks, and this line means the answer was no. A dry run warns and
+goes on. `dot doctor` says it once, under `core`, and shows each module's
+packages as `not checked -- the Xcode licence, above`.
 
 ```
 ✗ config lists <n> modules that do not exist: <names>
@@ -507,7 +557,23 @@ From `dot apply`:
   a cask whose app is already in /Applications: move the app out, then run: dot apply
 ```
 
-Brew's own error is printed above these lines. `brew bundle` takes over an app
+Brew's own error is printed above these lines.
+
+```
+  network      no connection -- waiting about 10 minutes for it to come back
+  network      connected again
+  network      a download failed -- trying again (2 of 3)
+  network      no connection -- gave up waiting
+```
+
+A download the network cut off is tried again, three times at most, and only
+the last try counts as a failure. A transfer that stands still for 30 seconds
+is cut off by `core/data/curlrc`, which brew reads unless you have set
+`HOMEBREW_CURLRC` yourself. `the network failed` below the failure means the
+tries ran out: run the same command again once you are online. `another brew
+holds the download` means a second `brew` is running, and is not tried again.
+
+`brew bundle` takes over an app
 already in `/Applications` when it is the same version; one that differs fails.
 Move it out, and `dot apply` installs the cask. `still unlinked` (or `still linked`) is a formula
 whose link brew could not set; `brew link <name>` shows why. When brew cannot
@@ -520,14 +586,6 @@ output above`.
 
 A module's `apply.sh` runs only once its Brewfile is satisfied, so this
 follows the failure above and is fixed with it.
-
-```
-  no output for 45s -- still running
-```
-
-Not a hang: brew is downloading or building and says nothing until it is
-done. It comes every 15 seconds of silence when there is no live progress
-line (`DOT_PROGRESS=0`, or no terminal).
 
 ```
   unmanaged      could not be listed -- brew did not answer
@@ -1080,11 +1138,12 @@ From `dot remove` and `uninstall.sh`:
 ▲ left alone   ~/.docker/cli-plugins/<plugin> -- no Homebrew left to prove it is ours
 ▲ colima would not stop; try: colima stop
 ▲ the colima VM is still on disk, with its images and volumes
-  Delete it yourself with: colima delete
+  Delete it yourself with: colima delete --data
+  or, once colima is gone: rm -rf ~/.colima
 ```
 
-The VM holds your images and volumes, so it is never deleted for you; run
-`colima delete` when you mean it. With no Homebrew left, nothing can prove a
+The VM holds your images and volumes, so only `uninstall.sh --purge` deletes it
+for you. With no Homebrew left, nothing can prove a
 plugin link is the module's, so it stays; `rm` it if it is. See
 [removing it](../modules/containers/README.md#removing-it).
 
@@ -1105,12 +1164,13 @@ The warning means `mise.lock` in the repo is empty or not in the shape
 [versions are locked](../modules/dev-cli/README.md#versions-are-locked).
 
 ```
-▲ gh           never signed in on this machine -- run: gh auth login
+▲ gh           never signed in on this machine -- run: gh auth login --hostname github.com --git-protocol ssh --skip-ssh-key --web
   what it costs: gh pr, gh repo, and the push that asks for a password
   no credentials in ~/.config/gh/hosts.yml
 ```
 
-The same for `gcloud`, with `gcloud auth login`. Run the command shown. A
+The same for `gcloud`, with `gcloud auth login --update-adc`, which also
+replaces the application default credentials you may have. Run the command shown. A
 row is silent when its tool is not installed; see
 [the sign-ins](../modules/dev-cli/README.md#the-sign-ins-a-fresh-machine-still-owes-you).
 
@@ -1154,7 +1214,7 @@ From `dot remove` and `uninstall.sh`:
 ```
 
 Other projects use the same runtimes, so nothing is deleted. `mise implode`
-removes them all. See
+removes them all, and so does `uninstall.sh --purge`. See
 [removing it](../modules/dev-cli/README.md#removing-it).
 
 ```
@@ -1291,6 +1351,16 @@ Xcode that is gone. Run the command shown, then `dot apply` for the
 simulators. `dot apply` says
 `not selected -- simulator runtimes wait for it` for the same cause. See
 [first time on a machine](../modules/ios/README.md#first-time-on-a-machine).
+When an Xcode is in `/Applications` but not selected, the hint is
+`select it: sudo xcode-select -s <path>` instead. Accept its licence first, with
+the command `dot apply` prints, or brew stops working once it is selected.
+
+```
+✗ components   Xcode has not installed its own components, which the simulators need. Run: dot apply
+```
+
+An Xcode from the App Store that was never opened. `dot apply` runs
+`sudo xcodebuild -runFirstLaunch` for it.
 
 ```
 ✗ runtimes     no <platform> simulator -- SweetPad lists no destination. Run: dot apply
@@ -1316,6 +1386,7 @@ says it too.
 From `dot apply`:
 
 ```
+✗ components   did not install, so the simulators wait -- try: sudo xcodebuild -runFirstLaunch
 ✗ runtime      <platform> did not download -- try: xcodebuild -downloadPlatform <platform>
 ✗ extension    <id> did not install -- try: code --install-extension <id>
 ✗ extension    <id> waits for the code CLI -- the visual-studio-code cask did not install. Run: dot apply
@@ -1708,12 +1779,40 @@ the script prints itself; the module lines are under each module above.
 
 ```
 ✗ unknown option '<word>'
-    next         bash uninstall.sh [--dry-run]
+    next         bash uninstall.sh [--dry-run] [--purge]
 ✗ This is macOS only.
 ✗ Do not run this as root.
 ```
 
-Run it as your own user, with `--dry-run` or nothing.
+Run it as your own user, with those options or none.
+
+```
+✗ This runs in <cask>, which it would remove; nothing was changed
+    next         open Terminal, then: cd <checkout> && bash uninstall.sh
+✗ This Mac was set up from another checkout; nothing was changed
+    next         cd <other checkout> && bash uninstall.sh
+✗ The links on this Mac still say <old path>; nothing was changed
+    next         cd <checkout> && bin/dot apply && bash uninstall.sh
+✗ brew would not say where it is installed; nothing was changed
+    try          brew --prefix
+```
+
+A dry run says the same as a warning and goes on:
+
+```
+▲ terminal     this runs in <cask>, which would be removed -- do the real run from Terminal
+▲ terminal     could not tell which app this is running in -- use Terminal, which stays
+▲ checkout     this Mac was set up from <other checkout> -- the real run must start there
+▲ checkout     the links on this Mac still say <old path> -- run bin/dot apply before the real run
+```
+
+The old path is a checkout you moved, or a link to this one. `dot apply` makes
+the links name this path, and only then can they be recognised and removed.
+
+See [before you run it](uninstall.md#before-you-run-it). "Could not tell" is
+what `tmux` gives; the real run goes on, so check the window yourself.
+`Another dot run is still working` is the same lock
+`dot apply` takes.
 
 ```
 ✗ Refusing to run unattended
@@ -1730,6 +1829,7 @@ output is above. The third means you typed something other than `remove`.
 ▲ left alone   points at a different checkout: ~/.local/bin/dot
 ▲ kept         ~/.local/state/dotfiles/backups
 ▲ left alone   ~/.local/state/dotfiles holds files this repo did not create
+▲ left alone   ~/.local/state/dotfiles -- a link somewhere else, not this repo's doing
 ```
 
 The shim belongs to another checkout, so this one leaves it. The backups are
@@ -1738,9 +1838,31 @@ your own files and are never deleted; see
 Delete them, or the other files in the state folder, once you have looked.
 
 ```
+▲ left alone   ~/.colima -- colima is not installed to delete it with
+✗ colima       could not delete the VM, with every image and volume -- try: colima delete --data --force
+✗ <n> problems above -- stopping before the links, so the next run can finish
+✗ <n> problems above -- the real run will not start until that is fixed
+```
+
+The first two are from `--purge`, and `mise` gives the same two. Without the
+tool, delete the folder yourself. The third follows any failure up to that
+point, a module's included. The last is the dry run's: it lists everything all
+the same. Fix what the lines above name and run the same command again.
+
+```
+▲ data         brew could not list it -- expect settings, sign-ins and documents the apps keep to go
+▲ data         <cask> -- could not be listed
+```
+
+`--purge` could not ask Homebrew what it would take. It still takes it, so stop
+here unless you have a copy of what matters.
+
+```
 ✗ homebrew     looks installed but could not be loaded -- refusing to guess what it owns
 ✗ casks        could not remove <cask> -- remove it by hand, then re-run
 ✗ casks        brew could not list them -- nothing was removed
+✗ casks        brew reported an error, and could not say what is left
+▲ casks        brew reported an error, but no cask is left
 ✗ <n> problems above -- stopping before Homebrew and the repo
 ```
 
@@ -1748,26 +1870,35 @@ Any failure stops the run before Homebrew and the checkout are removed, so
 nothing is stranded; see
 [casks go first](uninstall.md#casks-go-first-while-homebrew-still-works).
 Fix what the lines above it name, for example with
-`brew uninstall --cask --zap <cask>`, then run `bash uninstall.sh` again.
+`brew uninstall --cask <cask>`, then run `bash uninstall.sh` again. If macOS
+refused, allow the terminal under *Privacy & Security > App Management*.
 
 ```
-▲ <n> of those are named by no Brewfile here -- they go too
-▲ 1 of those is named by no Brewfile here -- it goes too
+▲ <n> formulas are named by no Brewfile here -- they go too
+▲ 1 cask is named by no Brewfile here -- it goes too
+▲ packages     could not check for ones you installed yourself -- they go too
 ```
 
-Homebrew's uninstaller removes every formula, including the ones you installed
-by hand. Note what you want to keep before the real run.
+Everything Homebrew installed goes, including what you installed by hand. Note what you want to keep before the real run.
 
 ```
 ▲ uncommitted  <n> files changed in the checkout -- they go with it
-▲ unpushed     <n> commits on no remote -- they go with it
+▲ uncommitted  <n> files changed in <folder> -- they go with it
+▲ ignored      by git, so on no remote -- they go with it
+▲ unpushed     <n> commits on no remote, on any branch -- they go with it
+▲ stashed      <n> changes set aside with git stash -- they go with it
+▲ worktrees    <n> other folders using this checkout's git history -- git stops working there
 ▲ uncommitted  could not be checked -- git status failed
+▲ uncommitted  could not be checked in <folder> -- git status failed
 ▲ unpushed     could not be checked -- git rev-list failed
+▲ stashed      could not be checked -- git stash failed
+▲ worktrees    could not be checked -- git worktree failed
+▲ unsaved work could not be checked -- git would not read the checkout
 ```
 
 The checkout goes last, with `rm -rf`, and these are the parts of it that
 exist nowhere else. Commit and push them, or copy them out, before you type
-`remove`. The last two mean git could not answer, so nothing is known.
+`remove`. `could not be checked` means git gave no answer, so nothing is known.
 
 ```
 ✗ Could not download Homebrew's uninstaller; nothing was changed.
@@ -1785,6 +1916,16 @@ Something appeared in the state folder between the check and the removal.
 Look at what is there; the run stops before Homebrew and the repo.
 
 ```
+No administrator access, so Homebrew and <checkout> were kept.
+Could not remove all of <checkout>; delete what is left of it yourself.
+Interrupted; <checkout> is still there. What Homebrew removed stays removed.
+Interrupted; delete what is left of <checkout> yourself.
+```
+
+From the last step, after the apps are gone. The first means `sudo` said no: run
+the command again with an administrator's password.
+
+```
 Homebrew's uninstaller failed, so <checkout> was kept.
   Read its output above, then remove the checkout yourself.
 ```
@@ -1795,6 +1936,7 @@ script is still there to read.
 
 ```
 uninstall.sh needs bash 5 or newer; this is <version>.
+  If an earlier run already removed Homebrew, only this folder is left to delete.
 ```
 
 Like `dot`, it re-runs itself under `/opt/homebrew/bin/bash`, and prints this

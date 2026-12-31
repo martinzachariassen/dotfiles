@@ -251,8 +251,16 @@ wizard_github_key() {
   grep -qF -- "$body" <<<"$list" || return 1
 }
 
-# Asks until the answer is one, so a slip of the finger throws nothing away.
 __wizard_yes() {
+  local status=0
+  ask_yes "$@" || status=$?
+  if ((status == 2)); then __wizard_cancel; fi
+  return "$status"
+}
+
+# Asks until the answer is one, so a slip of the finger throws nothing away.
+# 0 yes, 1 no, 2 end of input.
+ask_yes() {
   local reply default=${2:-y} hint='[Y/n]'
   if [[ $default == n ]]; then hint='[y/N]'; fi
   while :; do
@@ -264,7 +272,7 @@ __wizard_yes() {
     fi
     # A bare read trips errexit on Ctrl-D, and falling through would read
     # end-of-input as yes.
-    read -r reply || __wizard_cancel
+    read -r reply || return 2
     reply=${reply//[[:space:]]/}
     reply=${reply:-$default}
     case ${reply,,} in
@@ -292,7 +300,11 @@ __wizard_identity() {
       continue
     fi
     say 'Asking GitHub...'
-    if found=$(wizard_github "$login"); then
+    ui_watch asking GitHub
+    status=0
+    found=$(wizard_github "$login") || status=$?
+    ui_unwatch
+    if ((status == 0)); then
       IFS=$'\t' read -r __WIZARD_NAME __WIZARD_EMAIL state __WIZARD_KEY <<<"$found"
       say found "$__WIZARD_NAME <$__WIZARD_EMAIL>"
       if ! __wizard_yes 'Is this you?'; then
@@ -314,7 +326,7 @@ __wizard_identity() {
       fi
       return 0
     else
-      case $? in
+      case $status in
         1) say "No GitHub user named '$login'. Try again." ;;
         3) say "'$login' is an organisation, not a person. Try again." ;;
         4) __wizard_cancel ;;

@@ -84,6 +84,10 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   kills the caller. Use `if`.
 - **Casks before Homebrew** in `uninstall.sh`. Irreversible summaries state
   counts, not categories.
+- **`uninstall.sh` keeps the user's data unless told `--purge`.** It refuses to
+  start in an app it would remove or from a checkout this Mac was not set up
+  from, and a failed hook stops it before the links. A dry run lists the rest,
+  then fails, so the real run never starts.
 
 ## Rules by area
 
@@ -98,6 +102,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   then the first link.
 - **`__module_arg` sets globals and never prints.** Under `$(...)` its
   `--dry-run` export dies, and the verb acts for real.
+- **The Xcode licence is asked about before the first brew,** and Enter means no.
+  `run_checks` asks once; `brew_check` then says `unasked`, never `warn`.
 - **`run_checks` captures by redirect in the current shell, never `$(...)`.**
   The tallies are shell variables.
 - **An apply group renders through a FIFO and a waited-for `&`,** never
@@ -112,6 +118,15 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   - it opens after the argument parse and, for `add` and `remove`, after the
     gate, so a refusal never rotates out a real log;
   - one file per run, twenty kept.
+- **One run at a time.** `__run_lock` holds an open `$HOME`, never a lock file,
+  and is taken before the transcript opens.
+- **An interrupted run says so and stops brew.** Ctrl-C never reaches a process
+  substitution, so `__brew_stop` ends brew's whole tree from the EXIT trap.
+- **Only `bin/dot` runs a `todo`,** only during `apply`, only with a terminal,
+  and only after a yes. A `doctor.sh` declares it beside its `warn` and runs
+  nothing. A skipped step is not recorded; the evidence brings it back.
+- **A step gets the terminal through fd 3,** never `/dev/tty`, which `claude`
+  dies on, and never the run's lock, which `colima` would keep.
 - **No `read -p`**, since the transcript's `sed` holds back a partial line. Ask
   with `say`, then a bare `read`.
 - **`--pull` re-execs the pulled `bin/dot`.** Never let it carry on in the old
@@ -121,8 +136,11 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
 
 - **Seven files, no subdirectories.**
 - **Live frames are whole lines tagged `\e[28m`,** drawn only by the driver
-  with a terminal (`__UI_LIVE`) and only inside a group. The transcript's `sed`
-  drops any tagged line, so a frame never reaches the log.
+  with a terminal (`__UI_LIVE`), by `ui_live_group` or `ui_watch`. The
+  transcript's `sed` drops any tagged line, so a frame never reaches the log.
+- **One progress line, everywhere.** A step that is not instant says
+  `ui_busy VERB WHAT`, and `ui_at` when it knows how far it is. It never draws,
+  and never leaves a wait silent. `install.sh` holds the one copy.
 - **Nothing memoises.** `modules_enabled` is read in subshells and hooks are
   separate processes. Once-per-run work lives in `bin/dot`. Cross-process state
   is an exported input (`DOT_RUN_ID`).
@@ -131,6 +149,8 @@ bash uninstall.sh --dry-run    # likewise, for docs/uninstall.md
   `enabled` array under `[modules]` and no other, check on the copy that the
   name is (or is no longer) listed, validate before the `mv`, write through a
   link to the user's own file, and refuse an array not in the generated shape.
+- **Only a network failure is tried again,** in `brew_bundle`, and only the last
+  try may `fail`. `core/data/curlrc` is what turns a stall into a failure.
 - **taplo always runs with `--no-auto-config`.** A `.taplo.toml` in the working
   directory, as any Rust project has, can exclude the config and pass it.
 - **Older dasel does not validate** and exits 0 on a truncated file; 3.12
@@ -232,7 +252,7 @@ Update the doc in the same commit:
 | A design decision made, or an idea rejected | `docs/design.md` |
 | A new term | `docs/glossary.md` |
 | A new task-shaped workflow | `docs/how-to.md` |
-| A manual setup step | `docs/new-mac.md` |
+| A manual setup step | a `todo` in the module's `doctor.sh`, `docs/new-mac.md` |
 
 `contract.bats` checks four of these: README module names, verbs in `usage()`
 and the README, verb counts in `docs/`, and hook settings in the docs. It also

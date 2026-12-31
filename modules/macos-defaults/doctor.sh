@@ -8,6 +8,8 @@ handlers="${DOT_MODULE_DIR:-$(dirname "$0")}/data/handlers.tsv"
 duti=${DOT_DUTI_BIN:-duti}
 apps_dir=${DOT_APPS_DIR:-/Applications}
 
+# macOS rewrites a float it reads: 0.03333333 comes back as 0.03333333299999999.
+same_float() { LC_ALL=C awk -v a="$1" -v b="$2" 'BEGIN { d = a - b; if (d < 0) d = -d; if (b < 0) b = -b; exit !(a ~ /^-?[0-9.]+$/ && d <= b / 10000) }'; }
 drift=()
 check() {
   local domain=$1 key=$2 want=$4 got
@@ -16,6 +18,7 @@ check() {
     bool:false) want=0 ;;
   esac
   got=$(defaults read "$domain" "$key" 2>/dev/null || echo '<unset>')
+  if [[ $3 == float ]] && same_float "$got" "$want"; then return 0; fi
   if [[ $got != "$want" ]]; then drift+=("$domain $key is $got, expected $want"); fi
 }
 
@@ -39,6 +42,7 @@ else
   dim 'put them back with: dot apply'
 fi
 
+moved=0
 while IFS=$'\t' read -r bundle ext target app _; do
   if [[ -z $bundle || $bundle == '#'* ]]; then continue; fi
   if [[ ! -d $apps_dir/$app.app ]]; then continue; fi
@@ -52,8 +56,12 @@ while IFS=$'\t' read -r bundle ext target app _; do
   else
     warn handlers "$ext opens in ${current:-nothing}, not $app"
     dim 'put it back with: dot apply'
+    moved=$((moved + 1))
   fi
 done <"$handlers"
+if ((moved)); then
+  todo 10 wait 'File types' "macOS asked about $(ui_count "$moved" 'file type') -- pick the new app in each dialog"
+fi
 
 security=0
 if module_setting_bool macos-defaults security_checks true; then security=1; fi
@@ -76,6 +84,7 @@ if ((security)); then
       *'State = 0'*)
         warn firewall 'off -- every listening port on this Mac is reachable'
         dim "turn it on: sudo $fw --setglobalstate on"
+        todo 70 run Firewall 'turn it on; asks for your Mac password' "sudo $fw --setglobalstate on"
         ;;
       *) warn firewall 'could not be read -- socketfilterfw did not answer' ;;
     esac

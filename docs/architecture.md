@@ -52,7 +52,7 @@ Nothing writes before everything has been read.
 
 ```mermaid
 flowchart TD
-  A["dot apply"] --> B["core/Brewfile — phase 1"]
+  A["dot apply"] --> L["the Xcode licence, asked if brew needs it"] --> B["core/Brewfile — phase 1"]
   B --> C{"config.toml exists?"}
   C -- no --> W["wizard (fzf picker)"] --> D
   C -- yes --> D["cfg_parse_problems — TOML parses, schema matches"]
@@ -61,6 +61,7 @@ flowchart TD
   F ==> G["core links + ~/.local/bin/dot"]
   G --> H["each module: Brewfile → links → apply.sh"]
   H --> I["run_checks — the same checks dot doctor runs"]
+  I --> J["Finish setting up — offers what only you can do, then checks again"]
 ```
 
 Everything above the thick arrow only reads. `modules_preflight` is the last
@@ -203,9 +204,26 @@ tools:
 | `cloud-k8s` | `az` is signed in; the `kubelogin` on `PATH` is Azure's; the GKE auth plugin is installed and on `PATH`; no kubeconfig uses an auth kubectl removed |
 | `ssh` | the 1Password agent is live **and** holds a key |
 | `apps` | the menu bar apps have been opened at least once; the Claude app has its settings |
-| `ios` | the selected developer directory is a working Xcode, not the Command Line Tools; the iOS and watchOS simulators exist, in the version that Xcode builds for; SweetPad and Swift are in VS Code; `swift-lsp` is in Claude Code |
+| `ios` | the selected developer directory is a working Xcode, not the Command Line Tools; Xcode has installed its own components; the iOS and watchOS simulators exist, in the version that Xcode builds for; SweetPad and Swift are in VS Code; `swift-lsp` is in Claude Code |
 | `zsh` | the account's login shell is zsh, so any of it is read; `~/.config/op` is `700`, the only mode `op` will read its references from |
 | `macos-defaults` | FileVault, the firewall, the update switches, the default browser, file handlers |
+
+A check whose cure is yours to give declares a step beside its warning:
+`todo ORDER KIND LABEL WHY COMMAND...`. It is a record like any other, so
+`doctor.sh` still changes nothing. `dot doctor` prints the steps as *Left for
+you*. `dot apply` with a terminal goes through them as *Finish setting up*,
+and runs the checks once more if one was taken. The order is a number on each
+step, since modules cannot depend on each other. The kinds:
+
+| Kind | Enter means | Does |
+|---|---|---|
+| `run` | yes | runs the commands, stopping at the first that fails |
+| `ask` | no | the same |
+| `wait` | yes | runs a command if there is one, then waits for Enter |
+| `apply` | no | runs the commands, then applies the module again |
+
+A command gets the terminal itself, past the transcript, so a one-time code
+never reaches the log. Ctrl-C there stops that step and not the run.
 
 Four rules keep this from becoming noise, and they are the same four
 everywhere:
@@ -263,6 +281,20 @@ line, and that is the only shape these will edit. Reformat it by hand —
 rather than rewrite a file they can no longer claim to understand.
 Hand-editing is a supported workflow; being reformatted behind your back is
 not.
+
+## When the network goes away
+
+curl has no stall limit of its own under Homebrew, so a transfer that lost its
+network would hang for good. `brew bundle` therefore runs with
+`core/data/curlrc`, which cuts off a transfer after 30 seconds near zero.
+`brew_bundle` then reads what brew said: a network failure is waited out and
+the same Brewfile run again, three tries in all. A held lock, a bad checksum,
+a 404 and everything else fail at once, since trying again would not help.
+
+Only one `apply`, `add` or `remove` runs at a time. The lock is `lockf` on an
+open `$HOME`, so nothing is written and nothing goes stale. Ctrl-C does not
+reach brew by itself, since bash starts it with that signal ignored, so the
+EXIT trap stops brew and every process below it.
 
 ## Dry runs
 
@@ -330,23 +362,51 @@ it `Done` and gives the run's time instead of `Plan`, then runs the same checks
 `Installing` lines is a download or a build. It names a whole batch before it
 installs any of it, so a package gets its `installed` line only once brew has
 exited, and after a failure only if `brew bundle check` no longer misses it. A
-package installed alone also gets its size and time. With a terminal attached,
-the silence becomes one line redrawn in place:
-a bar, a percentage, megabytes, speed and time left while the download is
-growing in `$(brew --cache)/downloads`, and `installing` with a clock once it is
-not. The total comes from the cask URL's `Content-Length`, one request per cask;
-a bottle's URL needs a token, so a formula shows megabytes and speed without a
-bar. A batch shows how many packages it holds, with no total. The line is a
-frame: a whole line tagged with an escape sequence that draws
+package installed alone also gets its size and time.
+
+### The progress line
+
+Every step that takes time is drawn as one line, redrawn in place, always with
+the same parts in the same order:
+
+```
+      ⠧ downloading  slack (1/3)  ━━━━━╸━━━━━━━━━━━━━━   28%  43/153 MB  35 MB/s  ~4s
+      ⠹ installing   3 packages  ━━━━━━╸━━━━━━━━━━━━━   33%  1/3  0:01
+      ⠴ installing   Xcode's components  ━━━━━━━━━━━━━━━━━━━━  0:00
+```
+
+What is done, to what, a bar, how far, how fast, and the time left, or the time
+gone when that is unknown. With no percentage to show, the bar moves back and
+forth rather than guess one.
+
+- **Whoever does the work only says so.** `ui_busy VERB WHAT` starts a step and
+  `ui_at GOT TOTAL UNIT [WHAT]` says how far it is, in bytes, a count or
+  percent. Both are records like `ok` and `info`, and any of those ends the step.
+- **One place draws,** in `lib/ui.sh`: the group's renderer, or `ui_watch`
+  outside a group, for `git`, GitHub and the checks. It keeps the clock, the
+  speed and the motion, so a step that says nothing at all still has a line.
+- **`ui_quote PARSER`** reads another program's output. The parser turns the
+  lines it knows into `ui_at`, and the rest is shown.
+- **Homebrew says nothing while it downloads,** so the disk is asked instead.
+  brew names its cache path for each package and missing dependency, the server
+  gives each size in one request, and the files' growth is the progress. A size
+  nobody gives leaves the total out. Installed packages are counted in the
+  Cellar and the Caskroom.
+- **Nothing is drawn while something asks for a password.** sudo turns the
+  terminal's echo off while it asks, and that is what is looked for.
+- **`install.sh` has its own copy, in ASCII,** since it runs before the clone
+  exists. There a command's output is kept back, and shown if it fails.
+- **A step that owns the terminal has none:** the sign-ins, `colima start`,
+  `xcodes install` and Homebrew's uninstaller.
+
+The line is a frame: a whole line tagged with an escape sequence that draws
 nothing, moved over by the next with a cursor-up. Whole lines keep their place in
 the transcript's line-buffered stream, and the transcript's `sed` drops any line
 carrying the tag, so the log holds the `installed` line and never the frames.
 A frame is fitted to the width, since a wrapped one leaves a row the cursor-up
-cannot reach: speed and time left go first, then megabytes.
+cannot reach: the speed goes first, then the amount, then the time.
 Without a terminal, with `TERM=dumb`, or with `DOT_PROGRESS=0`, there are no
-frames; a `no output for 45s -- still running` line comes every
-`DOT_UI_HEARTBEAT` seconds instead: a whole number, 15 when unset or anything
-else.
+frames, and a slow step is silent between its `→` line and its result.
 
 In `dot doctor` a module that reports nothing wrong collapses to one line naming
 the checks that passed; names that do not fit are counted, as `+2`, rather than
@@ -429,6 +489,14 @@ A record is recognised wherever it starts on a line: a hook whose last
 `printf` had no newline would otherwise glue the `foldshut` record to its
 text, and the group would show green over a failure. `__ui_lines` splits such a
 line before a record and keeps a last line that has no newline.
+
+The verdict counts what went wrong during the whole run, and lists what the
+checks found at the end. When the two differ, a line under the list says how
+many came up earlier.
+
+A check that was not made for a reason already reported is `unasked`: its
+module is neither clean nor a finding, and the verdict counts it on a line of
+its own. brew under an unaccepted Xcode licence is the one case.
 
 The verdict's "in X of Y modules" is earned the same way: it is appended only
 when the grouped findings account for every counted one. Orphan links, the

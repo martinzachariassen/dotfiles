@@ -1,2 +1,2 @@
-gh	gh	.config/gh/hosts.yml	(oauth_token|users?):	gh auth login	gh pr, gh repo, and the push that asks for a password
-gcloud	gcloud-cli	.config/gcloud/configurations/config_default	^account[[:space:]]*=[[:space:]]*[^[:space:]]	gcloud auth login	every gcloud call, and the ADC other SDKs read
+gh	gh	.config/gh/hosts.yml	(oauth_token|users?):	gh auth login --hostname github.com --git-protocol ssh --skip-ssh-key --web	gh pr, gh repo, and the push that asks for a password	30
+gcloud	gcloud-cli	.config/gcloud/configurations/config_default	^account[[:space:]]*=[[:space:]]*[^[:space:]]	gcloud auth login --update-adc	every gcloud call, and the ADC other SDKs read (replaces one you have)	60

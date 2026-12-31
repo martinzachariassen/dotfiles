@@ -10,11 +10,13 @@ is the reasoning behind them.
 [Why bash?](#why-bash-and-why-bash-5) ·
 [Why five verbs?](#why-exactly-five-verbs) ·
 [Why is uninstall a script?](#why-is-uninstall-a-script-and-not-a-verb) ·
+[Why does uninstall keep your data?](#why-does-uninstall-keep-your-data) ·
 [Why does install.sh stand alone?](#why-does-installsh-share-no-code)
 
 **Files and state**
 [Why symlinks?](#why-symlinks-and-why-only-files) ·
 [Why no state file?](#why-is-there-no-state-file) ·
+[Why is a failed run not rolled back?](#why-is-a-failed-run-not-rolled-back) ·
 [Why no templating?](#why-no-templating) ·
 [Why is config.toml written once?](#why-is-configtoml-generated-once-and-then-edited-one-line-at-a-time) ·
 [Why does the wizard ask for a GitHub username?](#why-does-the-wizard-ask-for-a-github-username) ·
@@ -32,7 +34,9 @@ is the reasoning behind them.
 
 **Checks**
 [Why does doctor never write?](#why-does-doctor-never-write) ·
-[Why off switches?](#why-does-every-check-this-repo-cannot-fix-have-an-off-switch)
+[Why off switches?](#why-does-every-check-this-repo-cannot-fix-have-an-off-switch) ·
+[Why does apply offer the last steps?](#why-does-dot-apply-offer-the-last-steps) ·
+[Why does apply ask about the Xcode licence?](#why-does-dot-apply-ask-about-the-xcode-licence)
 
 **Working on it**
 [Why is CLAUDE.md the rulebook?](#why-is-claudemd-the-rulebook) ·
@@ -97,6 +101,21 @@ cask included. It should not sit behind the command you type every day, one
 typo away from `dot apply`. As `bash uninstall.sh`, it asks you to type
 `remove` after showing its own dry run. More in [uninstall.md](uninstall.md).
 
+## Why does uninstall keep your data?
+
+*(2026-12-31)* It used to pass `--zap` for every cask, so a reset took the
+browser profile and the editor's settings with it, behind one line in the
+preview. The repo installed the apps; it did not make what you put in them.
+So the default takes back what the repo put there, and `--purge` is for a Mac
+you want empty.
+
+It is one option and not a question per kind of data. `--dry-run --purge` can
+then show exactly what the real run does, and nothing asks halfway through. The
+tools' own commands do the deleting, before the tools go: `mise uninstall --all`
+rather than `mise implode`, which also takes a directory other users may share.
+
+The uninstall writes no log. It would be one more thing left behind.
+
 ## Why does install.sh share no code?
 
 It is fetched with `curl` and runs before the repo has been cloned. A
@@ -125,6 +144,17 @@ looking: symlinks that point into the checkout, packages Homebrew lists,
 headers in generated files. Uninstall then comes for free. It is the
 orphan scan run with nothing enabled, so every link is unclaimed. More in
 [architecture.md](architecture.md#derive-never-record).
+
+## Why is a failed run not rolled back?
+
+*(2026-12-30)* Rolling back would uninstall packages that arrived whole, only
+to download them again, and telling what this run did from what was there
+before needs the record this repo does not keep. A second run is cheap
+instead: it skips what is in place, and the wizard's answers are already in
+`config.toml`. So a run waits for a lost network and tries the downloads
+again, an interrupted one says that the same command carries on, and a lock
+keeps two runs from working at once. More in
+[architecture.md](architecture.md#when-the-network-goes-away).
 
 ## Why no templating?
 
@@ -301,6 +331,25 @@ declining one is dropping its row and its Brewfile line, then
 The flip side is that a check that *could not run* is never green. It is a
 third answer, a warning, because "I could not tell" is not "fine".
 
+## Why does dot apply offer the last steps?
+
+*(2026-12-31)* A new Mac ended on ten warnings, each with a command to copy,
+in an order only the docs knew. The checks already know what is missing, so
+they declare the cure as well, and `dot apply` runs it after a yes. Nothing is
+remembered about a skipped step: the check finds it again. A dry run does not
+offer them, because it does not run the checks either. Launch at login for
+Raycast and Stats stays a warning, for the reason
+[below](#considered-and-rejected). More in
+[architecture.md](architecture.md#installed-is-not-set-up).
+
+## Why does dot apply ask about the Xcode licence?
+
+*(2026-12-31)* An Xcode nobody opened stops every `brew` command, so a run
+died in phase 1 and `dot doctor` warned once per module without the reason.
+The question comes before the first brew, and Enter means no: accepting a
+licence is the user's act, so the repo never does it unasked. `doctor` asks
+once and reports one cause.
+
 ## Why is CLAUDE.md the rulebook?
 
 Changes to this repo are made by me and by agents, and both need the same
@@ -420,6 +469,10 @@ new arguments.
 - **This Mac as a self-hosted runner.** The repo is public, so a pull request
   from a fork could run its code here. `make check-pr` runs only when I start it
   ([above](#why-do-pull-request-checks-run-on-my-mac)).
+- **A line every 15 seconds of silence.** `still running` said nothing about
+  what, and filled the log. The
+  [progress line](architecture.md#the-progress-line) replaced it on a terminal;
+  without one, silence is better than noise.
 - **`alias grep='rg'`.** The two take different flags: `grep -rn X .` ran as
   `rg -r n`, which prints every match replaced by `n` and exits 0. `rg` stays
   installed under its own name.

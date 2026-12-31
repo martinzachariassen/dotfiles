@@ -43,7 +43,7 @@ while IFS='=' read -r key value; do
 done <"${DOT_MODULE_DIR:-$(dirname "$0")}/data/npmrc"
 
 signin="${DOT_MODULE_DIR:-$(dirname "$0")}/data/signin.tsv"
-while IFS=$'\t' read -r cmd _ rel pattern login costs; do
+while IFS=$'\t' read -r cmd _ rel pattern login costs order; do
   if [[ -z $cmd || $cmd == '#'* ]]; then continue; fi
   if ! command -v "$cmd" >/dev/null 2>&1; then continue; fi
 
@@ -55,5 +55,6 @@ while IFS=$'\t' read -r cmd _ rel pattern login costs; do
     warn "$cmd" "never signed in on this machine -- run: $login"
     dim "what it costs: $costs"
     dim "no credentials in ~/$rel"
+    todo "$order" run "$cmd" "sign in: $costs" "$login"
   fi
 done <"$signin"

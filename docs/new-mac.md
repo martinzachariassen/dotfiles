@@ -94,8 +94,14 @@ with warnings: several things still do not work, because they need a
 password, a click or an Apple ID. With the `ios` module it also ends with a
 problem and exit status 1, because no Xcode is selected yet. Each of them is reported by `dot doctor`
 until it is done; the full list of those checks is
-[Installed is not set up](architecture.md#installed-is-not-set-up). Do them
-in this order, since the later ones lean on the earlier ones.
+[Installed is not set up](architecture.md#installed-is-not-set-up).
+
+Before it ends, `dot apply` goes through most of them with you under *Finish
+setting up*: 1Password, `gh`, Claude's key on GitHub, `claude`, `gcloud`, the
+firewall, `colima` and Xcode. Answer yes or skip; a skipped step comes back on
+the next `dot apply`. The list below is the same steps by hand, plus what the
+run cannot do for you. Do them in this order, since the later ones lean on the
+earlier ones.
 
 With a config you put back, copy `~/.config/zsh/local.zsh` and
 `~/.ssh/config.local` back too.
@@ -119,7 +125,7 @@ With a config you put back, copy `~/.config/zsh/local.zsh` and
    ```sh
    git -C ~/Developer/personal/dotfiles remote set-url origin git@github.com:martinzachariassen/dotfiles.git
    ```
-2. **`gh auth login --git-protocol ssh --skip-ssh-key` and `gcloud auth login`**,
+2. **`gh auth login --git-protocol ssh --skip-ssh-key` and `gcloud auth login --update-adc`**,
    for the `dev-cli` module. With HTTPS, `gh` offers to write a credential
    helper to the global git config, which is a link into this repo.
    Both tools are installed and signed in to nothing. See
@@ -158,10 +164,11 @@ With a config you put back, copy `~/.config/zsh/local.zsh` and
    `gke-creds <project> <location> <cluster>` for each GKE one.
    The names are not in the repo. See
    [using it](../modules/cloud-k8s/README.md#using-it).
-8. **Xcode, for the `ios` module only.** Run
+8. **Xcode, for the `ios` module only.** Say yes to it in `dot apply`, or run
    `xcodes install --latest --select --experimental-unxip` (it needs an
    Apple ID and `sudo`), then `dot apply` again to fetch the simulators and
-   the `swiftlint` CLI. To build to a real device, also sign in once under
+   the `swiftlint` CLI. One from the App Store works too: `dot apply` asks
+   about its licence and your password, and does the rest. To build to a real device, also sign in once under
    **Xcode > Settings > Accounts**. See
    [first time on a machine](../modules/ios/README.md#first-time-on-a-machine).
 

@@ -158,3 +158,9 @@ live_socket() {
   [ -n "$resolved" ]
   [ "$resolved" != none ]
 }
+
+@test "doctor: an agent that is off is a step to take in 1Password" {
+  export DOT_UI_RECORDS=1
+  doctor
+  [ "$(todos | cut -d'|' -f2,3,5)" = 'wait|1Password|open -a 1Password' ]
+}

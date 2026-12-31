@@ -13,6 +13,14 @@ All notable changes to this repo. The format follows
   bar, archives idle sessions after a week and shows banners. Quit Claude before
   `dot apply`, or nothing is written.
 - `claude-code`: Catppuccin Latte and Frappe in the Code tab of the Claude app.
+- `dot apply` ends by offering the steps only you can take, one at a time:
+  1Password, `gh`, Claude's key on GitHub, `claude`, `gcloud`, the firewall,
+  `colima` and Xcode. `dot doctor` lists them as *Left for you*.
+- An Xcode from the App Store works without a command by hand: `dot apply` asks
+  about its licence before running brew, and `ios` installs its components
+  before the simulators. `dot doctor` names the licence once.
+- `uninstall.sh --purge` takes your apps' data, the colima VM and the `mise`
+  runtimes too, and its dry run lists the apps' files by name.
 
 ### Removed
 
@@ -23,12 +31,28 @@ All notable changes to this repo. The format follows
 
 ### Changed
 
+- `uninstall.sh` keeps your apps' settings and data. It used to take them every
+  time.
+- Every slow step shows the same progress line: what is being done, to what, a
+  bar, and how far it is. That covers packages, simulators, `mise` runtimes,
+  extensions, plugins, `git`, the checks and `install.sh`. The `still running`
+  lines and `DOT_UI_HEARTBEAT` are gone.
 - No GitHub workflow runs on a pull request or a merge. `make check-pr` on the
   Mac is the only gate, and the `ci` workflow is gone. `brew-audit` and
   `install-smoke` run weekly, early on Sunday UTC, or when started by hand.
 
 ### Fixed
 
+- `uninstall.sh` refuses to run in a terminal app it would remove, from the
+  wrong checkout, or beside another run. It names work on any branch, in a stash
+  or in a worktree, and no longer removes Homebrew when it cannot tell whether
+  the apps are gone.
+- `macos-defaults`: a float macOS rewrote in its last digits is no longer drift.
+- A lost network no longer hangs `dot apply`. A stalled download is cut off,
+  the run waits for the connection and tries again.
+- Ctrl-C says the run was interrupted, and stops the brew it started. A second
+  run refuses while one is still going.
+- The verdict says when some of the problems it counts came up earlier.
 - A package that failed under Homebrew 7 is no longer shown as installed. A
   package gets its `installed` line only once brew has exited.
 - `dot doctor` checks every enabled module in the terminal that ran

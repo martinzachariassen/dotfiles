@@ -328,3 +328,11 @@ remove_vm() {
   grep -qE '^  dnsHosts:' "$t"
   grep -qE '^    host\.docker\.internal: host\.lima\.internal' "$t"
 }
+
+@test "doctor: a missing VM is a step that starts one" {
+  with_colima
+  run env -u DOCKER_HOST DOT_UI_RECORDS=1 HOME="$HOME" DOT_ROOT="$DOT_ROOT" PATH="$DOT_TMP/bin:$PATH" \
+    "$BASH" "$DOT_ROOT/modules/containers/doctor.sh"
+  [ "$(todos | cut -d'|' -f2,3,5)" = 'run|colima|colima start' ]
+  [ ! -e "$DOT_TMP/colima-calls" ]
+}

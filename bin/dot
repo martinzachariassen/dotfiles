@@ -24,6 +24,7 @@ __transcript_start() {
   if [[ $DOT_DRY_RUN == 1 ]]; then
     return 0
   fi
+  __run_lock
 
   __DOT_LOG="$DOT_STATE/logs/$DOT_RUN_ID-$verb.log"
   # A byte, not a touch: a full disk still makes an empty file, and then sed
@@ -90,9 +91,8 @@ usage() {
   heading 'Environment'
   ui_row 18 NO_COLOR 'set to anything: no colour'
   ui_row 18 DOT_ASCII=1 'ASCII markers, the same widths'
-  ui_row 18 DOT_PROGRESS=0 'no live progress line while brew downloads'
+  ui_row 18 DOT_PROGRESS=0 'no live progress line'
   ui_row 18 DOT_COLUMNS 'the width to lay out for, 40 to 100'
-  ui_row 18 DOT_UI_HEARTBEAT 'seconds of silence before "still running" (15)'
 
   heading 'Files'
   say config "${DOT_CONFIG/#$HOME/\~}"
@@ -140,6 +140,7 @@ __help() {
       ui_row 14 2 'read the config, check every module name, parse every hook'
       ui_row 14 3 'per module: Brewfile, then links into $HOME, then apply.sh'
       ui_row 14 4 'the same checks dot doctor runs, showing only what failed'
+      ui_row 14 5 'offers the steps only you can take: sign-ins, sudo, dialogs'
       dim 'A real file in the way of a link is moved to the backups, never deleted.'
       dim 'Safe to run again: a second run changes nothing and says so.'
       heading 'Options'
@@ -190,12 +191,29 @@ __pull() {
     die 'pull: the repo has uncommitted changes -- not pulling over them' \
       see "git -C $repo status"
 
-  if ! git -C "$DOT_ROOT" pull --ff-only 2>&1 | ui_quote; then
+  ui_watch pulling "$repo"
+  if ! git -C "$DOT_ROOT" pull --ff-only --progress 2>&1 | ui_quote __git_progress; then
     die 'pull: git could not fast-forward -- nothing was applied' \
       inspect "git -C $repo log --oneline --graph -20"
   fi
 
+  ui_unwatch
   exec "$BASH" "$DOT_ROOT/bin/dot" apply "$@"
+}
+
+# git counts objects, not bytes, and only when asked: a pipe is not a terminal.
+__git_progress() {
+  if [[ $1 =~ ^(Receiving\ objects|Resolving\ deltas):\ +([0-9]+)% ]]; then
+    ui_at "${BASH_REMATCH[2]}" 100 percent
+    return 0
+  fi
+  [[ $1 == 'remote: '*ing' objects: '* || $1 == 'remote: Total '* ]]
+}
+
+# As git fetch --quiet, which has no progress either.
+__fetch_progress() {
+  __git_progress "$1" && return 0
+  [[ $1 == 'From '* || ($1 == *' -> '* && $1 != ' ! '*) ]]
 }
 
 cmd_apply() {
@@ -272,12 +290,86 @@ cmd_apply() {
 
   if [[ $DOT_DRY_RUN != 1 ]]; then
     DOT_UI_HIDE_CLEAN=1
+    local failures=$DOT_FAILURES warnings=$DOT_WARNINGS
     run_checks 'Checking' 'the same checks as: dot doctor'
+    if __finish; then
+      DOT_FAILURES=$failures DOT_WARNINGS=$warnings
+      ui_forget_groups
+      run_checks 'Checking again' 'after the steps above'
+    fi
     DOT_UI_HIDE_CLEAN=''
   fi
 
   __run_end
   return 0
+}
+
+# Offers each step the checks found. 0 when one was taken, so the checks are
+# worth running again.
+__finish() {
+  local entry i=0 taken=1
+  ((${#DOT_TODOS[@]})) || return 1
+  __at_terminal || return 1
+  ui_todos_sort
+  heading 'Finish setting up' "$(ui_count "${#DOT_TODOS[@]}" step)"
+  say 'What only you can do. Skip what you like; it comes back on the next run.'
+  for entry in "${DOT_TODOS[@]}"; do
+    i=$((i + 1))
+    if __finish_step "$i" "${#DOT_TODOS[@]}" "$entry"; then taken=0; fi
+  done
+  return "$taken"
+}
+
+# run    a command, yes by default
+# ask    the same, no by default
+# wait   a command if there is one, then time to do the rest by hand
+# apply  as ask, then the module is applied again with what the command brought
+__finish_step() {
+  local i=$1 n=$2 default=y status=0 one
+  local -a f
+  IFS=$__UI_FS read -ra f <<<"$3"
+  local group=${f[1]} kind=${f[2]} label=${f[3]} why=${f[4]}
+
+  step "$i" "$n" "$label" "$why"
+  for one in "${f[@]:5}"; do dim "$one"; done
+  if [[ $kind == ask || $kind == apply ]]; then default=n; fi
+
+  if ((${#f[@]} > 5)); then
+    if ! ask_yes 'Do this now?' "$default"; then
+      dim "$label" 'skipped'
+      return 1
+    fi
+    for one in "${f[@]:5}"; do
+      __on_terminal "$one" || status=$?
+      if ((status)); then
+        dim "$label" "stopped (exit $status) -- it comes back on the next run"
+        return 0
+      fi
+    done
+  fi
+  case $kind in
+    wait)
+      say 'Press Enter when it is done.'
+      read -r _ || return 1
+      ;;
+    apply) __apply_group "$group" "$(module_desc "$group")" module_apply "$group" ;;
+  esac
+}
+
+# The terminal itself, past the transcript: a sign-in prints codes no log should
+# hold. fd 3 for input as well, since claude dies on the /dev/tty install.sh gives.
+__on_terminal() {
+  local status=0 input=0
+  if [[ -t 3 ]]; then input=3; fi
+  # Caught, not ignored: the command dies of Ctrl-C and the run goes on.
+  trap : INT
+  (
+    # colima outlives the run, and would hold its lock.
+    if [[ -n $__DOT_LOCK ]]; then exec {__DOT_LOCK}<&-; fi
+    exec "$BASH" -c "$1" <&"$input" >&3 2>&4 3>&- 4>&-
+  ) || status=$?
+  trap __run_interrupted INT
+  return "$status"
 }
 
 __RUN_BEGAN=0
@@ -286,6 +378,7 @@ __RUN_BEGAN=0
 __run_start() {
   local title=$1 mode='' tone=''
   __RUN_BEGAN=$(ui_now)
+  trap __run_interrupted INT TERM
   __UI_TALLY=$(mktemp "${TMPDIR:-/tmp}/dot-changes.XXXXXX" 2>/dev/null) ||
     die 'No temporary file can be made' TMPDIR "${TMPDIR:-/tmp}"
   if [[ $DOT_DRY_RUN == 1 ]]; then
@@ -300,10 +393,38 @@ __run_start() {
   if [[ -n $__DOT_LOG ]]; then say log "${__DOT_LOG/#$HOME/\~}"; fi
 }
 
+__at_terminal() { [[ ${DOT_INTERACTIVE:-} == 1 || (-t 0 && -t 3) ]]; }
+
+# Before the first brew, which a missing licence stops. Asked, never assumed:
+# accepting it is the user's to do.
+__accept_licence() {
+  local accept='sudo xcodebuild -license accept'
+  xcode_licence_missing || return 0
+  if [[ $DOT_DRY_RUN == 1 ]]; then
+    warn licence "the Xcode licence is not accepted, so brew cannot answer -- run: $accept"
+    return 0
+  fi
+  if __at_terminal; then
+    say licence 'Xcode is installed, but its licence is not accepted. Homebrew refuses to run until it is.'
+    dim 'read it with: sudo xcodebuild -license'
+    dim "accept it with: $accept"
+    if ask_yes 'Accept the Xcode licence now? It asks for your Mac password.' n; then
+      __on_terminal "$accept" || true
+      if ! xcode_licence_missing; then
+        ok licence 'accepted'
+        return 0
+      fi
+    fi
+  fi
+  die 'The Xcode licence is not accepted, and Homebrew refuses to run without it' \
+    next "$accept" 'and then' 'run the same command again'
+}
+
 __core_packages() {
   if ! brew_load; then
     die 'Homebrew is not installed' next "bash $(printf '%q' "$DOT_ROOT/install.sh")"
   fi
+  __accept_licence
   __apply_group packages 'core/Brewfile' brew_bundle "$DOT_ROOT/core/Brewfile" core ||
     die 'Core packages did not install' next 'fix the brew errors above, then re-run'
 }
@@ -360,6 +481,7 @@ __run_end() {
 
   fs_report
   ui_verdict '' module
+  ui_todos
   __transcript_end
   if [[ $DOT_DRY_RUN == 1 ]]; then
     if [[ -n $tally ]]; then
@@ -548,15 +670,20 @@ cmd_config() {
 # Captured by a redirect in this shell, never `$(...)`: a subshell drops the
 # tallies.
 __checks_sink=''
+__CHECKS=0
 
 # Exported, not a `VAR=x fn` prefix: on a function that depends on POSIX mode.
 __check_group() {
   local name=$1 note=$2 status=0
   shift 2
+  ui_watch checking "$name"
+  ui_at "$DOT_GROUPS_TOTAL" "$__CHECKS" count
   export DOT_UI_RECORDS=1
   "$@" >"$__checks_sink" 2>&1 || status=$?
   if ((status)); then fail "$name: checks stopped (exit $status)" 2>>"$__checks_sink"; fi
   unset DOT_UI_RECORDS
+  ui_unwatch
+  if ((__DOT_STOPPED)); then __run_stop; fi
   ui_group "$name" "$note" "$__checks_sink"
 }
 
@@ -566,6 +693,9 @@ __core_checks() {
     fail config "lists unknown module '$unknown' -- dot apply will refuse"
   done < <(modules_unknown)
 
+  if [[ -n ${DOT_BREW_REFUSED:-} ]]; then
+    fail licence 'the Xcode licence is not accepted, and brew refuses to run -- run: sudo xcodebuild -license accept'
+  fi
   brew_check "$DOT_ROOT/core/Brewfile" core
   fold_status 'core checks failed' "$BASH" "$DOT_ROOT/core/doctor.sh"
   fs_check_tree "$DOT_ROOT/core" || fail files 'core files are not linked -- run: dot apply'
@@ -575,10 +705,13 @@ run_checks() {
   local title=${1:-Checks} note=${2:-}
 
   __checks_sink=$(mktemp "${TMPDIR:-/tmp}/dot-checks.XXXXXX")
+  DOT_BREW_REFUSED=''
+  if xcode_licence_missing; then DOT_BREW_REFUSED=1; fi
 
   local name
   local -a names
   mapfile -t names < <(modules_enabled)
+  __CHECKS=$((${#names[@]} + 1))
 
   if [[ -z $note ]]; then note="core + $(ui_count "${#names[@]}" module)"; fi
   heading "$title" "$note"
@@ -611,6 +744,7 @@ __orphan_report() {
     __ui_render dim orphans 'could not be checked -- the config does not parse' "$__UI_GROUP_W"
     return 0
   fi
+  ui_watch checking 'for links left behind'
   while IFS=$'\t' read -r path mod; do
     found=1
     path=${path/#$HOME/\~}
@@ -621,6 +755,7 @@ __orphan_report() {
       bymod[$mod]+=$path$'\n'
     fi
   done < <(fs_orphans)
+  ui_unwatch
 
   if ((found == 0)); then
     [[ -n ${DOT_UI_HIDE_CLEAN:-} ]] || __ui_render ok orphans 'none' "$__UI_GROUP_W"
@@ -658,7 +793,9 @@ __orphan_report() {
 
 __unmanaged_report() {
   local out line status=0
+  ui_watch checking 'for packages no Brewfile names'
   out=$(brew_unmanaged) || status=$?
+  ui_unwatch
 
   case $status in
     0) [[ -n ${DOT_UI_HIDE_CLEAN:-} ]] || __ui_render ok unmanaged 'none' "$__UI_GROUP_W" ;;
@@ -681,9 +818,11 @@ __unmanaged_report() {
 __fetch() {
   local repo=${DOT_ROOT/#$HOME/\~}
   info fetch "git fetch in $repo"
-  if ! GIT_TERMINAL_PROMPT=0 git -C "$DOT_ROOT" fetch --quiet 2>&1 | ui_quote; then
+  ui_watch fetching "$repo"
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$DOT_ROOT" fetch --progress 2>&1 | ui_quote __fetch_progress; then
     warn fetch 'could not reach the remote -- comparing against the last fetch'
   fi
+  ui_unwatch
 }
 
 cmd_doctor() {
@@ -710,6 +849,8 @@ cmd_doctor() {
 
   heading 'Result'
   ui_verdict 'Everything looks right.' module
+  ui_todos
+  if ((${#DOT_TODOS[@]})); then dim 'dot apply goes through these with you.'; fi
   if [[ -z ${DOT_VERBOSE:-} ]] && ((DOT_FAILURES + DOT_WARNINGS > 0)); then
     dim 'Every check, including the ones that passed: dot doctor --verbose'
   fi

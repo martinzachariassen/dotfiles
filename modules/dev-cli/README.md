@@ -115,9 +115,9 @@ generic `$HOME` snapshot only fires on a machine that *has* mise.
 ### The sign-ins a fresh machine still owes you
 
 Installing `gh` and `gcloud` is one `dot apply`. Being able to
-*use* them is two more commands, and nothing says so — the run finishes
-green and the first 401 arrives an hour later. So `doctor.sh` reads
-`data/signin.tsv` and reports each one:
+*use* them is two more commands, and without a word about it the first 401
+arrives an hour later. So `doctor.sh` reads `data/signin.tsv` and reports each
+one, and `dot apply` [offers to run it](../../docs/architecture.md#installed-is-not-set-up):
 
 | Column | |
 |---|---|
@@ -127,6 +127,7 @@ green and the first 401 arrives an hour later. So `doctor.sh` reads
 | 4 | the pattern that proves it — an ERE, matched against that file |
 | 5 | the command that puts it there |
 | 6 | what it costs — printed under the warning, and the reason to act on it |
+| 7 | where its step comes when `dot apply` offers it |
 
 It looks for the **credential store on disk** and never asks the tool.
 `gcloud auth list` creates its config directory on a machine that has none —
@@ -163,6 +164,9 @@ It deletes nothing. There is nothing safe to delete, and that is the point.
 | Left alone | Yours to run |
 |---|---|
 | `~/.local/share/mise` — language runtimes | `mise implode` |
+
+[`uninstall.sh --purge`](../../docs/uninstall.md#what---purge-adds) is the one
+that does delete them, because you asked it to.
 
 The lines it added to `~/.npmrc` go, when they still hold exactly what was
 written; the rest of the file stays.

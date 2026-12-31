@@ -10,6 +10,13 @@ brew_load() {
   return 1
 }
 
+# Homebrew's own test (its brew.sh): with an Xcode whose licence nobody accepted,
+# it refuses nearly every command.
+xcode_licence_missing() {
+  local out
+  ! out=$("${DOT_XCRUN_BIN:-/usr/bin/xcrun}" --find clang 2>&1) && [[ $out == *license* ]]
+}
+
 # 0 satisfied, 1 missing, 2 could not check -- never read 2 as installed.
 # Prints `Kind name`, plus `linked` or `unlinked` when only the link is wrong.
 brew_missing() {
@@ -60,11 +67,24 @@ brew_bundle() {
     return 0
   fi
 
-  __brew_follow "$file" "$named" && return 0
+  local missing kind name link status=0 try=1 offline locked reason
+  local -a broke
+  while true; do
+    offline=0 locked=0 broke=()
+    __brew_follow "$file" "$named" && return 0
+    if ((locked || ! offline || try == __BREW_TRIES)) || ! __brew_wait_online; then break; fi
+    try=$((try + 1))
+    say network "a download failed -- trying again ($try of $__BREW_TRIES)"
+  done
 
+  for name in ${broke[@]+"${broke[@]}"}; do
+    reason=${name#*$'\t'}
+    name=${name%%$'\t'*}
+    fail packages "$(__brew_kind "$file" "$name") $name did not install"
+    if [[ -n $reason ]]; then __ui_quoted "$reason"; fi
+  done
   fail packages "brew bundle failed for $label"
 
-  local missing kind name link status=0
   missing=$(brew_missing "$file") || status=$?
   case $status in
     1)
@@ -75,13 +95,78 @@ brew_bundle() {
           *) dim 'still missing' "$kind $name" ;;
         esac
       done <<<"$missing"
-      if grep -q '^Cask ' <<<"$missing"; then
+      if ((offline == 0 && locked == 0)) && grep -q '^Cask ' <<<"$missing"; then
         dim 'a cask whose app is already in /Applications: move the app out, then run: dot apply'
       fi
       ;;
     2) dim 'brew could not say what is missing -- see its output above' ;;
   esac
+  if ((locked)); then
+    dim 'another brew holds the download -- let it finish, then run the same command again'
+  elif ((offline)); then
+    dim 'the network failed -- run the same command again once it is back'
+  fi
   return 1
+}
+
+__BREW_TRIES=3
+__BREW_NET_PROBES=120
+
+__brew_online() {
+  "${DOT_CURL_BIN:-curl}" -fsI -o /dev/null --max-time 5 https://formulae.brew.sh/ 2>/dev/null
+}
+
+# Counted in probes, not by the clock, so a test that shadows sleep ends at once.
+__brew_wait_online() {
+  local n
+  __brew_online && return 0
+  say network 'no connection -- waiting about 10 minutes for it to come back'
+  ui_busy waiting 'for the network'
+  for ((n = 1; n < __BREW_NET_PROBES; n++)); do
+    sleep 5
+    if __brew_online; then
+      say network 'connected again'
+      return 0
+    fi
+  done
+  say network 'no connection -- gave up waiting'
+  return 1
+}
+
+# Reads what brew said into the caller's `offline` and `locked`.
+__brew_diagnose() {
+  local said=$1
+  local net='curl: \((5|6|7|18|28|35|52|55|56)\)|Could not resolve host|Failed to connect to'
+  if [[ $said == *'has already locked'* ]]; then
+    locked=1
+  elif [[ $said =~ $net ]]; then
+    offline=1
+  elif [[ $said =~ 'Download failed'|'Failed to download' && ! $said =~ 'curl: ('|mismatch ]]; then
+    offline=1
+  fi
+}
+
+__BREW_PID=''
+__BREW_EXPECT=''
+
+# Ctrl-C does not reach brew: bash starts a process substitution with SIGINT
+# ignored, and curl sits in a process group of its own.
+__brew_stop() {
+  local root=$__BREW_PID
+  local -a pids
+  __BREW_PID=''
+  [[ -n $root ]] || return 0
+  mapfile -t pids < <(ps -axo pid=,ppid= | awk -v root="$root" '
+    { kids[$2] = kids[$2] " " $1 }
+    END {
+      n = split(root, todo)
+      for (i = 1; i <= n; i++) {
+        print todo[i]
+        m = split(kids[todo[i]], more)
+        for (j = 1; j <= m; j++) todo[++n] = more[j]
+      }
+    }')
+  kill -TERM "${pids[@]}" 2>/dev/null || true
 }
 
 __brew_kind() {
@@ -93,32 +178,94 @@ __brew_kind() {
   fi
 }
 
-# 0 when the server will not say. Only asked for a cask, and only while a
-# terminal is watching: it costs a request, and a bottle's URL needs a token.
-__brew_cask_size() {
-  local url
-  url=$(brew info --cask --json=v2 "$1" 2>/dev/null | dasel -i json -o yaml 'casks[0].url' 2>/dev/null) || url=''
-  url=${url#\"}
-  url=${url%\"}
+# What brew is about to fetch, one `path size name` a line, into FILE: its own cache
+# path for each package and each dependency not yet there, and the size the
+# server gives, 0 when it will not. Moved into place whole, so a reader sees all
+# or nothing.
+__brew_expect() {
+  local file=$1 brewfile=$2 cellar one kind path tag url
+  local -a formulae=() casks=() deps=() paths=() urls=() names=()
+  shift 2
+  export HOMEBREW_NO_AUTO_UPDATE=1
+  cellar=$(brew --cellar 2>/dev/null) || cellar=''
+  for one in "$@"; do
+    kind=$(__brew_kind "$brewfile" "$one")
+    if [[ $kind == cask ]]; then casks+=("$one"); else formulae+=("$one"); fi
+  done
+  if ((${#formulae[@]})); then
+    mapfile -t deps < <(brew deps --union --formula "${formulae[@]}" 2>/dev/null)
+    for one in ${deps[@]+"${deps[@]}"}; do
+      if [[ ! -d $cellar/${one##*/} ]]; then formulae+=("$one"); fi
+    done
+    mapfile -t paths < <(brew --cache --formula "${formulae[@]}" 2>/dev/null)
+    tag=$(sed -n -E 's/.*\.([a-z0-9_]+)\.bottle\..*/\1/p' <<<"${paths[0]:-}")
+    mapfile -t urls < <(brew info --json=v2 --formula "${formulae[@]}" 2>/dev/null |
+      "$__BREW_JQ" -r --arg tag "$tag" '.formulae[] | .bottle.stable.files | (.[$tag] // .all // {}).url // "-"' 2>/dev/null)
+  fi
+  if ((${#casks[@]})); then
+    mapfile -t -O "${#paths[@]}" paths < <(brew --cache --cask "${casks[@]}" 2>/dev/null)
+    mapfile -t -O "${#urls[@]}" urls < <(brew info --json=v2 --cask "${casks[@]}" 2>/dev/null |
+      "$__BREW_JQ" -r '.casks[].url // "-"' 2>/dev/null)
+  fi
+
+  names=(${formulae[@]+"${formulae[@]}"} ${casks[@]+"${casks[@]}"})
+
+  : >"$file.part"
+  if ((${#paths[@]} == ${#names[@]} && ${#urls[@]} == ${#names[@]})); then
+    for one in "${!paths[@]}"; do
+      path=${paths[one]} url=${urls[one]}
+      printf '%s\t%s\t%s\n' "$path" "$(__brew_url_size "$url")" "${names[one]##*/}" >>"$file.part" &
+    done
+    wait
+  fi
+  mv "$file.part" "$file"
+}
+
+__BREW_JQ=${DOT_JQ_BIN:-/usr/bin/jq}
+
+__brew_url_size() {
+  local url=$1
+  local -a auth=()
   if [[ $url != https://* ]]; then
     printf '0\n'
     return 0
   fi
-  "${DOT_CURL_BIN:-curl}" -sIL --max-time 4 "$url" 2>/dev/null | tr -d '\r' |
+  # The anonymous token Homebrew itself sends; the registry refuses without one.
+  if [[ $url == https://ghcr.io/* ]]; then auth=(-H 'Authorization: Bearer QQ=='); fi
+  "${DOT_CURL_BIN:-curl}" -sIL --max-time 4 ${auth[@]+"${auth[@]}"} "$url" 2>/dev/null | tr -d '\r' |
     awk 'tolower($1) == "content-length:" { n = $2 } END { print n + 0 }'
 }
 
-# The newest download brew has open since `since` (epoch seconds), or nothing.
-__brew_partial() {
-  local dir=$1 since=$2 f m best='' newest=0
-  for f in "$dir"/*.incomplete; do
-    [[ -f $f ]] || continue
-    m=$(stat -f '%m' "$f") || continue
-    if ((m >= since && m >= newest)); then
-      best=$f newest=$m
+# Reads __brew_expect's rows and the disk: `got total left what`, where total is
+# 0 when a size is unknown, left counts the files not yet whole, and what names
+# the one under way, and how many are done when there are several.
+__brew_fetched() {
+  local path size name got=0 total=0 left=0 known=1 n=0 now='' next='' have one
+  while IFS=$'\t' read -r path size name; do
+    n=$((n + 1))
+    have=''
+    if [[ -f $path ]]; then
+      have=$(stat -f %z "$path" 2>/dev/null) || have=''
+      size=${have:-$size}
+    else
+      left=$((left + 1)) next=${next:-$name}
+      one=${path##*/}
+      # A cask's name is known only once its download has ended: brew writes to the
+      # URL's hash alone until then.
+      for one in "$path.incomplete" "${path%/*}/${one%%--*}"*.incomplete; do
+        [[ -f $one ]] || continue
+        have=$(stat -f %z "$one" 2>/dev/null) || have=''
+        now=${now:-$name}
+        break
+      done
     fi
-  done
-  if [[ -n $best ]]; then stat -f '%z' "$best"; fi
+    got=$((got + ${have:-0})) total=$((total + size))
+    ((size > 0)) || known=0
+  done <"$1"
+  ((known)) || total=0
+  now=${now:-$next}
+  if ((n > 1)); then now+=" ($((n - left))/$n)"; fi
+  printf '%s %s %s %s\n' "$got" "$total" "$left" "$now"
 }
 
 # brew announces a whole batch before it installs any of it, so nothing is
@@ -144,53 +291,70 @@ __brew_settle() {
   done
 }
 
-# brew bundle hides each install's own output, so a long silence is a download
-# or a build, never a hang.
-__brew_follow() {
-  local file=$1 named=$2 fd pid status=0 line chunk got
-  local pkg='' kind='' since=0 began=0 total=0 bytes=0 first=0 first_at=0 rate tick=0
-  local using=0 installed=0 idle=0 beat=$__UI_BEAT wait_s cache='' live=0
-  local failed='' name
-  local -a announced=()
+# One look at what brew is doing, for the progress line. brew bundle hides each
+# install's own output, so the disk is asked instead.
+__brew_look() {
+  local n=${#announced[@]} what got left now one there=0
+  ((n)) || return 0
+  what=${announced[0]##*/}
+  if ((n > 1)); then what="$n packages"; fi
 
-  if ((__UI_LIVE)) && [[ -n ${DOT_UI_RECORDS:-} ]]; then
-    live=1
-    cache="$(brew --cache 2>/dev/null)/downloads"
+  if ((n != looked)); then
+    looked=$n phase=''
+    if [[ -n $expect_pid ]]; then wait "$expect_pid" 2>/dev/null || true; fi
+    rm -f "$__BREW_EXPECT"
+    # Off brew's pipe and this group's: neither may wait for a slow server.
+    __brew_expect "$__BREW_EXPECT" "$file" "${announced[@]}" >/dev/null 2>&1 {fd}<&- &
+    expect_pid=$!
+    ui_busy preparing "$what"
   fi
-  wait_s=$beat
-  ((live == 0)) || wait_s=0.25
+  [[ -e $__BREW_EXPECT ]] || return 0
 
-  exec {fd}< <(brew bundle --file "$file" --no-upgrade 2>&1)
+  read -r got total left now < <(__brew_fetched "$__BREW_EXPECT")
+  bytes=$got
+  if ((left)); then
+    if [[ $phase != downloading ]]; then ui_busy downloading "$now"; fi
+    phase=downloading
+    ui_at "$got" "$total" bytes "$now"
+    return 0
+  fi
+  if [[ $phase != installing ]]; then ui_busy installing "$what"; fi
+  phase=installing
+  if ((n > 1)); then
+    for one in "${announced[@]}"; do
+      if [[ -d $prefix/Cellar/${one##*/} || -d $prefix/Caskroom/${one##*/} ]]; then there=$((there + 1)); fi
+    done
+    ui_at "$there" "$n" count
+  fi
+}
+
+__brew_follow() {
+  local file=$1 named=$2 fd pid status=0 line chunk
+  local pkg='' kind='' began=0 total=0 bytes=0 using=0 installed=0
+  local failed='' name said='' live=0 prefix='' expect_pid='' looked=0 phase=''
+  local -a announced=() wait_for=()
+
+  ui_busy checking packages
+  if ((__UI_LIVE)) && [[ -n ${DOT_UI_RECORDS:-} ]]; then
+    prefix=$(brew --prefix 2>/dev/null) || prefix=''
+    if __BREW_EXPECT=$(mktemp -u "${TMPDIR:-/tmp}/dot-expect.XXXXXX"); then live=1 wait_for=(-t 0.5); fi
+  fi
+
+  exec {fd}< <(HOMEBREW_CURLRC=${HOMEBREW_CURLRC:-$DOT_ROOT/core/data/curlrc} \
+    brew bundle --file "$file" --no-upgrade 2>&1)
   pid=$!
+  __BREW_PID=$pid
   line=''
   while true; do
     chunk=''
-    if IFS= read -r -t "$wait_s" -u "$fd" chunk; then status=0; else status=$?; fi
+    if IFS= read -r ${wait_for[@]+"${wait_for[@]}"} -u "$fd" chunk; then status=0; else status=$?; fi
     line+=$chunk
     if ((status > 128)); then
-      if ((live)) && [[ -n $pkg ]]; then
-        tick=$((tick + 1))
-        got=$(__brew_partial "$cache" "$since")
-        rate=0
-        if [[ -n $got ]]; then
-          bytes=$got
-          if ((first_at == 0 || bytes < first)); then first=$bytes first_at=$(ui_now); fi
-          if (($(ui_now) - first_at > 500000)); then
-            rate=$(((bytes - first) * 1000000 / ($(ui_now) - first_at)))
-          fi
-        else
-          # Downloaded, or never downloading: either way what is left is the install.
-          got=0
-        fi
-        ui_progress "$pkg" "$got" "$total" "$rate" $(($(ui_now) - began)) "$tick"
-      elif ((live == 0)); then
-        idle=$((idle + beat))
-        dim "no output for $(ui_elapsed "$idle") -- still running"
-      fi
+      if ((live)); then __brew_look; fi
       continue
     fi
-    idle=0
     if ((status != 0)) && [[ -z $line ]]; then break; fi
+    said+=$line$'\n'
 
     case $line in
       'Using '*) using=$((using + 1)) ;;
@@ -201,31 +365,28 @@ __brew_follow() {
         name=${name%%[ :]*}
         if ! grep -qxF "$name" <<<"$failed"; then
           failed+=$name$'\n'
-          fail packages "$(__brew_kind "$file" "$name") $name did not install"
+          if [[ $line == 'Failed to install '* ]]; then
+            broke+=("$name"$'\t'"${line#*: }")
+          else
+            broke+=("$name"$'\t')
+          fi
+        elif [[ $line == 'Failed to install '* ]]; then
+          __ui_quoted "${line#*: }"
         fi
-        if [[ $line == 'Failed to install '* ]]; then __ui_quoted "${line#*: }"; fi
-        # The out-of-band form can name another package, or this one by its full tap name.
-        if [[ $line != 'Failed to install '* || ${name##*/} == "${pkg##*/}" ]]; then pkg=''; fi
         ;;
       'Installing '* | 'Reinstalling '*)
         pkg=${line#Installing }
         pkg=${pkg#Reinstalling }
         pkg=${pkg%% *}
         if grep -qxF "$pkg" <<<"$failed"; then
-          pkg=''
           line=''
           continue
         fi
         kind=$(__brew_kind "$file" "$pkg")
         info install "$kind $pkg"
         announced+=("$pkg")
-        since=$(date +%s) began=$(ui_now) total=0 bytes=0 first=0 first_at=0 tick=0
-        if ((${#announced[@]} > 1)); then
-          pkg="${#announced[@]} packages"
-        elif ((live)) && [[ $kind == cask ]]; then
-          total=$(__brew_cask_size "$pkg")
-        fi
-        ((live == 0)) || ui_progress "$pkg" 0 "$total" 0 0 0
+        began=$(ui_now)
+        ui_busy preparing "${pkg##*/}"
         ;;
       *'brew bundle'*' complete'[.!]* | 'Homebrew Bundle complete!'*) ;;
       *) __ui_quoted "$line" ;;
@@ -236,6 +397,14 @@ __brew_follow() {
   exec {fd}<&-
   status=0
   wait "$pid" || status=$?
+  __BREW_PID=''
+  if [[ -n $expect_pid ]]; then wait "$expect_pid" 2>/dev/null || true; fi
+  if [[ -n $__BREW_EXPECT ]]; then rm -f "$__BREW_EXPECT" "$__BREW_EXPECT.part"; fi
+  __BREW_EXPECT=''
+  if ((status)); then
+    ui_busy checking 'what is missing'
+    __brew_diagnose "$said"
+  fi
   __brew_settle "$file" "$status"
   ((status == 0)) || return 1
 
@@ -254,6 +423,10 @@ brew_check() {
   [[ -f $file ]] || return 0
   if ! brew_load; then
     fail packages "Homebrew is not installed -- cannot check $label"
+    return 0
+  fi
+  if [[ -n ${DOT_BREW_REFUSED:-} ]]; then
+    unasked packages 'not checked -- the Xcode licence, above'
     return 0
   fi
 

@@ -30,11 +30,13 @@ if [[ -d $HOME/.colima/default ]]; then vm_on_disk=1; fi
 if ((vm_on_disk)) && command -v colima >/dev/null 2>&1 && colima status >/dev/null 2>&1; then
   info 'colima stop'
   if [[ $DOT_DRY_RUN != 1 ]]; then
+    ui_busy stopping colima
     colima stop >/dev/null 2>&1 || warn 'colima would not stop; try: colima stop'
   fi
 fi
 
-if ((vm_on_disk)); then
+if ((vm_on_disk)) && [[ ${DOT_PURGE:-0} != 1 ]]; then
   warn 'the colima VM is still on disk, with its images and volumes'
-  dim 'Delete it yourself with: colima delete'
+  dim 'Delete it yourself with: colima delete --data'
+  dim 'or, once colima is gone: rm -rf ~/.colima'
 fi

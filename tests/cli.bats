@@ -958,6 +958,12 @@ doctor_fetch() {
   run env PATH="$DOT_TMP/stub:$PATH" "$DOT_ROOT/bin/dot" doctor "$@"
 }
 
+@test "doctor: on a terminal it says which group it is checking" {
+  config_generate "A" "a@b.c" ""
+  DOT_PROGRESS=1 DOT_ASCII=1 dot doctor
+  [[ $output =~ checking\ +core\ +[-#]+\ +0:00 ]]
+}
+
 @test "doctor --fetch: fetches once, before the checks, and says so" {
   config_generate "A" "a@b.c" ""
   pass_core_checks
@@ -1210,4 +1216,224 @@ repo_copy() {
 
   run env PATH="$HOME/.local/bin:$PATH" "$DOT_ROOT/bin/dot" apply
   [[ $output != *"open a new terminal"* ]]
+}
+
+@test "apply: a second run refuses while one is going, and writes no log" {
+  config_generate "A" "a@b.c" ""
+  exec {held}<"$HOME"
+  /usr/bin/lockf -s -t 0 "$held"
+
+  dot apply
+  [ "$status" -eq 1 ]
+  [[ $output == *"Another dot run is still working"* ]]
+  [ ! -d "$DOT_STATE/logs" ]
+
+  dot apply --dry-run
+  [ "$status" -eq 0 ]
+  exec {held}<&-
+}
+
+@test "apply: a lock that cannot be tried is said, and the run goes on" {
+  config_generate "A" "a@b.c" ""
+  pass_core_checks
+  DOT_LOCKF_BIN="$DOT_TMP/no-lockf" dot apply
+  [[ $output == *"could not be taken"* ]]
+  [[ $output == *"Done"* ]]
+}
+
+interrupted_apply() {
+  mkdir -p "$DOT_TMP/stub"
+  cat >"$DOT_TMP/stub/brew" <<'STUB'
+#!/usr/bin/env bash
+if [[ $1 == bundle && $2 == "$STOP_AT" ]]; then
+  if [[ $2 == --file ]]; then
+    echo 'Installing jq'
+    sleep 300 &
+    echo $! >"$DOT_TMP/child"
+  fi
+  kill -"$STOP_WITH" "$(cat "$DOT_TMP/driver")"
+  wait
+fi
+STUB
+  chmod +x "$DOT_TMP/stub/brew"
+  export STOP_WITH=$1 STOP_AT=$2
+  run env PATH="$DOT_TMP/stub:$PATH" perl -e 'alarm 30; exec @ARGV' \
+    bash -c 'echo $$ >"$DOT_TMP/driver"; exec "$DOT_ROOT/bin/dot" apply'
+}
+
+child_is_gone() {
+  local i
+  for ((i = 0; i < 2000; i++)); do
+    kill -0 "$(cat "$DOT_TMP/child")" 2>/dev/null || return 0
+  done
+  return 1
+}
+
+@test "apply: an interrupted run says so, stops brew and never calls the group done" {
+  local signal
+  config_generate "A" "a@b.c" ""
+  for signal in INT TERM; do
+    interrupted_apply "$signal" --file
+    [ "$status" -eq 1 ]
+    [ "$(grep -c 'interrupted -- nothing is rolled back' <<<"$output")" -eq 1 ]
+    [[ $output == *"1 problem"* ]]
+    [[ ! $output =~ (✓|\+)\ done ]]
+    child_is_gone
+    grep -q 'interrupted --' "$DOT_STATE/logs/$DOT_RUN_ID-apply.log"
+  done
+}
+
+@test "apply: an interrupt during the checks is said too" {
+  config_generate "A" "a@b.c" ""
+  interrupted_apply INT check
+  [ "$status" -eq 1 ]
+  [[ $output == *"Checking"* ]]
+  [[ $output == *"interrupted -- nothing is rolled back"* ]]
+}
+
+finish_root() {
+  ROOT=$DOT_TMP/root
+  mkdir -p "$ROOT/modules/demo"
+  cp -R "$DOT_ROOT/bin" "$DOT_ROOT/lib" "$DOT_ROOT/core" "$ROOT/"
+  printf 'description = "a demo"\n' >"$ROOT/modules/demo/module.toml"
+  printf '#!/usr/bin/env bash\nsource "$DOT_ROOT/lib/dot.sh"\necho applied >>"$DOT_TMP/applies"\n' \
+    >"$ROOT/modules/demo/apply.sh"
+  {
+    printf '#!/usr/bin/env bash\nsource "$DOT_ROOT/lib/dot.sh"\n'
+    printf 'if [[ ! -f $DOT_TMP/signed-in ]]; then warn login "never signed in"\n%s\nfi\n' "$1"
+  } >"$ROOT/modules/demo/doctor.sh"
+  config_generate "A" "a@b.c" "demo"
+}
+
+finish() { run env DOT_INTERACTIVE=1 "$ROOT/bin/dot" apply < <(printf "$1"); }
+
+@test "finish: a step taken runs, and the checks are asked again" {
+  finish_root 'todo 10 run login "sign in" "touch $DOT_TMP/signed-in; echo secret-code"'
+  finish 'y\n'
+  [ -f "$DOT_TMP/signed-in" ]
+  [[ $output == *"Finish setting up"* ]]
+  [[ $output == *"Checking again"* ]]
+  [[ $output == *"secret-code"* ]]
+  [[ ${output##*Checking again} != *"never signed in"* ]]
+  [[ $output != *"Left for you"* ]]
+  ! grep -q '^ *secret-code' "$DOT_STATE/logs/$DOT_RUN_ID-apply.log" || false
+}
+
+@test "finish: a step skipped, or a closed input, runs nothing and stays on the list" {
+  finish_root 'todo 10 run login "sign in" "touch $DOT_TMP/signed-in"'
+  local answer
+  for answer in 'n\n' ''; do
+    finish "$answer"
+    [ ! -f "$DOT_TMP/signed-in" ]
+    [[ $output != *"Checking again"* ]]
+    [[ ${output##*Done} == *"Left for you"* ]]
+  done
+}
+
+@test "finish: ask and apply take Enter for no, and run for yes" {
+  local kind
+  for kind in ask apply run; do
+    rm -rf "$DOT_TMP/root" "$DOT_TMP/signed-in" "$DOT_CONFIG"
+    finish_root "todo 10 $kind login 'sign in' 'touch \$DOT_TMP/signed-in'"
+    finish '\n'
+    if [[ $kind == run ]]; then
+      [ -f "$DOT_TMP/signed-in" ]
+    else
+      [ ! -f "$DOT_TMP/signed-in" ]
+    fi
+  done
+}
+
+@test "finish: an apply step applies its module again" {
+  finish_root 'todo 10 apply login "sign in" "touch $DOT_TMP/signed-in"'
+  finish 'y\n'
+  [ "$(grep -c applied "$DOT_TMP/applies")" -eq 2 ]
+}
+
+@test "finish: a command that fails stops its step, and is no failure of the run" {
+  finish_root 'todo 10 run login "sign in" "exit 4" "touch $DOT_TMP/second"
+todo 20 run next "another" "touch $DOT_TMP/next"'
+  finish 'y\ny\n'
+  [[ $output == *"stopped (exit 4)"* ]]
+  [ ! -f "$DOT_TMP/second" ]
+  [ -f "$DOT_TMP/next" ]
+  [[ ${output##*Done} != *"stopped"* ]]
+}
+
+@test "finish: steps come in their own order, not the modules'" {
+  finish_root 'todo 100 run last "z" "true"
+todo 20 wait first "a"'
+  finish '\n\n'
+  [[ $output == *"[1/2]"*first*"[2/2]"*last* ]]
+}
+
+@test "finish: a command does not hold the run's lock" {
+  finish_root 'todo 10 run login "x" "sleep 300 </dev/null >/dev/null 2>&1 & echo \$! >$DOT_TMP/child"'
+  finish 'y\n'
+  local status=0
+  exec {held}<"$HOME"
+  /usr/bin/lockf -s -t 0 "$held" || status=$?
+  exec {held}<&-
+  kill "$(cat "$DOT_TMP/child")"
+  [ "$status" -eq 0 ]
+}
+
+@test "finish: without a terminal, on a dry run and in doctor, nothing is offered or run" {
+  finish_root 'todo 10 run login "sign in" "touch $DOT_TMP/signed-in"'
+  run "$ROOT/bin/dot" apply </dev/null
+  [[ $output != *"Finish setting up"* ]]
+  [[ $output == *"Left for you"* ]]
+
+  run env DOT_INTERACTIVE=1 "$ROOT/bin/dot" apply --dry-run < <(yes)
+  [[ $output != *"Finish setting up"* ]]
+
+  run env DOT_INTERACTIVE=1 "$ROOT/bin/dot" doctor < <(yes)
+  [[ $output == *"Left for you"* ]]
+  [ ! -f "$DOT_TMP/signed-in" ]
+}
+
+licence_missing() {
+  mkdir -p "$DOT_TMP/lic"
+  printf '#!/bin/sh\n[ -f "%s/accepted" ] && exit 0\necho "You have not agreed to the Xcode license agreements." >&2\nexit 69\n' \
+    "$DOT_TMP" >"$DOT_TMP/lic/xcrun"
+  printf '#!/bin/sh\necho "$*" >>"%s/sudo-calls"\ntouch "%s/accepted"\n' "$DOT_TMP" "$DOT_TMP" >"$DOT_TMP/lic/sudo"
+  chmod +x "$DOT_TMP/lic/xcrun" "$DOT_TMP/lic/sudo"
+  export DOT_XCRUN_BIN="$DOT_TMP/lic/xcrun" PATH="$DOT_TMP/lic:$PATH"
+}
+
+@test "licence: apply asks before the first brew, and goes on after a yes" {
+  config_generate "A" "a@b.c" ""
+  licence_missing
+  run env DOT_INTERACTIVE=1 "$DOT_ROOT/bin/dot" apply < <(printf 'y\n')
+  [ "$(cat "$DOT_TMP/sudo-calls")" = 'xcodebuild -license accept' ]
+  says licence accepted
+  [[ $output == *"Done"* ]]
+}
+
+@test "licence: Enter, a closed input or no terminal stops the run before any brew" {
+  config_generate "A" "a@b.c" ""
+  licence_missing
+  local interactive
+  for interactive in 1 0; do
+    rm -f "$DOT_TMP/brew-calls"
+    run env DOT_INTERACTIVE=$interactive "$DOT_ROOT/bin/dot" apply < <(printf '\n')
+    [ "$status" -eq 1 ]
+    [[ $output == *"licence is not accepted"*"sudo xcodebuild -license accept"* ]]
+    [ ! -e "$DOT_TMP/sudo-calls" ]
+    [ ! -e "$HOME/.local/bin/dot" ]
+    ! grep -q '^bundle' "$DOT_TMP/brew-calls" 2>/dev/null || false
+  done
+}
+
+@test "licence: doctor says it once, and calls no module it could not check clean" {
+  config_generate "A" "a@b.c" "dotfiles-dev"
+  pass_core_checks
+  licence_missing
+  dot doctor
+  [ "$status" -eq 1 ]
+  [ "$(grep -c 'licence: the Xcode licence' <<<"$output")" -eq 1 ]
+  [[ $output != *"could not be checked -- brew bundle check"* ]]
+  [[ $output != *"clean"* ]]
+  [[ $output == *"1 problem in 1 of 2 modules"* ]]
+  [[ $output == *"1 module not checked in full"* ]]
 }

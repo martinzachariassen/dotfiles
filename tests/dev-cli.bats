@@ -50,11 +50,11 @@ fixture_devcli() {
   cp "$DOT_ROOT/modules/dev-cli/data/npmrc" "$DOT_ROOT/modules/dev-cli/data/mise-lock.awk" "$MODULE_DIR/data/"
   {
     printf '# a fixture, not the shipped table\n\n'
-    if (($#)); then printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$@"; fi
+    if (($#)); then printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$@"; fi
   } >"$MODULE_DIR/data/signin.tsv"
 }
 
-WIDGET_ROW=(widget widget .config/widget/creds '"token"' 'widget login' 'every widget you own')
+WIDGET_ROW=(widget widget .config/widget/creds '"token"' 'widget login' 'every widget you own' 35)
 
 npmrc_set() { printf 'min-release-age=7\n' >"$HOME/.npmrc"; }
 
@@ -79,6 +79,25 @@ with_runtimes() {
   [[ $output == *"installing python"* ]]
   [[ $(grep 'installing node' <<<"$output") =~ ^[[:space:]]{4,} ]]
   says mise 'runtimes installed'
+}
+
+@test "apply: mise's count and the runtime under way become the progress line" {
+  local fs=$'\037'
+  export DOT_UI_RECORDS=1
+  with_mise 'cat <<EOF
+mise by @jdx – installing 11 tools
+mise ████████░░░░░░░░ 5/11 · 9.0s
+  gradle@9.7.1   downloading  3.2s  19.3/151.4 MB · 7.6 MB/s
+  go@1.27.4      downloading  9.0s
+  4 queued
+mise ✓ just@1.59.0   1.2s  just-1.59.0.tar.gz
+mise WARN something to read
+EOF'
+  apply
+  [[ $output == *"at${fs}5${fs}11${fs}count${fs}gradle 9.7.1"* ]]
+  [[ $output != *"count${fs}go "* && $output != *queued* ]]
+  [[ $output == *'just 1.59.0 installed'* ]]
+  [[ $output == *'WARN something to read'* ]]
 }
 
 @test "apply: mise installs from the lock, never resolving a version itself" {
@@ -177,12 +196,12 @@ with_runtimes() {
   says widget 'signed in'
 }
 
-@test "doctor: the table has six columns on every row" {
+@test "doctor: the table has seven columns on every row" {
   local line
   while IFS= read -r line; do
     [[ -n $line && $line != '#'* ]] || continue
-    [ "$(awk -F'\t' '{ print NF }' <<<"$line")" -eq 6 ] || {
-      echo "not six columns: $line"
+    [ "$(awk -F'\t' '{ print NF }' <<<"$line")" -eq 7 ] || {
+      echo "not seven columns: $line"
       return 1
     }
   done <"$DOT_ROOT/modules/dev-cli/data/signin.tsv"
@@ -611,4 +630,12 @@ link_mise_config() {
   [[ $output == *"not installed at the version mise.lock pins: $tool $version"* ]]
   apply
   [[ $(cat "$DOT_TMP/mise-args") == *"install --locked"* ]]
+}
+
+@test "doctor: a missing sign-in is a step that runs the row's own command" {
+  fixture_devcli "${WIDGET_ROW[@]}"
+  stub widget
+  export DOT_UI_RECORDS=1
+  doctor
+  [ "$(todos)" = '35|run|widget|sign in: every widget you own|widget login' ]
 }

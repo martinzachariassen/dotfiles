@@ -46,7 +46,8 @@ gitdest="$HOME/.config/git/config.claude"
 key="$HOME/.ssh/claude_github"
 
 on_github() {
-  local email login body kind status unread=0 lacks=''
+  local email login body kind status unread=0 lacks='' title
+  local -a add=()
   email=$(cfg_get 'user.email')
   if [[ ! $email =~ ^[0-9]+\+([A-Za-z0-9-]+)@users\.noreply\.github\.com$ || ! -f $key.pub ]]; then
     dim git 'not checked on GitHub -- needs the .pub file, and a noreply address in [user]'
@@ -64,13 +65,24 @@ on_github() {
     if ((status == 2)); then
       unread=1
     elif ((status)); then
-      if [[ $kind == keys ]]; then lacks+=', Authentication Key'; else lacks+=', Signing Key'; fi
+      title="claude-code@$(hostname -s)"
+      if [[ $kind == keys ]]; then
+        lacks+=', Authentication Key'
+        add+=("gh ssh-key add ~/.ssh/claude_github.pub --type authentication --title $title")
+      else
+        lacks+=', Signing Key'
+        add+=("gh ssh-key add ~/.ssh/claude_github.pub --type signing --title $title")
+      fi
     fi
   done
   if [[ -n $lacks ]]; then
     warn git "GitHub does not have ${key/#$HOME/\~}.pub as: ${lacks:2}"
     dim "copy it with: pbcopy < ${key/#$HOME/\~}.pub"
     dim 'add it at https://github.com/settings/ssh/new'
+    if command -v gh >/dev/null 2>&1; then
+      todo 40 run 'Claude key' 'give GitHub the key Claude Code pushes and signs with; gh may then manage your keys' \
+        'gh auth refresh -h github.com -s admin:public_key,admin:ssh_signing_key' "${add[@]}"
+    fi
   elif ((unread)); then
     dim git 'not checked on GitHub -- no usable answer'
   else
@@ -118,6 +130,7 @@ if module_setting_bool claude-code auth_check true; then
     warn auth 'never signed in on this machine -- run: claude auth login'
     dim "no \"$keychain\" item in the login keychain"
     dim 'a machine that authenticates another way sets auth_check = false'
+    todo 50 run Claude 'sign in, or claude has nothing to run on' 'claude auth login'
   fi
 fi
 
