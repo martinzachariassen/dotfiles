@@ -7,30 +7,36 @@ All notable changes to this repo. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-31
+
+VS Code, set up from this repo: settings, extensions and shortcuts.
+
 ### Added
 
 - `vscode`: VS Code's settings come from this repo instead of Settings Sync. A
   `settings.json` of your own is moved to the backups. `dot doctor` warns while
-  Settings Sync is on; `sync_check = false` turns that off. Run `dot add vscode` to
-  get it.
-- `vscode`: 44 extensions, installed by `dot apply`. `dot doctor` fails on a missing one
-  and names those no module lists.
-- `dev-cli`: `uv`, for Python projects.
+  Settings Sync is on; `sync_check = false` turns that off. Run `dot add vscode`
+  to get it; the `personal` and `work` profiles include it for a new Mac.
+- `vscode`: 44 extensions, installed by `dot apply`. `dot doctor` fails on a
+  missing one and names those no module lists.
+- `vscode`: a project's own config decides. Files are formatted on save only for
+  Go and Terraform, and where a project has a Biome config or, for Kotlin, an
+  `.editorconfig`. Vim and Copilot are off.
 - `vscode`: eight shortcuts for the terminal, tests and Claude Code.
+- `dev-cli`: `uv`, for Python projects.
 
 ### Changed
 
-- `vscode`: files are formatted on save only for Go and Terraform, and where a project has
-  a Biome config or, for Kotlin, an `.editorconfig`. Vim and Copilot are off, and `build`,
-  `dist` and `target` are no longer hidden.
 - `dot doctor` shows an information line also under a module with no problems.
-- `apps`: the JetBrains Mono font moved to `vscode`. It stays installed, and `dot
-  doctor` calls it unmanaged only if no module you have names it.
+- `apps`: the JetBrains Mono font moved to `vscode`. It stays installed, and
+  `dot doctor` calls it unmanaged only if no module you have names it.
+- `uninstall.sh --purge` also takes what the Kotlin, Spring, Jupyter and Vitest
+  tools leave in your home folder.
 
 ### Fixed
 
-- `ios`: the README's sample project builds with its tests, and its Watch app can be
-  debugged.
+- `ios`: the README's sample project builds with its tests, and its Watch app
+  can be debugged.
 
 ## [2.0.0] - 2026-12-31
 
@@ -549,6 +555,7 @@ changelog points.
 - The first tagged release of the Mac setup: the `install.sh` bootstrap, the
   `dot` verbs, eleven modules and the test suite that holds their contract.
 
+[2.1.0]: https://github.com/martinzachariassen/dotfiles/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/martinzachariassen/dotfiles/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/martinzachariassen/dotfiles/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/martinzachariassen/dotfiles/compare/v1.1.0...v1.1.1
