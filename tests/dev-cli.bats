@@ -364,7 +364,22 @@ EOF'
   [ -z "$output" ]
 }
 
+linked_mise() {
+  mkdir -p "$HOME/.config/mise"
+  ln -s "$DOT_ROOT/modules/dev-cli/home/.config/mise/config.toml" "$HOME/.config/mise/config.toml"
+}
+
+@test "remove: a mise this module never set up is not mentioned" {
+  mkdir -p "$HOME/.local/share/mise/installs/node/20.0.0" "$HOME/.config/mise"
+  printf '[tools]\n' >"$HOME/.config/mise/config.toml"
+
+  remove
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
 @test "remove: names the mise tree, and refuses to delete it" {
+  linked_mise
   mkdir -p "$HOME/.local/share/mise/installs/node/20.0.0/bin"
   printf 'a real binary\n' >"$HOME/.local/share/mise/installs/node/20.0.0/bin/node"
 
@@ -377,6 +392,7 @@ EOF'
 
 @test "remove: honours MISE_DATA_DIR, which is where mise would have put it" {
   local elsewhere="$HOME/custom-mise"
+  linked_mise
   mkdir -p "$elsewhere"
   run env DOT_ROOT="$DOT_ROOT" HOME="$HOME" MISE_DATA_DIR="$elsewhere" \
     XDG_DATA_HOME="$HOME/.local/share" DOT_DRY_RUN=0 \
@@ -387,6 +403,7 @@ EOF'
 
 @test "remove: a dry run prints the same words and writes nothing" {
   mkdir -p "$HOME/.local/share/mise"
+  linked_mise
   local before real
   before=$(home_snapshot)
 

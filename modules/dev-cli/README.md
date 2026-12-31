@@ -174,9 +174,9 @@ written; the rest of the file stays.
 
 Same trade as `macos-defaults`: no state file, so the warning *is* the
 deliverable. It stays silent when the directory does not exist, because
-`uninstall.sh` runs every module's `remove.sh` and a machine without
-mise must hear nothing. One with a mise of its own hears it too, since nothing
-records who made the directory.
+`uninstall.sh` runs every module's `remove.sh` and a machine that
+never enabled this one must hear nothing. The proof is the linked
+`~/.config/mise/config.toml`, so a mise of your own is never mentioned.
 
 ## Gotchas
 

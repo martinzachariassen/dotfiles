@@ -489,6 +489,38 @@ touch "%s"
   [ "$output" = "EDITED[$DOT_CONFIG]" ]
 }
 
+@test "cli: a terminal that inherited a hook's variables still gets a run of its own" {
+  config_generate "A" "a@b.c" ""
+
+  DOT_UI_RECORDS=1 DOT_UI_INDENT='    ' DOT_MODULE=apps dot apply --dry-run
+  [ "$status" -eq 0 ]
+  [[ $output != *"$__UI_RS"* ]]
+  says config "${DOT_CONFIG/#$HOME/\~}"
+}
+
+@test "cli: an inherited run id does not write over that run's log" {
+  listing zsh
+  pass_core_checks
+  staged_git
+  mkdir -p "$DOT_STATE/logs"
+  printf 'old\n' >"$DOT_STATE/logs/$DOT_RUN_ID-add.log"
+
+  DOT_UI_RECORDS=1 "$DOT_ROOT/bin/dot" add git >/dev/null 2>&1 || true
+  [ "$(cat "$DOT_STATE/logs/$DOT_RUN_ID-add.log")" = old ]
+  [ "$(find "$DOT_STATE/logs" -name '*-add.log' | wc -l)" -eq 2 ]
+}
+
+@test "add and remove: a dry run names the command that makes its changes" {
+  listing git
+  pass_core_checks
+  staged_git
+
+  dot add zsh --dry-run
+  [[ $output == *"To make these changes: "*"dot add zsh"* ]]
+  dot remove git --dry-run
+  [[ $output == *"To make these changes: "*"dot remove git"* ]]
+}
+
 @test "config: the editor does not inherit the run's id" {
   config_generate "A" "a@b.c" ""
   printf '#!/bin/sh\necho "id=${DOT_RUN_ID:-none}" >"%s"\n' "$DOT_TMP/editor-saw" >"$DOT_TMP/editor"

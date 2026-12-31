@@ -16,7 +16,7 @@ desktop_drift() { jq -r --slurpfile want "$desktop_data" '. as $have | $want[0] 
 # running so the answer still counts, off the group's pipe so the run can end.
 open_app() {
   local pid until=$((SECONDS + open_wait))
-  "$open_bin" -a "$1" </dev/null >/dev/null 2>&1 3>&- 4>&- &
+  env "${__DOT_PRIVATE[@]}" "$open_bin" -a "$1" </dev/null >/dev/null 2>&1 3>&- 4>&- &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
     if ((SECONDS >= until)); then return 2; fi

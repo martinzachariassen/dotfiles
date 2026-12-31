@@ -34,6 +34,7 @@ if command -v "$az" >/dev/null 2>&1 && module_setting_bool cloud-k8s az_check tr
   else
     warn az 'never signed in on this machine -- run: az login'
     dim 'what it costs: az aks get-credentials, and every token kubelogin hands kubectl for AKS'
+    todo 65 run Azure 'sign in, or nothing reaches your AKS clusters' 'az login'
   fi
 fi
 

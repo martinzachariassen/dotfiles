@@ -374,7 +374,7 @@ A module with something to do opens instead. This is `dot add cloud-k8s --dry-ru
 
 ── Plan ──────────────────────────────────────────────────────────── dry run
   → 9 changes    1 cask · 5 formulas · 1 link · 1 enable · 1 gcloud
-    Dry run: nothing was changed. To make these changes: dot apply
+    Dry run: nothing was changed. To make these changes: dot add cloud-k8s
 ```
 
 The last section adds up the `→` lines of every group by kind. A real run calls

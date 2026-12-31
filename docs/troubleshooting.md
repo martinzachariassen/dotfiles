@@ -1058,7 +1058,8 @@ to your own.
 ▲ az           could not read ~/.azure/azureProfile.json -- check: ls -l ~/.azure
 ```
 
-The first is also what a machine shows after `az logout`. A Mac that never
+The first is also what a machine shows after `az logout`; `dot apply` offers the
+sign-in under *Finish setting up*. A Mac that never
 uses AKS sets `az_check = false` under `[settings.cloud-k8s]`. The second means the
 file belongs to another user or lost its read bit, usually from an `az` run
 under `sudo`: `sudo chown -R "$USER" ~/.azure`.

@@ -34,6 +34,10 @@ export DOT_DRY_RUN
 DOT_RUN_ID=${DOT_RUN_ID:-$(date +%Y%m%d-%H%M%S)-$$}
 export DOT_RUN_ID
 
+# For `env`: what no app or sign-in a run starts may inherit.
+__DOT_PRIVATE=(-u DOT_ROOT -u DOT_RUN_ID -u DOT_DRY_RUN -u DOT_MODULE -u DOT_MODULE_DIR
+  -u DOT_UI_RECORDS -u DOT_UI_INDENT)
+
 source "$DOT_ROOT/lib/ui.sh"
 source "$DOT_ROOT/lib/config.sh"
 source "$DOT_ROOT/lib/fs.sh"

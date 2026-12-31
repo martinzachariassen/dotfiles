@@ -5,9 +5,18 @@ set -euo pipefail
 bash5=${DOT_BASH_BIN:-/opt/homebrew/bin/bash}
 if ((BASH_VERSINFO[0] < 5)) && [[ -x $bash5 ]]; then exec "$bash5" "$0" "$@"; fi
 
-command -v jq >/dev/null 2>&1 || exit 0
-
 input=$(cat)
+
+# Without jq the command cannot be read, so any git command the guard would look at is refused.
+if ! command -v jq >/dev/null 2>&1; then
+  case ${input#*'"tool_input"'} in
+    *git*push* | *git*commit* | *git*reset* | *git*clean*)
+      printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"git-guard: jq is not installed, so this git command cannot be checked. Run: brew install jq"}}'
+      ;;
+  esac
+  exit 0
+fi
+
 cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
 cwd=$(jq -r '.cwd // empty' <<<"$input")
 [[ -n $cmd ]] || exit 0

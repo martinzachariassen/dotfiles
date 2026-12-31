@@ -162,8 +162,9 @@ Next to the skills, linked the same way:
 hook entry apply takes out.
 
 The skills only *say* they never force-push; the guard is what makes it true
-for every session, skill or not. It needs `jq`, which this module installs:
-without it the guard lets everything through. It splits the command the way the shell
+for every session, skill or not. It reads the command
+with `jq`, which this module installs; without it, every push, commit, reset and
+clean is refused. It splits the command the way the shell
 does: quotes are removed rather than skipped, so `"git" push "--force"` is
 still a force-push, while a commit message that names `--force` is one word
 and not a flag. A here-document is data unless a shell reads it (`bash <<EOF`),
