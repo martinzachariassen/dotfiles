@@ -27,6 +27,7 @@ One recipe per task: the commands, then what to expect. Paths like
 [Add a module](#add-a-new-module) ·
 [Add a setting](#add-a-module-setting) ·
 [Add a macOS default](#add-a-macos-default-or-a-file-handler) ·
+[Change a VS Code setting](#change-a-vs-code-setting) ·
 [Add an API key](#add-an-api-key) ·
 [Make a change to the repo](#make-a-change-to-the-repo)
 
@@ -238,6 +239,19 @@ duti -x <extension>                          # after apply: which app holds it; 
 
 `make check` fails on a row that names Xcode
 ([file handlers](../modules/macos-defaults/README.md#file-handlers)).
+
+## Change a VS Code setting
+
+Change it in VS Code as usual. `settings.json` is a link into the repo, so the change
+shows up here:
+
+```sh
+git -C ~/Developer/personal/dotfiles diff modules/vscode
+```
+
+**Read the diff before you commit it**: the repo is public, and an extension can write a
+token to its settings. A setting for one project goes in that project's
+`.vscode/settings.json` instead.
 
 ## Add an API key
 

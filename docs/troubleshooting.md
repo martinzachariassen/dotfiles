@@ -49,6 +49,7 @@ those that passed.
 [ios](#ios) ·
 [macos-defaults](#macos-defaults) ·
 [ssh](#ssh) ·
+[vscode](#vscode) ·
 [zsh](#zsh)
 
 **The scripts**
@@ -1416,6 +1417,28 @@ see `git -C <checkout> status`. More in
 Follow the line under the warning. Until then `git push` can fail with
 `Permission denied (publickey)`. The key must be in the **Development** vault. See
 [ssh](../modules/ssh/README.md) and [the manual steps](new-mac.md#the-manual-steps).
+
+## vscode
+
+From `dot doctor`:
+
+```
+▲ Settings Sync is on, and writes through the link into this repo
+  want it on? set sync_check = false under [settings.vscode]
+```
+
+Settings Sync and this repo both want to own `settings.json`. Turn it off in VS Code:
+gear > **Settings Sync is On** > **Turn Off**. If `git status` shows a change to
+`settings.json` you did not make, Sync wrote it. See
+[Settings Sync](../modules/vscode/README.md#settings-sync).
+
+```
+▲ Settings Sync could not tell whether it is on -- its state file was not understood
+```
+
+VS Code keeps the answer in its own database, which was locked, damaged or has changed
+shape. Quit VS Code and run `dot doctor` again. If it stays, look under the gear in VS
+Code.
 
 ## zsh
 

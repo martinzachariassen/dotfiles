@@ -12,6 +12,7 @@ themselves are in [`CLAUDE.md`](../CLAUDE.md); this page is the reasoning.
 [Why does install.sh stand alone?](#why-does-installsh-share-no-code)
 
 **Files and state**
+[Why not Settings Sync?](#why-does-the-repo-own-vs-codes-settings-and-not-settings-sync) ·
 [Why symlinks?](#why-symlinks-and-why-only-files) ·
 [Why no state file?](#why-is-there-no-state-file) ·
 [Why is a failed run not rolled back?](#why-is-a-failed-run-not-rolled-back) ·
@@ -129,6 +130,17 @@ Only files are linked; directories are walked. If `~/.config` were a link into t
 repo, every tool writing there would write into this checkout. A real file in the
 way is moved to the backups, never overwritten. More in
 [architecture.md](architecture.md#the-link-engine).
+
+## Why does the repo own VS Code's settings, and not Settings Sync?
+
+*(2026-12-31)* Sync installed 19 of 28 extensions on a new Mac and said nothing. It
+has no history to read and nothing for `dot doctor` to compare with.
+
+- **`settings.json` is linked, not merged key by key.** The file is mostly comments on
+  why a value is what it is, and `jq` would drop them. VS Code writes through a link, so
+  a change made in its window is a diff here.
+- **Both cannot own the file.** Sync would write through the link into the repo, so
+  doctor warns while it is on. No setting or policy keeps it off.
 
 ## Why is there no state file?
 
@@ -435,6 +447,12 @@ Ideas that were dropped, so they are not proposed again without new arguments.
   environment mise sets instead.
 - **`alias grep='rg'`.** The two take different flags: `grep -rn X .` ran as
   `rg -r n`, which prints every match replaced by `n` and exits 0.
+
+**VS Code**
+
+- **VS Code Profiles.** A profile is registered in VS Code's own database, so files
+  alone cannot make one, and each takes over all settings or none. A project's
+  `.vscode/` covers what differs.
 
 **macOS**
 

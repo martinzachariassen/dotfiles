@@ -125,6 +125,7 @@ spelling if a setting seems to do nothing.
 | [`claude-code`](../modules/claude-code/README.md#settings) | `git_key` | `auth_check` |
 | [`cloud-k8s`](../modules/cloud-k8s/README.md#settings) | | `az_check` |
 | [`macos-defaults`](../modules/macos-defaults/README.md#settings) | `dock_autohide`, `dock_tilesize`, `screenshot_dir` | `macos_auto_update`, `browser`, `security_checks` |
+| [`vscode`](../modules/vscode/README.md#settings) | | `sync_check` |
 
 The last column is for things this repo can see but not fix, such as FileVault or
 a sign-in. Each has an off switch, so a warning you have decided against does not

@@ -63,8 +63,8 @@ The disk encryption, firewall, software update and default browser settings are
    Click **Use "Code"** in each. Nothing changes for a type until you do.
 4. Log out and back in. Keyboard, text and other system-wide changes need it.
 
-VS Code itself comes from the [`apps`](../apps/README.md) or
-[`ios`](../ios/README.md) module. Without it, the file types are left as they
+VS Code itself comes from the [`apps`](../apps/README.md),
+[`ios`](../ios/README.md) or [`vscode`](../vscode/README.md) module. Without it, the file types are left as they
 are.
 
 ## Settings

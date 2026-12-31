@@ -142,7 +142,7 @@ behind.
 
 | Module | What you get | Good to know |
 | --- | --- | --- |
-| [`apps`](modules/apps/README.md) | Everyday Mac apps and a coding font | My app list |
+| [`apps`](modules/apps/README.md) | Everyday Mac apps | My app list |
 | [`claude-code`](modules/claude-code/README.md) | Claude Code with a status line, a git guard and skills | Its `CLAUDE.md` is mine |
 | [`cloud-k8s`](modules/cloud-k8s/README.md) | Tools and shortcuts for Kubernetes on Azure and Google Cloud | Needs cloud accounts |
 | [`cmux`](modules/cmux/README.md) | A configured terminal; Option still types æ, ø and å | |
@@ -153,6 +153,7 @@ behind.
 | [`ios`](modules/ios/README.md) | iPhone and Apple Watch apps from VS Code | Downloads Xcode |
 | [`macos-defaults`](modules/macos-defaults/README.md) | Dock, Finder, keyboard, screenshot and region settings | **Cannot be undone** |
 | [`ssh`](modules/ssh/README.md) | SSH with the keys kept in 1Password | Needs 1Password |
+| [`vscode`](modules/vscode/README.md) | VS Code with its settings | My editor settings |
 | [`work-apps`](modules/work-apps/README.md) | Intune, Office, Teams and Slack | My employer's list |
 | [`zsh`](modules/zsh/README.md) | A ready-made shell: prompt, suggestions, aliases | A good first module |
 
