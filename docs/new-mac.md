@@ -110,11 +110,12 @@ do. Take them in order, and only for modules you have.
 5. **The Claude app** (`apps`). Quit it before `dot apply`, so its settings can be written.
    Then, in its Settings:
    - sign in, and turn on starting at login;
-   - Remote Control: choose **Continue and start** and pin `~/Developer`. Leave Worktree
-     and **Allow sessions with no folder** off;
+   - Remote Control: choose **Continue and start** and add each repo, not `~/Developer`:
+     a session starts in the folder you pick. Leave Worktree and **Allow sessions with no
+     folder** off;
    - appearance: System, so the theme follows light and dark.
 
-   Anyone with your account or phone can then run commands in that folder, so turn on
+   Anyone with your account or phone can then run commands in those folders, so turn on
    **Require trusted devices** for the account too. You can also turn Remote Control off;
    `dot doctor` warns until you choose. See
    [the Claude app](../modules/apps/README.md#the-claude-app).
