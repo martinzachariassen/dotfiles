@@ -368,7 +368,7 @@ THEIRS='{"mcpServers":{"x":{"env":{"TOKEN":"s3cret"}}},"preferences":{"mine":fal
     [ "$(todos | grep -c 'wait|Claude app|')" -eq "$(todos | wc -l)" ]
     # Only the first opens the app; every switch is named in a step of its own.
     [ "$(todos | grep -n 'open -a Claude' | cut -d: -f1)" = 1 ]
-    [[ $(todos) == *'pin ~/Developer'*'no folder'*'start at login'*'trusted devices'* ]]
+    [[ $(todos) == *'add each repo, not ~/Developer'*'no folder'*'start at login'*'trusted devices'* ]]
   done
 }
 

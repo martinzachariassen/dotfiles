@@ -57,7 +57,7 @@ if [[ -d $apps_dir/Claude.app ]]; then
         warn Claude 'Remote Control was never set up -- the app cannot be reached from your phone'
         dim 'by hand, once per Mac: dot can open the app, but not turn this on for you'
         dim 'do not want it? turn Remote Control off in the app, and this goes quiet'
-        todo 55 wait 'Claude app' 'sign in, then Settings > Remote Control: Continue and start, and pin ~/Developer' 'open -a Claude'
+        todo 55 wait 'Claude app' 'sign in, then Settings > Remote Control: Continue and start, and add each repo, not ~/Developer' 'open -a Claude'
         todo 56 wait 'Claude app' 'still in Remote Control: Worktree and "Allow sessions with no folder" off'
         todo 57 wait 'Claude app' 'elsewhere in Settings: start at login, and appearance System'
         todo 58 wait 'Claude app' 'for your account: turn on Require trusted devices'
